@@ -16,6 +16,7 @@ create table if not exists public.profiles (
 alter table public.profiles enable row level security;
 
 -- Each player can read and write only their own row. The anon key alone can do nothing.
-create policy "read own profile"   on public.profiles for select to authenticated using (auth.uid() = id);
-create policy "insert own profile" on public.profiles for insert to authenticated with check (auth.uid() = id);
-create policy "update own profile" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+-- (select auth.uid()) rather than auth.uid(): same meaning, but Postgres evaluates it once per query, not once per row.
+create policy "read own profile"   on public.profiles for select to authenticated using ((select auth.uid()) = id);
+create policy "insert own profile" on public.profiles for insert to authenticated with check ((select auth.uid()) = id);
+create policy "update own profile" on public.profiles for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
