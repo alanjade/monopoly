@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { BOARD, HOUSE_COST, MAX_HOUSES, groupMembers, mortgageValue, rentTable, unmortgageCost } from '@lagos/engine';
 import type { Action, GameState } from '@lagos/engine';
 import { Alert, Dot, Line, Screen } from './ui';
 import { naira } from '@/lib/geo';
-import { groupName, hasFullSet, holdingSummary, levelText, netWorth, squareColor } from '@/lib/property';
+import { bandInk, groupName, hasFullSet, holdingSummary, levelText, netWorth, squareColor } from '@/lib/property';
 import { useT } from '@/lib/use-t';
 import type { T } from '@/lib/i18n';
 import { ownedBy, tradePartners } from '@/lib/trade';
@@ -30,7 +31,7 @@ function PortfolioList({ state, seat, send, onDeed, onBuild, selected }: {
   const t = useT();
   const mine = ownedBy(state, seat);
   return (
-    <div className="card">
+    <div className="card plist">
       {mine.length === 0 && <p>{t('prop.none')}</p>}
       {mine.map((i) => {
         const sq = BOARD[i]!; const h = state.holdings[i]!;
@@ -60,14 +61,18 @@ export function PortfolioScreen({ state, seat, send, toast, onDeed, onBuild, onT
   const hint = setHint(state, seat, t);
   const canTrade = state.phase !== 'debt' && tradePartners(state, seat).length > 0;
   return (
-    <Screen tone="light" label={t('controls.properties')}>
+    <Screen tone="light" className="property" label={t('controls.properties')}>
       <h1>{t('controls.properties')}</h1>
       <p>{mine.length === 1 ? t('prop.summaryOne', { worth: naira(netWorth(state, seat)) }) : t('prop.summaryMany', { n: mine.length, worth: naira(netWorth(state, seat)) })}</p>
       <PortfolioList state={state} seat={seat} send={send} onDeed={onDeed} onBuild={onBuild} />
       {hint && <div className="card note">{hint}</div>}
       <Alert text={toast} />
-      <button className="btn orange spacer" disabled={!canTrade} onClick={onTrade}>{t('controls.trade')}</button>
-      <button className="btn ghost" onClick={onBack}>{t('prop.backBoard')}</button>
+      <div className="actionbar">
+        <div className="btns">
+          <button className="btn ghost" onClick={onBack}>{t('prop.backBoard')}</button>
+          <button className="btn orange" disabled={!canTrade} onClick={onTrade}>{t('controls.trade')}</button>
+        </div>
+      </div>
     </Screen>
   );
 }
@@ -85,7 +90,7 @@ export function PortfolioSplit({ state, seat, send, toast, initial, onTrade, onB
   const canTrade = state.phase !== 'debt' && tradePartners(state, seat).length > 0;
   const showDeed = (i: number) => { setGroup(null); setSel(i); };
   return (
-    <Screen tone="dark" wide label={t('controls.properties')}>
+    <Screen tone="dark" wide className="property" label={t('controls.properties')}>
       <div className="cols">
         <section className="pane">
           <h1>{t('controls.properties')}</h1>
@@ -95,21 +100,23 @@ export function PortfolioSplit({ state, seat, send, toast, initial, onTrade, onB
         </section>
         <section className="pane">
           {group
-            ? <><BuildPane state={state} seat={seat} send={send} toast={toast} group={group} /><button className="btn ghost" onClick={() => setGroup(null)}>{t('prop.done')}</button></>
+            ? <BuildPane state={state} seat={seat} send={send} toast={toast} group={group} footer={<button className="btn ghost done" onClick={() => setGroup(null)}>{t('prop.done')}</button>} />
             : square !== null && state.holdings[square]
               ? <DeedPane state={state} seat={seat} send={send} toast={toast} square={square} onBuild={(g) => setGroup(g)} />
               : <p>{t('prop.pick')}</p>}
         </section>
       </div>
-      <div className="btns spacer">
-        <button className="btn ghost" onClick={onBack}>{t('prop.backBoard')}</button>
-        <button className="btn orange" disabled={!canTrade} onClick={onTrade}>{t('controls.trade')}</button>
+      <div className="actionbar">
+        <div className="btns">
+          <button className="btn ghost" onClick={onBack}>{t('prop.backBoard')}</button>
+          <button className="btn orange" disabled={!canTrade} onClick={onTrade}>{t('controls.trade')}</button>
+        </div>
       </div>
     </Screen>
   );
 }
 
-function DeedPane({ state, seat, send, toast, square, onBuild }: Props & { square: number; onBuild: (group: string) => void }) {
+function DeedPane({ state, seat, send, toast, square, onBuild, footer }: Props & { square: number; onBuild: (group: string) => void; footer?: ReactNode }) {
   const t = useT();
   const sq = BOARD[square]!; const h = state.holdings[square]!;
   const owner = state.players[h.owner]!;
@@ -118,7 +125,7 @@ function DeedPane({ state, seat, send, toast, square, onBuild }: Props & { squar
   return (
     <>
       <div className="card deed">
-        <div className="band" style={{ background: squareColor(sq) }}><small>{t('deed.title')}</small>{sq.name}</div>
+        <div className="band" style={{ background: squareColor(sq), color: bandInk(sq) }}><small>{t('deed.title')}</small>{sq.name}</div>
         <div className="body">
           {sq.kind === 'prop' && (
             <>
@@ -133,11 +140,14 @@ function DeedPane({ state, seat, send, toast, square, onBuild }: Props & { squar
       </div>
       <p>{t('deed.owner', { name: owner.name })}{h.mortgaged ? t('deed.mortNote') : sq.kind === 'prop' ? (state.rules.buildEvenly === false ? '' : t('deed.evenNote')) : ''}</p>
       <Alert text={toast} />
-      <div className="btns spacer">
+      <div className="actionbar">
+        <div className="btns">
         {mine && (h.mortgaged
           ? <button className="btn ghost" disabled={owner.cash < unmortgageCost(sq.price!)} onClick={() => send({ type: 'UNMORTGAGE', square })}>{t('deed.unmortgageBtn', { cost: naira(unmortgageCost(sq.price!)) })}</button>
           : <button className="btn ghost" disabled={h.houses > 0} onClick={() => send({ type: 'MORTGAGE', square })}>{t('raise.mortgage')}</button>)}
         {mine && sq.kind === 'prop' && <button className="btn orange" disabled={h.mortgaged || !hasFullSet(state, seat, sq.group!)} onClick={() => onBuild(sq.group!)}>{t('deed.buildHouse')}</button>}
+        </div>
+        {footer}
       </div>
     </>
   );
@@ -146,14 +156,13 @@ function DeedPane({ state, seat, send, toast, square, onBuild }: Props & { squar
 export function DeedScreen({ onBack, ...rest }: Props & { square: number; onBuild: (group: string) => void; onBack: () => void }) {
   const t = useT();
   return (
-    <Screen tone="light" label={t('prop.deedAria', { name: BOARD[rest.square]!.name })}>
-      <DeedPane {...rest} />
-      <button className="btn ghost" onClick={onBack}>{t('common.back')}</button>
+    <Screen tone="light" className="property" label={t('prop.deedAria', { name: BOARD[rest.square]!.name })}>
+      <DeedPane {...rest} footer={<button className="btn ghost" onClick={onBack}>{t('common.back')}</button>} />
     </Screen>
   );
 }
 
-function BuildPane({ state, seat, send, toast, group }: Props & { group: string }) {
+function BuildPane({ state, seat, send, toast, group, footer }: Props & { group: string; footer: ReactNode }) {
   const t = useT();
   const members = groupMembers(group);
   const levels = members.map((i) => state.holdings[i]?.houses ?? 0);
@@ -172,10 +181,12 @@ function BuildPane({ state, seat, send, toast, group }: Props & { group: string 
   const blocked = members.some((i) => state.holdings[i]?.mortgaged);
   const canBuild = ['roll', 'end'].includes(state.phase) && !full && !blocked && cash >= cost;
   return (
-    <>
-      <h1>{t('build.title', { group: groupName(group, t) })}</h1>
-      <p>{even ? t('build.rule') : t('build.ruleFree')}</p>
-      <div className="card">
+    <div className="build">
+      <header className="build-head">
+        <h1>{t('build.title', { group: groupName(group, t) })}</h1>
+        <p>{even ? t('build.rule') : t('build.ruleFree')}</p>
+      </header>
+      <div className="card build-list">
         {members.map((i, n) => (
           <div className="row" key={i}>
             <Dot color={squareColor(BOARD[i]!)} />
@@ -186,26 +197,32 @@ function BuildPane({ state, seat, send, toast, group }: Props & { group: string 
           </div>
         ))}
       </div>
-      <div className="card">
-        <Line label={t('build.cost')}>{full ? '—' : naira(cost)}</Line>
-        <Line label={t('build.cashAfter')}>{full || cash < cost ? naira(cash) : naira(cash - cost)}</Line>
+      <div className="build-side">
+        <div className="card">
+          <Line label={t('build.cost')}>{full ? '—' : naira(cost)}</Line>
+          <Line label={t('build.cashAfter')}>{full || cash < cost ? naira(cash) : naira(cash - cost)}</Line>
+        </div>
+        {blocked && <div className="card note">{t('build.unmortgageFirst')}</div>}
+        <Alert text={toast} />
+        <div className="actionbar">
+          <button className="btn orange" disabled={!canBuild} onClick={() => { setPicked(null); send({ type: 'BUILD', square: target }); }}>
+            {full ? t('build.allHotels') : t('build.on', { name: BOARD[target]!.name })}
+          </button>
+          <div className="btns">
+            {high > 0 && <button className="btn ghost" onClick={() => send({ type: 'SELL_HOUSE', square: sellFrom })}>{t('build.sell', { name: BOARD[sellFrom]!.name, amount: naira(Math.floor(cost / 2)) })}</button>}
+            {footer}
+          </div>
+        </div>
       </div>
-      {blocked && <div className="card note">{t('build.unmortgageFirst')}</div>}
-      <Alert text={toast} />
-      <button className="btn orange spacer" disabled={!canBuild} onClick={() => { setPicked(null); send({ type: 'BUILD', square: target }); }}>
-        {full ? t('build.allHotels') : t('build.on', { name: BOARD[target]!.name })}
-      </button>
-      {high > 0 && <button className="btn ghost" onClick={() => send({ type: 'SELL_HOUSE', square: sellFrom })}>{t('build.sell', { name: BOARD[sellFrom]!.name, amount: naira(Math.floor(cost / 2)) })}</button>}
-    </>
+    </div>
   );
 }
 
 export function BuildScreen({ onBack, ...rest }: Props & { group: string; onBack: () => void }) {
   const t = useT();
   return (
-    <Screen tone="light" label={t('build.title', { group: groupName(rest.group, t) })}>
-      <BuildPane {...rest} />
-      <button className="btn ghost" onClick={onBack}>{t('prop.done')}</button>
+    <Screen tone="light" className="property" label={t('build.title', { group: groupName(rest.group, t) })}>
+      <BuildPane {...rest} footer={<button className="btn ghost done" onClick={onBack}>{t('prop.done')}</button>} />
     </Screen>
   );
 }

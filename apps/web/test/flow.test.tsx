@@ -122,8 +122,8 @@ describe('pass and play flow', () => {
     throw new Error('no seed');
   };
 
-  /** Roll, then wait for the dice to settle before the next screen appears. */
-  const roll = () => { fireEvent.click(screen.getByText('Roll dice')); act(() => { vi.advanceTimersByTime(850); }); };
+  /** Roll, then wait for the dice to settle and the token to walk there before the next screen appears. One act per tile. */
+  const roll = () => { fireEvent.click(screen.getByText('Roll dice')); for (let n = 0; n < 30; n++) act(() => { vi.advanceTimersByTime(200); }); };
 
   it('asks how to pay income tax, then carries on', () => {
     save(landing(4));

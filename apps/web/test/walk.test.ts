@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { route } from '@/lib/walk';
+
+const squares = (from: number, to: number, roll: number, jailed = false) => route(from, to, roll, jailed).filter((s) => s.kind !== 'rest').map((s) => s.to);
+
+describe('token walk', () => {
+  it('steps through every tile, past GO', () => {
+    expect(squares(38, 3, 5)).toEqual([39, 0, 1, 2, 3]);
+  });
+  it('walks back for "go back 3 spaces" after landing on the card', () => {
+    expect(squares(2, 4, 5)).toEqual([3, 4, 5, 6, 7, 6, 5, 4]);
+  });
+  it('walks to Go to jail, then slides to jail', () => {
+    expect(squares(26, 10, 4, true)).toEqual([27, 28, 29, 30, 10]);
+  });
+  it('slides straight to jail after three doubles', () => {
+    expect(squares(15, 10, 0, true)).toEqual([10]);
+  });
+  it('keeps long card moves short and does nothing when the token stays put', () => {
+    const steps = route(8, 5, 4, false);
+    expect(steps.reduce((ms, s) => ms + s.wait, 0)).toBeLessThan(3600);
+    expect(route(7, 7, 6, false)).toEqual([]);
+  });
+});

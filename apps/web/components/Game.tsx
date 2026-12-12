@@ -34,6 +34,7 @@ import { useSettings } from '@/lib/use-settings';
 import { useIsTablet } from '@/lib/use-tablet';
 import { cueFor, playCue } from '@/lib/sound';
 import { announceNew } from '@/lib/announce';
+import { useWalk } from '@/lib/walk';
 
 const BOT_DELAY = 850;
 const SETTLE = 800; // let the dice land before a full screen covers the board
@@ -96,6 +97,8 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const [settling, setSettling] = useState(false);
   const [event, setEvent] = useState<GameEvent | null>(null);
   const lastHuman = useRef<number | null>(null);
+  // Tokens step tile by tile; screens, controls and bots wait until they arrive.
+  const { positions, moves, walking } = useWalk(session?.state);
 
   useEffect(() => { if (remote) return; const s = loadSession(); ref.current = s; setSession(s); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -142,7 +145,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
 
   // Bots move one step at a time so the dice and tokens can animate.
   useEffect(() => {
-    if (remote || !session || menu !== null || handoff !== null || event !== null || session.state.phase === 'over') return;
+    if (remote || !session || menu !== null || handoff !== null || event !== null || walking || session.state.phase === 'over') return;
     const seat = waitingFor(session.state);
     const level = session.seats[seat]?.bot;
     if (!level) return;
@@ -154,15 +157,15 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
       if (step.action.type === 'ROLL') setRolls((r) => r + 1);
     }, BOT_DELAY);
     return () => clearTimeout(t);
-  }, [session, menu, handoff, event, commit]);
+  }, [session, menu, handoff, event, walking, commit]);
 
   // With two or more humans, hide the screen between turns so players don’t see each other’s moves.
   useEffect(() => {
     if (remote || !session || session.state.phase === 'over' || handoff !== null) return;
-    if (event !== null || session.seats.filter((s) => !s.bot).length < 2) return;
+    if (event !== null || walking || session.seats.filter((s) => !s.bot).length < 2) return;
     const seat = waitingFor(session.state);
     if (!session.seats[seat]?.bot && lastHuman.current !== seat) setHandoff(seat);
-  }, [session, handoff, event]);
+  }, [session, handoff, event, walking]);
 
   useEffect(() => {
     if (!settling) return;
@@ -243,7 +246,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   if (menu === 'log') return <LogScreen state={state} colors={colors} onBack={() => setMenu('pause')} />;
 
   // Full screens, once the dice have landed.
-  if (!settling) {
+  if (!settling && !walking) {
     if (event) {
       return <EventCard event={event} state={state} onClose={() => {
         setEvent(null);
@@ -323,7 +326,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
         </div>
       </div>
 
-      <Board state={state} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints}>
+      <Board state={state} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints} positions={positions} moves={moves}>
         <Dice values={state.dice} rollKey={rolls} />
       </Board>
 
@@ -339,7 +342,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
           </div>
         )}
 
-        {settling ? null : botActing
+        {settling || walking ? null : botActing
           ? (remote?.holdUntil?.[seat] != null
             ? <OfflineNotice name={acting.name} until={remote.holdUntil[seat]!} isHost={!!remote.isHost} onBot={() => remote.onBot?.(seat)} />
             : <p style={{ textAlign: 'center' }}>{acting.name} is playing…</p>)

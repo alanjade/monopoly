@@ -14,6 +14,9 @@ export const groupName = (group: string, t: T = makeT('en')): string => t(`group
 
 export const squareColor = (sq: Square): string => (sq.group ? GROUP_COLOR[sq.group]! : sq.kind === 'station' ? '#14201A' : '#F2C230');
 
+/** Title text on a deed's colour band: light on the dark colours, so it stays readable. */
+export const bandInk = (sq: Square): string => (sq.kind === 'station' || sq.group === 'blue' || sq.group === 'brown' ? '#fff' : '#14201A');
+
 export const hasFullSet = (state: GameState, seat: number, group: string): boolean =>
   groupMembers(group).every((i) => state.holdings[i]?.owner === seat);
 

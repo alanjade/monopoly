@@ -5,6 +5,7 @@ import { naira } from '@/lib/geo';
 import { useT } from '@/lib/use-t';
 import { levelText } from '@/lib/property';
 import type { T } from '@/lib/i18n';
+import type { Step } from '@/lib/walk';
 
 const OFFSETS: [number, number][] = [[-9, -5], [9, -5], [-9, 9], [9, 9], [0, 2], [0, -10]];
 const BAND = 9;
@@ -50,7 +51,7 @@ function tileTitle(sq: Square, t: T): string {
   return sq.name;
 }
 
-export function Board({ state, colors, active, patterns = false, detailed = false, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; children?: React.ReactNode }) {
+export function Board({ state, colors, active, patterns = false, detailed = false, positions, moves, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; /** Where to draw each token while it walks; defaults to the game's squares. */ positions?: number[]; moves?: (Step | null)[]; children?: React.ReactNode }) {
   const t = useT();
   const summary = state.players.filter((p) => !p.bankrupt).map((p) => {
     const base = t('board.on', { name: p.name, square: BOARD[p.pos]!.name });
@@ -100,11 +101,15 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
         })}
         {state.players.map((p, n) => {
           if (p.bankrupt) return null;
-          const { x, y } = cellOf(p.pos); const [dx, dy] = OFFSETS[n % OFFSETS.length]!;
+          const at = positions?.[n] ?? p.pos; const move = moves?.[n];
+          const { x, y } = cellOf(at); const [dx, dy] = OFFSETS[n % OFFSETS.length]!;
           return (
-            <g key={p.id} className="token" style={{ transform: `translate(${x * CELL + CELL / 2 + dx}px, ${y * CELL + CELL / 2 + dy}px)` }}>
-              {n === active && <circle r={10.5} fill="none" stroke="#F28C28" strokeWidth={2.5} />}
-              <circle r={7} fill={colors[n] ?? '#14201A'} stroke="#fff" strokeWidth={2} />
+            <g key={p.id} className={`token${move ? ` ${move.kind}` : ''}`} style={{ transform: `translate(${x * CELL + CELL / 2 + dx}px, ${y * CELL + CELL / 2 + dy}px)`, transitionDuration: move ? `${move.dur}ms` : undefined }}>
+              {/* A new key on every tile restarts the hop. */}
+              <g key={at} className="body" style={{ animationDuration: move ? `${move.dur}ms` : undefined }}>
+                {n === active && <circle r={10.5} fill="none" stroke="#F28C28" strokeWidth={2.5} />}
+                <circle r={7} fill={colors[n] ?? '#14201A'} stroke="#fff" strokeWidth={2} />
+              </g>
             </g>
           );
         })}

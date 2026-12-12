@@ -7,7 +7,7 @@ import { Die } from '../Dice';
 import { Dot, Line, Screen } from './ui';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { naira } from '@/lib/geo';
-import { squareColor } from '@/lib/property';
+import { bandInk, squareColor } from '@/lib/property';
 import { describeSide, ownedBy } from '@/lib/trade';
 import { useT } from '@/lib/use-t';
 
@@ -35,7 +35,7 @@ export function BuyScreen({ state, seat, send }: Props) {
       <Screen tone="dark">
         <p>{t('buy.landed', { name: me.name })}</p>
         <div className="card deed">
-          <div className="band" style={{ background: squareColor(sq) }}>{sq.name}</div>
+          <div className="band" style={{ background: squareColor(sq), color: bandInk(sq) }}>{sq.name}</div>
           <div className="body">
             <Line label={t('buy.price')}>{naira(price)}</Line>
             <Line label={t('buy.rent')}>{naira(rents[0]!)}</Line>
