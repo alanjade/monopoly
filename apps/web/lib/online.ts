@@ -11,7 +11,7 @@ import { appOrigin } from './native';
 /**
  * Where the rooms server lives. In production set NEXT_PUBLIC_ROOMS_URL (wss://…workers.dev).
  * Without it the server is assumed to run on port 8787 of the same machine that served this page, which is
- * what `npm run host` does: phones that opened http://192.168.x.x:3000 reach ws://192.168.x.x:8787.
+ * what `npm run host` does: phones that opened http://192.168.x.x:8787 reach ws://192.168.x.x:8787.
  */
 export function roomsUrl(loc: { protocol: string; hostname: string } | undefined = typeof window === 'undefined' ? undefined : window.location): string {
   const env = process.env.NEXT_PUBLIC_ROOMS_URL;

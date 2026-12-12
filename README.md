@@ -57,7 +57,7 @@ Sign in (`lib/auth.ts`, `lib/cloud.ts`, `components/screens/Signin.tsx`): an opt
 
 ## Host on Wi-Fi or hotspot (no internet)
 
-`npm run host` runs the rooms server (`wrangler dev --local`, port 8787) and the web app (`next start`, port 3000) on this machine, both on every network interface, and prints the address to open on each phone, for example `http://192.168.43.1:3000`. The first run builds the web app (`--rebuild` forces it). Everyone connects to the same Wi-Fi or hotspot, one person taps Host on Wi-Fi or hotspot, Create a room, and the others scan the QR code or type the code. The game is the same as online play, so chat, bots, clocks and rejoin all work.
+`npm run host` runs one Node server on port 8787 that carries both the rooms and the web app (exported to plain files), on every network interface, and prints the address to open on each phone, for example `http://192.168.43.1:8787`. The first run builds the web app (`--rebuild` forces it). Everyone connects to the same Wi-Fi or hotspot, one person taps Host on Wi-Fi or hotspot, Create a room, and the others scan the QR code or type the code. The game is the same as online play, so chat, bots, clocks and rejoin all work.
 
 - The web app finds the rooms server at port 8787 of whatever address served the page (`roomsUrl()` in `lib/online.ts`), so nothing needs configuring. `NEXT_PUBLIC_ROOMS_URL` still wins in production.
 - `/host` (`components/screens/Host.tsx`) reads the address with `lib/lan.ts`: on a private address it shows a QR code of it and the Create and Join buttons; on `localhost` it warns that friends cannot reach it; on a normal website it explains how to host.
