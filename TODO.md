@@ -32,7 +32,7 @@
 - [x] Room logic is now portable: `RoomCore` in the engine, with the Durable Object and a plain Node host (`npm run host -w @lagos/rooms`) as thin wrappers; every `e2e:*` script passes on both
 - [ ] Host from a phone (no laptop): first draft of the Android app is in `android-app/` (Capacitor + nodejs-mobile, UNBUILT, UNTESTED). Next: build it in Android Studio, fix what breaks, run the two-phone test in its README. Original notes: Remaining steps are in `docs/phone-hosting.md`
 - [x] Make the room page static (read the code in the browser) so the web app can be exported to plain files
-- [ ] `e2e:bots` is flaky (fails about 3 runs in 8, before and after these changes): it assumes a bot turn always has 3 or more updates, and a short turn has 2
+- [x] `e2e:bots` flakiness fixed: it now waits for the bot turn to finish and expects 2 or more updates (a short turn is roll then end). 10 runs in a row passed on the Node host
 - [x] Public room list: the host can tick "Show my room in the public list"; open rooms appear on the Join screen (a registry Durable Object, `GET /rooms`; `npm run e2e:list -w @lagos/rooms`)
 - [x] Reconnect: dropped player's seat is held 5 minutes (countdown on the turn screen), then a bot plays it; the host can call the bot sooner; the player takes the seat back by returning
 - [x] Reconnect: a bot takes the seat after 2 missed turns in a row (needs a time per move; the player can take the seat back; `npm run e2e:missed -w @lagos/rooms`)

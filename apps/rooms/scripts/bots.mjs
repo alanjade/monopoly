@@ -34,9 +34,12 @@ for (let i = 0; i < 40 && me().state.turn === 0; i++) {
   host.ws.send(JSON.stringify({ t: 'act', action })); await wait(200);
 }
 const mark = states(host).length;
-await wait(6000);
+// Watch until the turn comes back to the host (or 8 s). A bot turn can be as short as roll then end turn, so it
+// is two updates at least; asking for three failed whenever the bot happened to roll and have nothing to do.
+for (let i = 0; i < 80 && me().state.turn !== 0; i++) await wait(100);
+await wait(300);
 const fresh = states(host).slice(mark);
-ok(fresh.length >= 3, `the bot's turn arrived as separate updates (${fresh.length})`);
+ok(fresh.length >= 2, `the bot's turn arrived as separate updates (${fresh.length})`);
 const gaps = fresh.slice(1).map((m, i) => m.at - fresh[i].at);
 ok(gaps.every((g) => g >= 500), `updates are spaced out (gaps ms: ${gaps.join(', ')})`);
 const logGrowth = fresh.slice(1).map((m, i) => m.state.log.length - fresh[i].state.log.length);
