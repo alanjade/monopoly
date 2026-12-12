@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lagos Tycoon</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui;background:#0b3d2e;color:#fff;text-align:center}small{opacity:.7}</style></head>
+<body><div><h1>Lagos Tycoon</h1><p id="msg">Starting the game server…</p><small id="sub"></small></div>
+<script>
+// NOT BUILT OR TESTED. Waits for the on-phone server, finds the phone's address, then opens the app from the server.
+const SERVER = 'http://localhost:8787';
+const say = (m, s = '') => { msg.textContent = m; sub.textContent = s; };
+async function phoneOrigin() {
+  try { const p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LagosHost; if (!p) return ''; const r = await p.status(); return r.origin || ''; }
+  catch { return ''; }
+}
+(async () => {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(SERVER + '/rooms', { cache: 'no-store' });
+      if (r.ok) {
+        const origin = await phoneOrigin();
+        location.replace(SERVER + '/' + (origin ? '?host=' + encodeURIComponent(origin) : ''));
+        return;
+      }
+    } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  say('The game server did not start.', 'Close the app and open it again.');
+})();
+</script></body></html>

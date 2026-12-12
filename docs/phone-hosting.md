@@ -1,6 +1,6 @@
 # Hosting a game from a phone (no laptop)
 
-Status: the room logic is ready to run on a phone. The Android app around it is not built.
+Status: the room logic is ready to run on a phone. A first, untested Android wrapper is in `android-app/` (see its README); it has never been built.
 
 ## What exists
 

@@ -1,0 +1,13 @@
+{
+  "appId": "com.jaladedev.lagostycoon",
+  "appName": "Lagos Tycoon",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["localhost:8787", "127.0.0.1:8787"]
+  },
+  "plugins": {
+    "CapacitorNodeJS": { "nodeDir": "nodejs", "startMode": "auto" }
+  }
+}

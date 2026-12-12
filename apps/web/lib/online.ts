@@ -6,6 +6,7 @@ import { restoreLog } from '@lagos/engine';
 import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
 import { roomErrorText } from './errors';
 import { useT } from './use-t';
+import { appOrigin } from './native';
 
 /**
  * Where the rooms server lives. In production set NEXT_PUBLIC_ROOMS_URL (wss://…workers.dev).
@@ -54,7 +55,7 @@ export async function fetchPublicRooms(signal?: AbortSignal): Promise<PublicRoom
   } catch { return []; }
 }
 
-export const joinLink = (code: string): string => `${window.location.origin}/join?code=${code}`;
+export const joinLink = (code: string): string => `${appOrigin()}/join?code=${code}`;
 
 const tokenKey = (code: string) => `lagos-tycoon:room:${code}`;
 

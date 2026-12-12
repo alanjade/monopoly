@@ -6,6 +6,7 @@ import { hostKind } from '@/lib/lan';
 import type { HostKind } from '@/lib/lan';
 import { QR } from '../QR';
 import { useT } from '@/lib/use-t';
+import { loadNativeOrigin } from '@/lib/native';
 
 /** Put a command or address in <code> inside a translated sentence: the sentence carries {cmd}, which we swap for a marker. */
 const MARK = '\u0001';
@@ -27,6 +28,10 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
     if (forced) return;
     setKind(hostKind(window.location.hostname));
     setOrigin(window.location.origin);
+    // Inside the Android app the page is on localhost, but friends need the phone's own address.
+    let live = true;
+    void loadNativeOrigin().then((o) => { if (live && o) { setKind(hostKind(new URL(o).hostname)); setOrigin(o); } });
+    return () => { live = false; };
   }, [forced]);
 
   return (
