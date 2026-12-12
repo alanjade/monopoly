@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { BOARD } from '@lagos/engine';
 import type { GameState } from '@lagos/engine';
-import { Dot, Line, Screen } from './ui';
+import { Line, Screen } from './ui';
 import { naira } from '@/lib/geo';
 import { useT } from '@/lib/use-t';
+import { TokenBadge } from '../TokenIcon';
 
 export function GameOverScreen({ state, colors, bots }: { state: GameState; colors: string[]; bots: boolean[] }) {
   const t = useT();
@@ -26,7 +27,7 @@ export function GameOverScreen({ state, colors, bots }: { state: GameState; colo
       <div className="card">
         {ranked.map(({ p, i }, n) => (
           <div className="row" key={p.id}>
-            <Dot color={colors[i]!} />
+            <TokenBadge seat={i} color={colors[i]!} />
             <span style={{ flex: 1 }}>{n + 1}. {p.name}{bots[i] ? ` ${t('auction.bot')}` : ''}</span>
             {p.bankrupt ? <span className="tag out">{p.bankruptRound ? t('over.bankruptRound', { round: p.bankruptRound }) : t('over.bankrupt')}</span> : <b>{naira(p.cash)}</b>}
           </div>

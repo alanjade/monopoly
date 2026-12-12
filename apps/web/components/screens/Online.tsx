@@ -11,8 +11,9 @@ import { CODE_LENGTH, cleanCode, codeFromScan, fetchPublicRooms, isCode, joinLin
 import type { RoomError } from '@/lib/online';
 import { roomErrorText } from '@/lib/errors';
 import { QR } from '../QR';
-import { Alert, Dot } from './ui';
+import { Alert } from './ui';
 import { useT } from '@/lib/use-t';
+import { TokenBadge } from '../TokenIcon';
 
 const CASH = [1000, 1500, 2500];
 const NAME_MAX = 14;
@@ -215,9 +216,9 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
       </div>
 
       <div className="card">
-        {lobby.members.map((m) => (
+        {lobby.members.map((m, seat) => (
           <div className="row" key={m.id}>
-            <Dot color={m.color} />
+            <TokenBadge seat={seat} color={m.color} />
             <span style={{ flex: 1 }}>{m.name}{m.id === me ? ` ${t('lobby.you')}` : ''}{m.host ? ` ${t('lobby.hostTag')}` : ''}</span>
             <span className="tag" style={{ background: m.ready ? '#E3EBDD' : '#FFF3DC' }}>{m.ready ? t('lobby.ready') : t('lobby.notReady')}</span>
           </div>

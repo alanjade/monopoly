@@ -77,6 +77,20 @@ p { margin: 0; font-size: 14px; color: var(--muted); }
 .token.glide { transition-timing-function: ease-in-out; }
 @keyframes hop { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-9px) scale(1.25); } }
 
+/* Player tokens and highlighted squares */
+.badge-token { flex: none; vertical-align: middle; }
+.chip .badge-token { margin-right: 6px; }
+.token-pick { border: 0; background: none; padding: 0; display: flex; flex: none; }
+.sq-mark { animation: sq-mark 1s ease-in-out infinite; }
+@keyframes sq-mark { 50% { stroke-opacity: .65; fill-opacity: .12; } }
+.offer-board { display: flex; justify-content: center; }
+.offer-board .board-wrap { max-width: 300px; }
+.offer-board .key { font-size: 13px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.offer-board .key::before { content: ''; width: 12px; height: 12px; border-radius: 3px; background: #D9342B; }
+.offer-board .key.get::before { background: var(--green); }
+html[data-reduce-motion='on'] .sq-mark { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sq-mark { animation: none; } }
+
 .die { width: 58px; height: 58px; background: #fff; color: var(--ink); border-radius: 14px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 10px; box-shadow: 0 6px 0 #C9C1AB; }
 .die i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); place-self: center; visibility: hidden; }
 .die i.on { visibility: visible; }

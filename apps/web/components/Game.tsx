@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { reduce, timeoutAction, waitingFor } from '@lagos/engine';
 import type { Action, ChatMsg, GameState, Trade } from '@lagos/engine';
 import { Board } from './Board';
+import type { Mark } from './Board';
+import { TokenBadge } from './TokenIcon';
 import { Controls } from './Controls';
 import { Dice } from './Dice';
 import { EventCard } from './EventCard';
@@ -215,6 +217,9 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const unreadChat = remote?.chat ? remote.chat.slice(seenChat).filter((m) => m.from !== remote.me).length : 0;
 
   const bots = seats.map((s) => !!s.bot);
+  // Light up whatever is being traded or auctioned, so everyone can see where it is.
+  const inPlay = state.trade ? [...state.trade.give.squares, ...state.trade.get.squares] : state.auction ? [state.auction.square] : [];
+  const marks = Object.fromEntries(inPlay.map((i) => [i, 'focus' as Mark]));
 
   if (state.phase === 'over' && state.winner !== null) return <GameOverScreen state={state} colors={colors} bots={bots} />;
 
@@ -223,7 +228,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     return (
       <main className="overlay">
         <div className="inner">
-          <span className="dot" style={{ background: colors[handoff], width: 44, height: 44 }} aria-hidden="true" />
+          <TokenBadge seat={handoff} color={colors[handoff]!} size={64} />
           <h1>Pass the phone to {who.name}</h1>
           <p>Tap when you have it.</p>
           <button className="btn orange" autoFocus onClick={() => { lastHuman.current = handoff; setHandoff(null); }}>I’m {who.name}</button>
@@ -287,7 +292,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     }
     if (state.phase === 'trade' && state.trade && (!away[state.trade.to] || !away[state.trade.from])) {
       const trade = state.trade;
-      return <TradeReviewScreen state={state} bots={away} send={send} onEdit={() => { send({ type: 'CANCEL_TRADE' }); setPanel({ kind: 'trade', draft: trade }); }} />;
+      return <TradeReviewScreen state={state} colors={colors} bots={away} send={send} onEdit={() => { send({ type: 'CANCEL_TRADE' }); setPanel({ kind: 'trade', draft: trade }); }} />;
     }
     if (!botActing) {
       if (state.phase === 'buy') return <BuyScreen {...props} />;
@@ -317,7 +322,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
         <div className="players">
           {state.players.map((p, i) => (
             <div key={p.id} className={`pcard${i === seat ? ' active' : ''}${p.bankrupt ? ' out' : ''}`}>
-              <span className="dot" style={{ background: colors[i] }} aria-hidden="true" />
+              <TokenBadge seat={i} color={colors[i]!} size={26} />
               <div style={{ minWidth: 0 }}>
                 <b>{p.name}{seats[i]?.bot ? ' (bot)' : ''}{remote?.connected?.[i] === false ? ' (offline)' : ''}</b>
                 <span className="cash">{p.bankrupt ? 'Out' : naira(p.cash)}</span>
@@ -327,7 +332,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
         </div>
       </div>
 
-      <Board state={state} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints} positions={positions} moves={moves}>
+      <Board state={state} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints} positions={positions} moves={moves} marks={marks}>
         <Dice values={state.dice} rollKey={rolls} />
       </Board>
 

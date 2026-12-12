@@ -1,5 +1,6 @@
 import { BOARD } from '@lagos/engine';
 import type { GameState, Square } from '@lagos/engine';
+import { TokenShape } from './TokenIcon';
 import { CELL, GROUP_COLOR, SIZE, cellOf, sideOf } from '@/lib/geo';
 import { naira } from '@/lib/geo';
 import { useT } from '@/lib/use-t';
@@ -9,6 +10,10 @@ import type { Step } from '@/lib/walk';
 
 const OFFSETS: [number, number][] = [[-9, -5], [9, -5], [-9, 9], [9, 9], [0, 2], [0, -10]];
 const BAND = 9;
+
+/** A highlighted square: leaving you, coming to you, or simply the one being talked about. */
+export type Mark = 'give' | 'get' | 'focus';
+const MARK_COLOR: Record<Mark, string> = { give: '#D9342B', get: '#0B6B3A', focus: '#F28C28' };
 
 /** One mark per colour group, drawn over the colour so groups can be told apart without it. */
 const GROUP_ORDER = Object.keys(GROUP_COLOR);
@@ -51,7 +56,7 @@ function tileTitle(sq: Square, t: T): string {
   return sq.name;
 }
 
-export function Board({ state, colors, active, patterns = false, detailed = false, positions, moves, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; /** Where to draw each token while it walks; defaults to the game's squares. */ positions?: number[]; moves?: (Step | null)[]; children?: React.ReactNode }) {
+export function Board({ state, colors, active, patterns = false, detailed = false, positions, moves, marks, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; /** Where to draw each token while it walks; defaults to the game's squares. */ positions?: number[]; moves?: (Step | null)[]; marks?: Record<number, Mark>; children?: React.ReactNode }) {
   const t = useT();
   const summary = state.players.filter((p) => !p.bankrupt).map((p) => {
     const base = t('board.on', { name: p.name, square: BOARD[p.pos]!.name });
@@ -99,6 +104,10 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
             </g>
           );
         })}
+        {Object.entries(marks ?? {}).map(([i, mark]) => {
+          const { x, y } = cellOf(Number(i));
+          return <rect key={`mark-${i}`} className="sq-mark" data-mark={mark} x={x * CELL + 2} y={y * CELL + 2} width={CELL - 4} height={CELL - 4} rx={4} fill={MARK_COLOR[mark]} fillOpacity={0.28} stroke={MARK_COLOR[mark]} strokeWidth={4} />;
+        })}
         {state.players.map((p, n) => {
           if (p.bankrupt) return null;
           const at = positions?.[n] ?? p.pos; const move = moves?.[n];
@@ -107,8 +116,8 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
             <g key={p.id} className={`token${move ? ` ${move.kind}` : ''}`} style={{ transform: `translate(${x * CELL + CELL / 2 + dx}px, ${y * CELL + CELL / 2 + dy}px)`, transitionDuration: move ? `${move.dur}ms` : undefined }}>
               {/* A new key on every tile restarts the hop. */}
               <g key={at} className="body" style={{ animationDuration: move ? `${move.dur}ms` : undefined }}>
-                {n === active && <circle r={10.5} fill="none" stroke="#F28C28" strokeWidth={2.5} />}
-                <circle r={7} fill={colors[n] ?? '#14201A'} stroke="#fff" strokeWidth={2} />
+                {n === active && <circle r={11.5} fill="none" stroke="#F28C28" strokeWidth={2.5} />}
+                <TokenShape seat={n} color={colors[n] ?? '#14201A'} />
               </g>
             </g>
           );

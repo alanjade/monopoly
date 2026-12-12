@@ -7,6 +7,7 @@ import { useT } from '@/lib/use-t';
 import { cardText, cardTitle } from '@/lib/card-i18n';
 import { translateLog } from '@/lib/log-i18n';
 import type { T } from '@/lib/i18n';
+import { TokenBadge } from '../TokenIcon';
 
 export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, onManage, onLeave, onResign }: {
   state: GameState; seat: number; canManage: boolean;
@@ -60,7 +61,7 @@ export function LogScreen({ state, colors, onBack }: { state: GameState; colors:
           const who = state.players.findIndex((p) => l.startsWith(p.name));
           return (
             <div className="row" key={`${state.log.length - i}`} style={{ fontSize: 14, alignItems: 'flex-start' }}>
-              {who >= 0 ? <Dot color={colors[who] ?? '#999'} /> : <span style={{ width: 28, flex: 'none' }} />}
+              {who >= 0 ? <TokenBadge seat={who} color={colors[who] ?? '#999'} /> : <span style={{ width: 28, flex: 'none' }} />}
               <span style={{ flex: 1 }}>{translateLog(t, l)}</span>
             </div>
           );

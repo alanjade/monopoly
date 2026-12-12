@@ -1,14 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { BOARD, CARD_BY_ID, HOUSE_COST, INCOME_TAX_INDEX, JAIL_FEE, incomeTaxShare, mortgageValue, rentTable, stuckFee } from '@lagos/engine';
+import { BOARD, CARD_BY_ID, HOUSE_COST, INCOME_TAX_INDEX, JAIL_FEE, PLAYER_COLORS, incomeTaxShare, mortgageValue, rentTable, stuckFee } from '@lagos/engine';
 import type { Action, GameState } from '@lagos/engine';
 import { Die } from '../Dice';
+import { OfferBoard } from '../OfferBoard';
+import { TokenBadge } from '../TokenIcon';
 import { Dot, Line, Screen } from './ui';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { naira } from '@/lib/geo';
 import { bandInk, squareColor } from '@/lib/property';
-import { describeSide, ownedBy } from '@/lib/trade';
+import { describeSide, ownedBy, tradeMarks } from '@/lib/trade';
 import { useT } from '@/lib/use-t';
 
 export const AUCTION_SECONDS = 12;
@@ -88,9 +90,10 @@ export function AuctionScreen({ state, colors, bots, labels = bots, send }: { st
   const left = useCountdown(AUCTION_SECONDS, `${a.square}:${a.toAct}:${a.high}:${a.passed.length}`, mine, () => send({ type: 'PASS_BID' }));
 
   return (
-    <Screen tone="dark">
+    <Screen tone="dark" className="property">
       <p>{t('auction.title')}</p>
       <h1>{sq.name}</h1>
+      <OfferBoard state={state} colors={colors} marks={{ [a.square]: 'focus' }} />
       <div className="card center" style={{ padding: 24 }}>
         <p>{a.highBidder === null ? t('auction.none') : t('auction.highest', { name: state.players[a.highBidder]!.name })}</p>
         <div className="figure">{naira(a.high)}</div>
@@ -105,15 +108,17 @@ export function AuctionScreen({ state, colors, bots, labels = bots, send }: { st
       <div className="card">
         {state.players.map((p, i) => p.bankrupt ? null : (
           <div className="row" key={p.id}>
-            <Dot color={colors[i]!} />
+            <TokenBadge seat={i} color={colors[i]!} />
             <span style={{ flex: 1 }}>{p.name}{labels[i] ? ` ${t('auction.bot')}` : ''}</span>
             {a.passed.includes(i) ? <span className="tag">{t('auction.passed')}</span> : <b>{bids.has(p.name) ? naira(bids.get(p.name)!) : '—'}</b>}
           </div>
         ))}
       </div>
-      <div className="btns spacer">
-        <button className="btn ghost" style={{ flex: '0 0 35%' }} disabled={!mine} onClick={() => send({ type: 'PASS_BID' })}>{t('auction.pass')}</button>
-        <button className="btn orange" disabled={!mine || amount > bidder.cash} onClick={() => send({ type: 'BID', amount })}>{t('auction.bid', { amount: naira(amount) })}</button>
+      <div className="actionbar">
+        <div className="btns">
+          <button className="btn ghost" style={{ flex: '0 0 35%' }} disabled={!mine} onClick={() => send({ type: 'PASS_BID' })}>{t('auction.pass')}</button>
+          <button className="btn orange" disabled={!mine || amount > bidder.cash} onClick={() => send({ type: 'BID', amount })}>{t('auction.bid', { amount: naira(amount) })}</button>
+        </div>
       </div>
     </Screen>
   );
@@ -240,7 +245,7 @@ export function Side({ title, tone, state, who, side }: { title: string; tone: '
 }
 
 /** A pending offer: the invited player accepts or rejects; the proposer watches a bot decide. */
-export function TradeReviewScreen({ state, bots, send, onEdit }: { state: GameState; bots: boolean[]; send: (a: Action) => void; onEdit: () => void }) {
+export function TradeReviewScreen({ state, colors = PLAYER_COLORS, bots, send, onEdit }: { state: GameState; colors?: string[]; bots: boolean[]; send: (a: Action) => void; onEdit: () => void }) {
   const tr = useT();
   const t = state.trade!;
   const invited = !bots[t.to]; // a human invitee answers on this screen; otherwise the proposer is looking
@@ -248,16 +253,18 @@ export function TradeReviewScreen({ state, bots, send, onEdit }: { state: GameSt
   const [answer, setAnswer] = useState<null | 'ACCEPT_TRADE' | 'REJECT_TRADE'>(null); // picked, not yet confirmed
   const left = useCountdown(TRADE_SECONDS, `${t.from}:${t.to}:${state.log.length}`, true, () => send({ type: 'CANCEL_TRADE' }));
   return (
-    <Screen tone="light">
+    <Screen tone="light" className="property">
       <h1>{tr('trade.with', { name: invited ? from : to })}</h1>
+      {(t.give.squares.length > 0 || t.get.squares.length > 0) && <OfferBoard state={state} colors={colors} marks={invited ? tradeMarks(t.get.squares, t.give.squares) : tradeMarks(t.give.squares, t.get.squares)} legend={[{ mark: 'give', label: tr('trade.give') }, { mark: 'get', label: tr('trade.get') }]} />}
       <Side title={tr('trade.give')} tone="give" state={state} who={invited ? to : from} side={invited ? t.get : t.give} />
       <div className="swap" aria-hidden="true">⇅</div>
       <Side title={tr('trade.get')} tone="get" state={state} who={invited ? from : to} side={invited ? t.give : t.get} />
       <div className={`card note${invited ? '' : ' thinking'}`}>
         {invited ? tr('trade.waiting', { to, from }) : tr('trade.reviewing', { to })} {validFor(tr('trade.valid', { time: '\u0000' }), clockText(left))}
       </div>
-      {invited && answer && <h2 className="center spacer" role="status">{tr(answer === 'ACCEPT_TRADE' ? 'trade.acceptQ' : 'trade.rejectQ')}</h2>}
-      <div className={`btns${invited && answer ? '' : ' spacer'}`}>
+      <div className="actionbar">
+      {invited && answer && <h2 className="center" role="status">{tr(answer === 'ACCEPT_TRADE' ? 'trade.acceptQ' : 'trade.rejectQ')}</h2>}
+      <div className="btns">
         {invited && answer ? (
           <>
             <button className="btn ghost" onClick={() => setAnswer(null)}>{tr('common.back')}</button>
@@ -274,6 +281,7 @@ export function TradeReviewScreen({ state, bots, send, onEdit }: { state: GameSt
             <button className="btn orange" onClick={onEdit}>{tr('trade.edit')}</button>
           </>
         )}
+      </div>
       </div>
     </Screen>
   );

@@ -5,9 +5,11 @@ import { BOARD } from '@lagos/engine';
 import type { Action, GameState } from '@lagos/engine';
 import { Alert } from './screens/ui';
 import { Side } from './screens/Decisions';
+import { OfferBoard } from './OfferBoard';
+import { TokenBadge } from './TokenIcon';
 import { GROUP_COLOR, naira } from '@/lib/geo';
 import type { Trade } from '@lagos/engine';
-import { hasHouses, ownedBy, tradePartners } from '@/lib/trade';
+import { hasHouses, ownedBy, tradeMarks, tradePartners } from '@/lib/trade';
 import { useIsTablet } from '@/lib/use-tablet';
 import { useT } from '@/lib/use-t';
 
@@ -68,15 +70,18 @@ export function TradeBuilder({ state, seat, colors, send, onClose, draft, toast 
 
   if (confirming) {
     return (
-      <main className="screen light" aria-label={t('tb.aria')}>
+      <main className="screen light property" aria-label={t('tb.aria')}>
         <h1>{t('trade.sendQ', { name })}</h1>
+        {(giveSq.length > 0 || getSq.length > 0) && <OfferBoard state={state} colors={colors} marks={tradeMarks(giveSq, getSq)} legend={[{ mark: 'give', label: t('trade.give') }, { mark: 'get', label: t('trade.get') }]} />}
         <Side title={t('trade.give')} tone="give" state={state} who={name} side={give} />
         <div className="swap" aria-hidden="true">⇅</div>
         <Side title={t('trade.get')} tone="get" state={state} who={name} side={get} />
         <Alert text={toast} />
-        <div className="btns spacer">
-          <button className="btn ghost" onClick={() => setConfirming(false)}>{t('common.back')}</button>
-          <button className="btn orange" autoFocus onClick={() => send({ type: 'PROPOSE_TRADE', to, give, get })}>{t('trade.yesSend')}</button>
+        <div className="actionbar">
+          <div className="btns">
+            <button className="btn ghost" onClick={() => setConfirming(false)}>{t('common.back')}</button>
+            <button className="btn orange" autoFocus onClick={() => send({ type: 'PROPOSE_TRADE', to, give, get })}>{t('trade.yesSend')}</button>
+          </div>
         </div>
       </main>
     );
@@ -88,7 +93,7 @@ export function TradeBuilder({ state, seat, colors, send, onClose, draft, toast 
       <div className="btns" role="group" aria-label={t('tb.partner')} style={{ flexWrap: 'wrap' }}>
         {partners.map((i) => (
           <button key={i} className="chip" style={{ minWidth: 84 }} aria-pressed={to === i} onClick={() => pickPartner(i)}>
-            <span className="dot" style={{ background: colors[i], display: 'inline-block', width: 12, height: 12, borderWidth: 1, verticalAlign: 'middle', marginRight: 6 }} aria-hidden="true" />
+            <TokenBadge seat={i} color={colors[i]!} size={20} />
             {state.players[i]!.name}
           </button>
         ))}

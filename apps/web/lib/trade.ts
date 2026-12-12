@@ -16,6 +16,10 @@ export function hasHouses(state: GameState, sq: number): boolean {
   return !!g && groupMembers(g).some((i) => (state.holdings[i]?.houses ?? 0) > 0);
 }
 
+/** Board highlights for an offer, seen by the player who gives `give` and gets `get`. */
+export const tradeMarks = (give: number[], get: number[]): Record<number, 'give' | 'get'> =>
+  Object.fromEntries([...give.map((i) => [i, 'give'] as const), ...get.map((i) => [i, 'get'] as const)]);
+
 export const ownedBy = (state: GameState, seat: number): number[] =>
   BOARD.filter((s) => state.holdings[s.i]?.owner === seat).map((s) => s.i);
 

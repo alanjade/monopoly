@@ -11,6 +11,7 @@ import { saveSession } from '@/lib/session';
 import type { SeatConfig } from '@/lib/session';
 import { useT } from '@/lib/use-t';
 import type { Key, T } from '@/lib/i18n';
+import { TokenBadge } from '@/components/TokenIcon';
 
 const CASH = [1000, 1500, 2500];
 const label = (t: T, b: BotLevel | null): string => (b ? t('setup.botLabel', { level: t(`setup.${b}` as Key) }) : t('setup.human'));
@@ -111,7 +112,7 @@ export default function Setup() {
       <div className="card">
         {seats.map((s, i) => (
           <div className="row" key={i}>
-            <button className="dot" style={{ background: s.color }} aria-label={t('setup.changeColor', { who: s.name || t('setup.playerNLower', { n: i + 1 }) })} onClick={() => patch(i, { color: nextColor(i) })} />
+            <button className="token-pick" aria-label={t('setup.changeColor', { who: s.name || t('setup.playerNLower', { n: i + 1 }) })} onClick={() => patch(i, { color: nextColor(i) })}><TokenBadge seat={i} color={s.color} size={34} /></button>
             <input className="name-input" value={s.name} maxLength={14} aria-label={t('setup.nameFor', { n: i + 1 })} onChange={(e) => patch(i, { name: e.target.value })} />
             <button className="tag" aria-label={t('setup.isTap', { who: s.name || t('setup.playerN', { n: i + 1 }), kind: label(t, s.bot) })} onClick={() => pick(i)}>
               {label(t, s.bot)}
