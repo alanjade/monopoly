@@ -18,7 +18,7 @@ Monopoly-style, Lagos-themed board game. See `docs/deployment-plan.md` for archi
     npm run build:web
     npm run host        # host on this machine for phones on the same Wi-Fi or hotspot, no internet
 
-## Engine status
+## Engine status quo
 
 Done: roll and move (rent by house level follows the design deed), GO salary, buy, auctions, mortgages, houses and hotels (even building), rent with houses, stations, utilities, tax (Income tax is a choice of 10% of cash or ₦200), the go-slow card (pay ₦50 or miss a move), jail (pay, roll doubles, Get out of jail free), three doubles, debt phase and bankruptcy, Owambe and Go-Slow decks (shuffled per game, reshuffle when empty), trades (cash, properties and Get out of jail free cards; the invited player accepts or rejects, the proposer can cancel), optional Free Parking jackpot (`createGame(names, seed, { jackpot: true, auctionOnDecline: false, buildEvenly: false })`; the last two default to on), winner.
 
