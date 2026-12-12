@@ -10,7 +10,7 @@ export type GameEvent =
   | { kind: 'jackpot'; seat: number; amount: number; balance: number }
   | { kind: 'park'; seat: number }
   | { kind: 'jail'; seat: number }
-  | { kind: 'rent'; seat: number; place: string; owner: string; amount: number; balance: number }
+  | { kind: 'rent'; seat: number; place: string; /** the square and its buildings, kept apart so the card can say the level in the player's language */ square?: string; houses?: number; owner: string; amount: number; balance: number }
   | { kind: 'bankrupt'; seat: number; to: string | null; owed: number; cash: number; properties: number; left: number };
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -50,7 +50,7 @@ export function detectEvent(prev: GameState, next: GameState): GameEvent | null 
   if (rent && next.phase !== 'debt') {
     const sq = BOARD[me.pos]!; const houses = next.holdings[me.pos]?.houses ?? 0;
     const place = houses ? `${sq.name} · ${levelText(houses).toLowerCase()}` : sq.name;
-    return { kind: 'rent', seat, place, owner: rent[2]!, amount: Number(rent[1]), balance: me.cash };
+    return { kind: 'rent', seat, place, square: sq.name, houses, owner: rent[2]!, amount: Number(rent[1]), balance: me.cash };
   }
   const tax = find(new RegExp(`^${n} pays ₦(\\d+) (.+)$`));
   if (tax && BOARD.some((s) => s.kind === 'tax' && s.name === tax[2])) return { kind: 'tax', seat, name: tax[2]!, amount: Number(tax[1]) };

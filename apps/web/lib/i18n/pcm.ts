@@ -486,4 +486,12 @@ export const pcm: Dict = {
   "menu.tagCommunity": "COMMUNITY",
   "menu.deckGoslow": "Go-Slow",
   "menu.deckOwambe": "Owambe",
+  "board.aria": "Game board. {summary}.",
+  "board.on": "{name} dey {square}",
+  "board.cash": "{amount} cash",
+  "board.owns": "get {list}",
+  "board.ownsNothing": "no get anything",
+  "board.itemMortgaged": "{square} dey mortgage",
+  "board.itemLevel": "{square}, {level}",
+  "board.pay": "{name}, pay {amount}",
 };

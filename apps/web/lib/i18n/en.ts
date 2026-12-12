@@ -484,6 +484,14 @@ export const en = {
   "menu.tagCommunity": "COMMUNITY",
   "menu.deckGoslow": "Go-Slow",
   "menu.deckOwambe": "Owambe",
+  "board.aria": "Game board. {summary}.",
+  "board.on": "{name} is on {square}",
+  "board.cash": "{amount} cash",
+  "board.owns": "owns {list}",
+  "board.ownsNothing": "owns nothing",
+  "board.itemMortgaged": "{square} mortgaged",
+  "board.itemLevel": "{square}, {level}",
+  "board.pay": "{name}, pay {amount}",
 } as const;
 
 export type Key = keyof typeof en;

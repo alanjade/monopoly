@@ -7,6 +7,7 @@ import { Line } from './screens/ui';
 import type { GameEvent } from '@/lib/events';
 import { naira } from '@/lib/geo';
 import { cardText, cardTitle } from '@/lib/card-i18n';
+import { levelText } from '@/lib/property';
 import { useT } from '@/lib/use-t';
 import type { T } from '@/lib/i18n';
 
@@ -41,7 +42,7 @@ function view(e: GameEvent, state: GameState, t: T): View {
         body: (
           <>
             <div className="card center" style={{ padding: 26 }}>
-              <b>{e.place}</b>
+              <b>{e.square !== undefined && e.houses ? `${e.square} · ${levelText(e.houses, t).toLowerCase()}` : e.square ?? e.place}</b>
               {figure(`−${naira(e.amount)}`, '#D9342B')}
               <p>{t('ev.paidTo', { owner: e.owner })}</p>
             </div>

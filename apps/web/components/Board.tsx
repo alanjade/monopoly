@@ -2,6 +2,9 @@ import { BOARD } from '@lagos/engine';
 import type { GameState, Square } from '@lagos/engine';
 import { CELL, GROUP_COLOR, SIZE, cellOf, sideOf } from '@/lib/geo';
 import { naira } from '@/lib/geo';
+import { useT } from '@/lib/use-t';
+import { levelText } from '@/lib/property';
+import type { T } from '@/lib/i18n';
 
 const OFFSETS: [number, number][] = [[-9, -5], [9, -5], [-9, 9], [9, 9], [0, 2], [0, -10]];
 const BAND = 9;
@@ -41,25 +44,29 @@ export function squareLabel(sq: Square): string {
   }
 }
 
-function tileTitle(sq: Square): string {
+function tileTitle(sq: Square, t: T): string {
   if (sq.price) return `${sq.name}, ${naira(sq.price)}`;
-  if (sq.amount) return `${sq.name}, pay ${naira(sq.amount)}`;
+  if (sq.amount) return t('board.pay', { name: sq.name, amount: naira(sq.amount) });
   return sq.name;
 }
 
 export function Board({ state, colors, active, patterns = false, detailed = false, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; children?: React.ReactNode }) {
+  const t = useT();
   const summary = state.players.filter((p) => !p.bankrupt).map((p) => {
-    const base = `${p.name} is on ${BOARD[p.pos]!.name}`;
+    const base = t('board.on', { name: p.name, square: BOARD[p.pos]!.name });
     if (!detailed) return base;
     // With Screen reader hints on, also say who owns what and how much cash each player has.
     const owned = Object.entries(state.holdings).filter(([, h]) => h.owner === state.players.indexOf(p))
-      .map(([i, h]) => `${BOARD[Number(i)]!.name}${h.mortgaged ? ' mortgaged' : h.houses ? `, ${h.houses === 5 ? 'hotel' : `${h.houses} ${h.houses === 1 ? 'house' : 'houses'}`}` : ''}`);
-    return `${base}, ${naira(p.cash)} cash, ${owned.length ? `owns ${owned.join('; ')}` : 'owns nothing'}`;
+      .map(([i, h]) => {
+        const square = BOARD[Number(i)]!.name;
+        return h.mortgaged ? t('board.itemMortgaged', { square }) : h.houses ? t('board.itemLevel', { square, level: levelText(h.houses, t).toLowerCase() }) : square;
+      });
+    return `${base}, ${t('board.cash', { amount: naira(p.cash) })}, ${owned.length ? t('board.owns', { list: owned.join('; ') }) : t('board.ownsNothing')}`;
   }).join('. ');
 
   return (
     <div className="board-wrap">
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Game board. ${summary}.`}>
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={t('board.aria', { summary })}>
         {patterns && <Patterns />}
         <rect width={SIZE} height={SIZE} rx={8} fill="#F6F1E4" />
         <rect x={CELL} y={CELL} width={SIZE - 2 * CELL} height={SIZE - 2 * CELL} fill="#E3EBDD" />
@@ -77,7 +84,7 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
           const ownerY = side === 'top' ? py + 6 : py + 34;
           return (
             <g key={sq.i}>
-              <title>{tileTitle(sq)}</title>
+              <title>{tileTitle(sq, t)}</title>
               <rect x={px} y={py} width={CELL} height={CELL} fill={corner ? '#E3EBDD' : '#F6F1E4'} stroke="#14201A55" strokeWidth={0.8} />
               {band && <rect x={bx} y={by} width={vertical ? BAND : CELL} height={vertical ? CELL : BAND} fill={band} />}
               {band && patterns && <rect x={bx} y={by} width={vertical ? BAND : CELL} height={vertical ? CELL : BAND} fill={`url(#grp-${sq.group})`} opacity={0.55} />}

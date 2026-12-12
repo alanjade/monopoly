@@ -486,4 +486,12 @@ export const yo: Dict = {
   "menu.tagCommunity": "ÀJỌ",
   "menu.deckGoslow": "Go-Slow",
   "menu.deckOwambe": "Owambe",
+  "board.aria": "Pẹpẹ eré. {summary}.",
+  "board.on": "{name} wà lórí {square}",
+  "board.cash": "owó {amount}",
+  "board.owns": "ní {list}",
+  "board.ownsNothing": "kò ní nǹkan kan",
+  "board.itemMortgaged": "{square} ti dógò",
+  "board.itemLevel": "{square}, {level}",
+  "board.pay": "{name}, san {amount}",
 };

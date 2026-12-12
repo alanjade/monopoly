@@ -21,7 +21,8 @@
 - [x] Translations, third pass: messages from the rooms server (shown by error code, never the server's English) and sign-in errors; a "game already started" reply after you are in is now a message, not a kick out of the room
 - [ ] Translations: get a native speaker of each language to read `lib/i18n/{pcm,yo,ig,ha}.ts` (they are first drafts, and tone marks and dot-below letters matter)
 - [x] Translations, fourth pass: the game log (shown translated, the engine still writes English so sounds and event cards keep working; a test plays bot games and fails on any line without a pattern), card titles and texts (by card id, amounts from the card), the game log and card deck screens
-- [ ] Translations: still English only: property and square names (Lagos place names; kept on purpose), the "· 2 houses" suffix on the rent card
+- [x] Translations, fifth pass: the board's screen-reader labels (who is where, who owns what, cash) and the level after the square on the rent card
+- [ ] Translations: still English only: property and square names (Lagos place names; kept on purpose)
 - [x] Screen reader hints: new log lines are read out and the board label lists owners, houses and cash
 - [x] Data saver (online only; offline play downloads nothing): the room sends only the newest 40 log lines with each update, and the room list refreshes every 30 s instead of 5 (neither polls while the tab is hidden). Applies the next time you join a room (`npm run e2e:saver -w @lagos/rooms`)
 - [x] Auction-on-decline and build-evenly are engine options (switches in Setup, shown on the Rules screen)

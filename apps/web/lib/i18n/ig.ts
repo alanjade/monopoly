@@ -486,4 +486,12 @@ export const ig: Dict = {
   "menu.tagCommunity": "OBODO",
   "menu.deckGoslow": "Go-Slow",
   "menu.deckOwambe": "Owambe",
+  "board.aria": "Bọọdụ egwuregwu. {summary}.",
+  "board.on": "{name} nọ na {square}",
+  "board.cash": "ego {amount}",
+  "board.owns": "nwere {list}",
+  "board.ownsNothing": "enweghị ihe ọ bụla",
+  "board.itemMortgaged": "{square} edebere n’ụgwọ",
+  "board.itemLevel": "{square}, {level}",
+  "board.pay": "{name}, kwụọ {amount}",
 };

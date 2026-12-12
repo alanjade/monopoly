@@ -486,4 +486,12 @@ export const ha: Dict = {
   "menu.tagCommunity": "AL’UMMA",
   "menu.deckGoslow": "Go-Slow",
   "menu.deckOwambe": "Owambe",
+  "board.aria": "Allon wasa. {summary}.",
+  "board.on": "{name} yana a {square}",
+  "board.cash": "kuɗi {amount}",
+  "board.owns": "yana da {list}",
+  "board.ownsNothing": "ba shi da komai",
+  "board.itemMortgaged": "{square} a jingine",
+  "board.itemLevel": "{square}, {level}",
+  "board.pay": "{name}, biya {amount}",
 };
