@@ -16,6 +16,8 @@ import { DeckScreen, LogScreen, PauseScreen } from './screens/Menu';
 import { BuildScreen, DeedScreen, PortfolioScreen, PortfolioSplit } from './screens/Property';
 import { TradeBuilder } from './TradeBuilder';
 import { Alert } from './screens/ui';
+import { translateLog } from '@/lib/log-i18n';
+import { useT } from '@/lib/use-t';
 import { OfflineNotice } from './screens/Online';
 import { ownedBy } from '@/lib/trade';
 import { stepBot } from '@/lib/bot-step';
@@ -80,6 +82,7 @@ function TurnClock({ state, seconds, send }: { state: GameState; seconds: number
 
 export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const router = useRouter();
+  const t = useT();
   const [prefs] = useSettings();
   const tablet = useIsTablet();
   const [menu, setMenu] = useState<null | 'pause' | 'log' | 'deck' | 'chat'>(null);
@@ -326,7 +329,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
 
       <div className="game-bottom">
         <div className="msg" aria-live="polite">
-          {lines.length === 0 ? <span className="new">{acting.name}, roll to begin.</span> : lines.map((l, i) => <span key={`${state.log.length}-${i}`} className={i === 0 ? 'new' : 'old'}>{l}</span>)}
+          {lines.length === 0 ? <span className="new">{t('log.begin', { name: acting.name })}</span> : lines.map((l, i) => <span key={`${state.log.length}-${i}`} className={i === 0 ? 'new' : 'old'}>{translateLog(t, l)}</span>)}
         </div>
         <Alert text={toast} />
         {remote && seats[remote.viewer]?.bot && (

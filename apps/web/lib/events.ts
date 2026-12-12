@@ -4,7 +4,7 @@ import { naira } from './geo';
 import { levelText } from './property';
 
 export type GameEvent =
-  | { kind: 'card'; seat: number; deck: 'owambe' | 'goslow'; title: string; text: string }
+  | { kind: 'card'; seat: number; deck: 'owambe' | 'goslow'; id: string; title: string; text: string }
   | { kind: 'tax'; seat: number; name: string; amount: number }
   | { kind: 'go'; seat: number; amount: number; balance: number; round: number }
   | { kind: 'jackpot'; seat: number; amount: number; balance: number }
@@ -39,7 +39,7 @@ export function detectEvent(prev: GameState, next: GameState): GameEvent | null 
   if (next.phase === 'goslow') return null;
   if (find(new RegExp(`^${n} drew "`)) && next.lastCard && next.lastCard !== prev.lastCard) {
     const c = CARD_BY_ID[next.lastCard];
-    if (c) return { kind: 'card', seat, deck: c.deck, title: c.title, text: c.text };
+    if (c) return { kind: 'card', seat, deck: c.deck, id: c.id, title: c.title, text: c.text };
   }
   if (find(new RegExp(`^${n} (goes to jail|rolled three doubles)`))) return { kind: 'jail', seat };
   const jack = find(new RegExp(`^${n} wins the ₦(\\d+) Free Parking jackpot`));

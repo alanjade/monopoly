@@ -4,6 +4,9 @@ import { CARDS } from '@lagos/engine';
 import type { Card, DeckName, GameState } from '@lagos/engine';
 import { Dot } from './ui';
 import { useT } from '@/lib/use-t';
+import { cardText, cardTitle } from '@/lib/card-i18n';
+import { translateLog } from '@/lib/log-i18n';
+import type { T } from '@/lib/i18n';
 
 export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, onManage, onLeave, onResign }: {
   state: GameState; seat: number; canManage: boolean;
@@ -44,59 +47,61 @@ export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, o
 }
 
 export function LogScreen({ state, colors, onBack }: { state: GameState; colors: string[]; onBack: () => void }) {
+  const t = useT();
   const lines = [...state.log].reverse().filter((l) => l !== ''); // Data saver leaves older lines blank
   const skipped = state.log.length - lines.length;
   return (
-    <main className="screen dark" style={{ paddingTop: 44 }} aria-label="Game log">
-      <h1>Game log</h1>
-      <p>Latest first · {state.players.length} players · round {state.round}</p>
+    <main className="screen dark" style={{ paddingTop: 44 }} aria-label={t('pause.log')}>
+      <h1>{t('pause.log')}</h1>
+      <p>{t('menu.logHead', { players: state.players.length, round: state.round })}</p>
       <div className="card" style={{ flex: 1, overflowY: 'auto', maxHeight: 'calc(100dvh - 230px)' }}>
-        {lines.length === 0 && <p>Nothing has happened yet.</p>}
+        {lines.length === 0 && <p>{t('menu.logEmpty')}</p>}
         {lines.map((l, i) => {
           const who = state.players.findIndex((p) => l.startsWith(p.name));
           return (
             <div className="row" key={`${state.log.length - i}`} style={{ fontSize: 14, alignItems: 'flex-start' }}>
               {who >= 0 ? <Dot color={colors[who] ?? '#999'} /> : <span style={{ width: 28, flex: 'none' }} />}
-              <span style={{ flex: 1 }}>{l}</span>
+              <span style={{ flex: 1 }}>{translateLog(t, l)}</span>
             </div>
           );
         })}
       </div>
-      {skipped > 0 && <p style={{ fontSize: 12 }}>{skipped} older lines were not downloaded (Data saver).</p>}
-      <button className="btn orange" onClick={onBack}>Back to game</button>
+      {skipped > 0 && <p style={{ fontSize: 12 }}>{t('menu.logSkipped', { n: skipped })}</p>}
+      <button className="btn orange" onClick={onBack}>{t('menu.backGame')}</button>
     </main>
   );
 }
 
-const tagOf = (c: Card): string => (c.effect.k === 'keep' ? 'KEEP' : c.deck === 'goslow' ? 'GO-SLOW' : 'COMMUNITY');
-const DECKS: { id: DeckName; name: string }[] = [{ id: 'goslow', name: 'Go-Slow' }, { id: 'owambe', name: 'Owambe' }];
+const tagOf = (c: Card, t: T): string => (c.effect.k === 'keep' ? t('menu.tagKeep') : c.deck === 'goslow' ? t('menu.tagGoslow') : t('menu.tagCommunity'));
+const DECKS: { id: DeckName; name: 'menu.deckGoslow' | 'menu.deckOwambe' }[] = [{ id: 'goslow', name: 'menu.deckGoslow' }, { id: 'owambe', name: 'menu.deckOwambe' }];
 
 /** Every card in the game, and how many of each deck are still to be drawn. Order and next card are never shown. */
 export function DeckScreen({ state, onBack }: { state: GameState; onBack: () => void }) {
+  const t = useT();
   return (
-    <main className="screen dark" style={{ paddingTop: 44 }} aria-label="Card deck">
-      <h1>Card deck</h1>
-      <p>Drawn when you land on Go-Slow or Owambe.</p>
+    <main className="screen dark" style={{ paddingTop: 44 }} aria-label={t('pause.deck')}>
+      <h1>{t('pause.deck')}</h1>
+      <p>{t('menu.deckIntro')}</p>
       <div className="card" style={{ overflowY: 'auto', maxHeight: 'calc(100dvh - 250px)' }}>
         {DECKS.map((d) => {
           const cards = CARDS.filter((c) => c.deck === d.id);
           const held = state.players.reduce((n, p) => n + p.jailCards.filter((x) => x === d.id).length, 0);
           const left = state.decks[d.id].draw.length;
           return (
-            <section key={d.id} aria-label={`${d.name} cards`}>
-              <h2 style={{ fontSize: 16, padding: '6px 0' }}>{d.name} · {left} of {cards.length - held} left to draw</h2>
+            <section key={d.id} aria-label={t('menu.deckAria', { deck: t(d.name) })}>
+              <h2 style={{ fontSize: 16, padding: '6px 0' }}>{t('menu.deckLeft', { deck: t(d.name), left, total: cards.length - held })}</h2>
               {cards.map((c) => (
                 <div className="row" key={c.id} style={{ alignItems: 'flex-start' }}>
-                  <span className="tag" style={{ minWidth: 92, textAlign: 'center', flex: 'none' }}>{tagOf(c)}</span>
-                  <span style={{ flex: 1, fontSize: 14 }}><b>{c.title}</b><span className="sub">{c.text}</span></span>
+                  <span className="tag" style={{ minWidth: 92, textAlign: 'center', flex: 'none' }}>{tagOf(c, t)}</span>
+                  <span style={{ flex: 1, fontSize: 14 }}><b>{cardTitle(t, c)}</b><span className="sub">{cardText(t, c)}</span></span>
                 </div>
               ))}
             </section>
           );
         })}
       </div>
-      <p>Used cards go to the bottom and the deck reshuffles when it runs out.</p>
-      <button className="btn orange spacer" onClick={onBack}>Back to board</button>
+      <p>{t('menu.deckNote')}</p>
+      <button className="btn orange spacer" onClick={onBack}>{t('prop.backBoard')}</button>
     </main>
   );
 }

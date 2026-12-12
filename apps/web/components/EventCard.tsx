@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import type { GameState } from '@lagos/engine';
-import { JAIL_FEE } from '@lagos/engine';
+import { CARD_BY_ID, JAIL_FEE } from '@lagos/engine';
 import { Line } from './screens/ui';
 import type { GameEvent } from '@/lib/events';
 import { naira } from '@/lib/geo';
+import { cardText, cardTitle } from '@/lib/card-i18n';
 import { useT } from '@/lib/use-t';
 import type { T } from '@/lib/i18n';
 
@@ -19,14 +20,17 @@ function view(e: GameEvent, state: GameState, t: T): View {
   switch (e.kind) {
     case 'card': {
       const keep = e.title === 'Get out of jail free';
+      const card = CARD_BY_ID[e.id];
+      const title = card ? cardTitle(t, card) : e.title;
+      const text = card ? cardText(t, card) : e.text;
       const owambe = e.deck === 'owambe';
       return {
-        tone: 'dark', eyebrow: t('ev.cardEye', { deck: keep ? t('ev.keepCard') : owambe ? t('ev.owambe') : t('ev.goslow'), name }), title: e.title, button: keep ? t('ev.keepBtn') : t('ev.okay'),
+        tone: 'dark', eyebrow: t('ev.cardEye', { deck: keep ? t('ev.keepCard') : owambe ? t('ev.owambe') : t('ev.goslow'), name }), title, button: keep ? t('ev.keepBtn') : t('ev.okay'),
         body: (
           <div className={`playing ${keep ? 'keep' : owambe ? 'owambe' : 'goslow'}`}>
             <div className="icon" aria-hidden="true">{keep ? '✓' : owambe ? '₦' : '🚦'}</div>
-            <h2>{e.title}</h2>
-            <p>{e.text}</p>
+            <h2>{title}</h2>
+            <p>{text}</p>
           </div>
         ),
       };
