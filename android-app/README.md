@@ -22,7 +22,8 @@ npm run open     # Android Studio
 ## Things to check first (my best guesses)
 - The `capacitor-nodejs` config keys (`nodeDir`, `startMode`) and package version: read its README. Node there is about v18, so check `host.cjs` starts (it only uses `ws` and `node:` built-ins).
 - Capacitor major version vs `registerPlugin` in `MainActivity.java` (written for 6 and 7).
-- Android 13+ needs the notification permission granted at runtime (`POST_NOTIFICATIONS`); the service still runs without it, but the notification is hidden. Add a prompt.
+- The notification permission prompt (Android 13+) and the camera permission (QR scan) are written but unrun. If the user declines notifications the service still runs, only hidden. The camera prompt relies on Capacitor's WebView handling `getUserMedia`; check the Join screen scanner.
+- Ending the game: the notification has an "End game" button and swiping the app away ends the room (the service kills the process, which also stops the Node server). Check both really stop the server.
 - `FOREGROUND_SERVICE_SPECIAL_USE` may need a Play Console declaration.
 - `window.Capacitor` on `http://localhost:8787` (allowNavigation) may not exist. That is why the launcher hands the address over in `?host=`; the plugin is only needed on the launcher page.
 - Hotspot interface names differ by maker (`lanAddress()`); log what it returns.

@@ -12,6 +12,7 @@ import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
+import android.os.Process
 import android.os.PowerManager
 
 class HostService : Service() {
@@ -23,12 +24,14 @@ class HostService : Service() {
     val nm = getSystemService(NotificationManager::class.java)
     nm.createNotificationChannel(NotificationChannel(CHANNEL, "Hosting a game", NotificationManager.IMPORTANCE_LOW))
     val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    val stop = PendingIntent.getService(this, 1, Intent(this, HostService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
     val note: Notification = Notification.Builder(this, CHANNEL)
       .setContentTitle("Lagos Tycoon")
       .setContentText("Hosting a game. Close the app to end it.")
       .setSmallIcon(android.R.drawable.ic_dialog_info)
       .setContentIntent(open)
       .setOngoing(true)
+      .addAction(Notification.Action.Builder(null, "End game", stop).build())
       .build()
     if (Build.VERSION.SDK_INT >= 34) startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
     else startForeground(1, note)
@@ -39,6 +42,21 @@ class HostService : Service() {
       .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "lagos:host").apply { acquire() }
   }
 
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == ACTION_STOP) endGame()
+    return START_NOT_STICKY
+  }
+
+  /** The app was swiped away from the recent apps list: end the room, as the notification says. */
+  override fun onTaskRemoved(rootIntent: Intent?) { endGame() }
+
+  /** Stop hosting. The Node server lives in this process, so ending the process ends the room. */
+  private fun endGame() {
+    stopForeground(STOP_FOREGROUND_REMOVE)
+    stopSelf()
+    Process.killProcess(Process.myPid())
+  }
+
   override fun onDestroy() {
     wake?.release(); wifi?.release()
     super.onDestroy()
@@ -46,5 +64,5 @@ class HostService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
-  companion object { const val CHANNEL = "host" }
+  companion object { const val CHANNEL = "host"; const val ACTION_STOP = "com.jaladedev.lagostycoon.STOP" }
 }

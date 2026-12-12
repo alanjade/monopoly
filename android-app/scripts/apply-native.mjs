@@ -13,11 +13,13 @@ mkdirSync(pkgDir, { recursive: true });
 for (const f of ['LagosHostPlugin.kt', 'HostService.kt', 'MainActivity.java']) cpSync(join(app, 'native', f), join(pkgDir, f));
 
 let xml = readFileSync(manifest, 'utf8');
-const perms = ['INTERNET', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'WAKE_LOCK', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS'];
+const perms = ['INTERNET', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'WAKE_LOCK', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS', 'CAMERA'];
 for (const p of perms) {
   const line = `<uses-permission android:name="android.permission.${p}" />`;
   if (!xml.includes(`android.permission.${p}"`)) xml = xml.replace('</manifest>', `    ${line}\n</manifest>`);
 }
+// The camera is for scanning a join QR code; the app works without one.
+if (!xml.includes('android.hardware.camera')) xml = xml.replace('</manifest>', '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
 if (!xml.includes('usesCleartextTraffic')) xml = xml.replace('<application', '<application android:usesCleartextTraffic="true"');
 if (!xml.includes('.HostService')) {
   xml = xml.replace('</application>', `    <service android:name=".HostService" android:exported="false" android:foregroundServiceType="specialUse">
