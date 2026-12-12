@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { BOARD } from '@lagos/engine';
 import type { Action, GameState } from '@lagos/engine';
 import { Alert } from './screens/ui';
+import { Side } from './screens/Decisions';
 import { GROUP_COLOR, naira } from '@/lib/geo';
 import type { Trade } from '@lagos/engine';
 import { hasHouses, ownedBy, tradePartners } from '@/lib/trade';
@@ -55,10 +56,31 @@ export function TradeBuilder({ state, seat, colors, send, onClose, draft, toast 
   const [giveCash, setGiveCash] = useState(draft?.give.cash ?? 0); const [getCash, setGetCash] = useState(draft?.get.cash ?? 0);
   const [giveSq, setGiveSq] = useState<number[]>(draft?.give.squares ?? []); const [getSq, setGetSq] = useState<number[]>(draft?.get.squares ?? []);
   const [giveJail, setGiveJail] = useState(draft?.give.jailCards ?? 0); const [getJail, setGetJail] = useState(draft?.get.jailCards ?? 0);
+  const [confirming, setConfirming] = useState(false);
   const flip = (list: number[], sq: number) => (list.includes(sq) ? list.filter((x) => x !== sq) : [...list, sq]);
 
   const pickPartner = (i: number) => { setTo(i); setGetSq([]); setGetCash(0); setGetJail(0); };
   const empty = !giveCash && !getCash && !giveSq.length && !getSq.length && !giveJail && !getJail;
+
+  const give = { cash: giveCash, squares: giveSq, jailCards: giveJail };
+  const get = { cash: getCash, squares: getSq, jailCards: getJail };
+  const name = state.players[to]!.name;
+
+  if (confirming) {
+    return (
+      <main className="screen light" aria-label={t('tb.aria')}>
+        <h1>{t('trade.sendQ', { name })}</h1>
+        <Side title={t('trade.give')} tone="give" state={state} who={name} side={give} />
+        <div className="swap" aria-hidden="true">⇅</div>
+        <Side title={t('trade.get')} tone="get" state={state} who={name} side={get} />
+        <Alert text={toast} />
+        <div className="btns spacer">
+          <button className="btn ghost" onClick={() => setConfirming(false)}>{t('common.back')}</button>
+          <button className="btn orange" autoFocus onClick={() => send({ type: 'PROPOSE_TRADE', to, give, get })}>{t('trade.yesSend')}</button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className={`screen ${tablet ? 'dark' : 'light'} wide`} aria-label={t('tb.aria')}>
@@ -78,11 +100,7 @@ export function TradeBuilder({ state, seat, colors, send, onClose, draft, toast 
       <Alert text={toast} />
       <div className="btns spacer">
         <button className="btn ghost" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn orange" disabled={empty} onClick={() => send({
-          type: 'PROPOSE_TRADE', to,
-          give: { cash: giveCash, squares: giveSq, jailCards: giveJail },
-          get: { cash: getCash, squares: getSq, jailCards: getJail },
-        })}>{t('tb.send')}</button>
+        <button className="btn orange" disabled={empty} onClick={() => setConfirming(true)}>{t('tb.send')}</button>
       </div>
     </main>
   );

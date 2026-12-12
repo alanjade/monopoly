@@ -37,6 +37,7 @@ import { announceNew } from '@/lib/announce';
 import { useWalk } from '@/lib/walk';
 
 const BOT_DELAY = 850;
+const BOT_OFFER_DELAY = 2500; // long enough to see the offer being considered, and to cancel it
 const SETTLE = 800; // let the dice land before a full screen covers the board
 
 /** A screen the player opened themselves, as opposed to one the game is waiting on. */
@@ -155,7 +156,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
       if (!step) return;
       commit({ ...cur, state: step.state });
       if (step.action.type === 'ROLL') setRolls((r) => r + 1);
-    }, BOT_DELAY);
+    }, session.state.phase === 'trade' ? BOT_OFFER_DELAY : BOT_DELAY);
     return () => clearTimeout(t);
   }, [session, menu, handoff, event, walking, commit]);
 

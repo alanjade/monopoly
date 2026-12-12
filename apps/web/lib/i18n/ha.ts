@@ -216,6 +216,15 @@ export const ha: Dict = {
   "trade.accept": "Karɓa",
   "trade.cancel": "Soke tayin",
   "trade.edit": "Gyara tayin",
+  "trade.sendQ": "A aika wannan tayin zuwa ga {name}?",
+  "trade.acceptQ": "Ka karɓi wannan tayin? Ba za a iya juyawa ba.",
+  "trade.rejectQ": "Ka ƙi wannan tayin?",
+  "trade.yesSend": "Eh, aika",
+  "trade.yesAccept": "Eh, karɓa",
+  "trade.yesReject": "Eh, ƙi",
+  "trade.accepted": "{name} ya karɓi tayin",
+  "trade.declined": "{name} ya ƙi tayin",
+  "trade.unchanged": "Babu abin da ya canza hannu.",
 
   // Property, deeds, building, Game over and event cards
   "prop.summaryOne": "Kadara 1 · Jimillar dukiya {worth}",

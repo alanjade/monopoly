@@ -214,6 +214,15 @@ export const en = {
   "trade.accept": "Accept",
   "trade.cancel": "Cancel offer",
   "trade.edit": "Edit offer",
+  "trade.sendQ": "Send this offer to {name}?",
+  "trade.acceptQ": "Accept this offer? This can’t be undone.",
+  "trade.rejectQ": "Reject this offer?",
+  "trade.yesSend": "Yes, send",
+  "trade.yesAccept": "Yes, accept",
+  "trade.yesReject": "Yes, reject",
+  "trade.accepted": "{name} accepted the offer",
+  "trade.declined": "{name} declined the offer",
+  "trade.unchanged": "Nothing changed hands.",
 
   // Property, deeds, building, Game over and event cards
   "prop.summaryOne": "1 property · Net worth {worth}",

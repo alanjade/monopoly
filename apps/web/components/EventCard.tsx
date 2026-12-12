@@ -8,6 +8,7 @@ import type { GameEvent } from '@/lib/events';
 import { naira } from '@/lib/geo';
 import { cardText, cardTitle } from '@/lib/card-i18n';
 import { levelText } from '@/lib/property';
+import { describeSide } from '@/lib/trade';
 import { useT } from '@/lib/use-t';
 import type { T } from '@/lib/i18n';
 
@@ -33,6 +34,27 @@ function view(e: GameEvent, state: GameState, t: T): View {
             <h2>{title}</h2>
             <p>{text}</p>
           </div>
+        ),
+      };
+    }
+    case 'trade': {
+      const title = t(e.accepted ? 'trade.accepted' : 'trade.declined', { name: e.to });
+      return {
+        tone: 'light', eyebrow: t('trade.with', { name: e.to }), title, button: t('ev.okay'),
+        body: (
+          <>
+            <div className="center">
+              <div className={`verdict ${e.accepted ? 'yes' : 'no'}`} aria-hidden="true">{e.accepted ? '✓' : '✕'}</div>
+              <h2>{title}</h2>
+              {!e.accepted && <p>{t('trade.unchanged')}</p>}
+            </div>
+            {e.accepted && (
+              <div className="card">
+                <Line label={t('trade.give')}>{describeSide(e.give)}</Line>
+                <Line label={t('trade.get')}>{describeSide(e.get)}</Line>
+              </div>
+            )}
+          </>
         ),
       };
     }

@@ -216,6 +216,15 @@ export const yo: Dict = {
   "trade.accept": "Gbà",
   "trade.cancel": "Fagilé ìfilọ̀",
   "trade.edit": "Ṣàtúnṣe ìfilọ̀",
+  "trade.sendQ": "Ṣé kí a fi ìfilọ̀ yìí ránṣẹ́ sí {name}?",
+  "trade.acceptQ": "Ṣé o gba ìfilọ̀ yìí? O kò lè yí i padà.",
+  "trade.rejectQ": "Ṣé o kọ ìfilọ̀ yìí?",
+  "trade.yesSend": "Bẹ́ẹ̀ni, fi ránṣẹ́",
+  "trade.yesAccept": "Bẹ́ẹ̀ni, gbà",
+  "trade.yesReject": "Bẹ́ẹ̀ni, kọ̀",
+  "trade.accepted": "{name} ti gba ìfilọ̀ náà",
+  "trade.declined": "{name} kọ ìfilọ̀ náà",
+  "trade.unchanged": "Kò sí ohun tó yí ọwọ́ padà.",
 
   // Property, deeds, building, Game over and event cards
   "prop.summaryOne": "Ohun-ìní 1 · Ìníyelórí {worth}",

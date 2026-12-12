@@ -82,6 +82,7 @@ describe('pass and play flow', () => {
     fireEvent.click(screen.getByLabelText('You give: Mushin'));
     fireEvent.change(screen.getByLabelText('You get: cash from Bisi'), { target: { value: '300' } });
     fireEvent.click(screen.getByText('Send offer'));
+    fireEvent.click(screen.getByText('Yes, send'));
   };
 
   it('a human can offer a trade to a bot and the bot answers it', () => {
@@ -89,9 +90,37 @@ describe('pass and play flow', () => {
     expect(read().state.phase).toBe('trade');
     expect(screen.getByText(/Bisi is reviewing/)).toBeTruthy();
     act(() => { vi.advanceTimersByTime(900); });
+    expect(read().state.phase).toBe('trade'); // still thinking
+    act(() => { vi.advanceTimersByTime(1700); });
+    expect(screen.getByRole('dialog').textContent).toMatch(/Bisi (accepted|declined) the offer/);
     const s = read().state;
     expect(s.phase).toBe('roll');
     expect(s.log.some((l) => /accepted the trade|declined the trade/.test(l))).toBe(true);
+  });
+
+  it('asks before sending, and Back keeps the offer', () => {
+    tradeSession(); render(<Game />);
+    fireEvent.click(screen.getByText('Trade'));
+    fireEvent.click(screen.getByLabelText('You give: Mushin'));
+    fireEvent.click(screen.getByText('Send offer'));
+    expect(screen.getByText('Send this offer to Bisi?')).toBeTruthy();
+    fireEvent.click(screen.getByText('Back'));
+    expect(read().state.phase).toBe('roll');
+    expect((screen.getByLabelText('You give: Mushin') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('asks a human to confirm before an offer is accepted', () => {
+    let state = createGame(['Tunde', 'Bisi'], 3);
+    state.holdings[1] = { owner: 0, houses: 0, mortgaged: false };
+    state = reduce(state, { type: 'PROPOSE_TRADE', to: 1, give: { cash: 0, squares: [1], jailCards: 0 }, get: { cash: 100, squares: [], jailCards: 0 } });
+    save(state, false);
+    render(<Game />);
+    fireEvent.click(screen.getByText('I’m Bisi'));
+    fireEvent.click(screen.getByText('Accept'));
+    expect(read().state.phase).toBe('trade');
+    fireEvent.click(screen.getByText('Yes, accept'));
+    expect(read().state.holdings[1]!.owner).toBe(1);
+    expect(screen.getByRole('dialog').textContent).toContain('Bisi accepted the offer');
   });
 
   it('the proposer can cancel while the bot is still thinking', () => {
@@ -108,6 +137,7 @@ describe('pass and play flow', () => {
     fireEvent.click(screen.getByText('Trade'));
     fireEvent.change(screen.getByLabelText('You give: cash from Tunde'), { target: { value: '99999' } });
     fireEvent.click(screen.getByText('Send offer'));
+    fireEvent.click(screen.getByText('Yes, send'));
     expect(screen.getByRole('alert').textContent).toMatch(/does not have that much cash/);
     expect(read().state.phase).toBe('roll');
   });

@@ -216,6 +216,15 @@ export const ig: Dict = {
   "trade.accept": "Nabata",
   "trade.cancel": "Kagbuo onyinye",
   "trade.edit": "Dezie onyinye",
+  "trade.sendQ": "Zigara {name} onyinye a?",
+  "trade.acceptQ": "Nabata onyinye a? Ị gaghị agbanwe ya ọzọ.",
+  "trade.rejectQ": "Jụ onyinye a?",
+  "trade.yesSend": "Ee, zipu",
+  "trade.yesAccept": "Ee, nabata",
+  "trade.yesReject": "Ee, jụ",
+  "trade.accepted": "{name} anabatala onyinye ahụ",
+  "trade.declined": "{name} jụrụ onyinye ahụ",
+  "trade.unchanged": "Ọ dịghị ihe gbanwere aka.",
 
   // Property, deeds, building, Game over and event cards
   "prop.summaryOne": "Ihe 1 nwere · Uru zuru ezu {worth}",

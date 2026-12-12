@@ -119,7 +119,8 @@ export class RoomCore {
     const key = `${state.log.length}:${who.seat}:${state.phase}`;
     const cur = await this.io.storage.get<{ key: string; at: number }>('botAt');
     if (cur?.key === key) return cur.at;
-    const at = Date.now() + this.botStepMs();
+    // Bots take longer over a trade offer, so the player who made it can see it being considered.
+    const at = Date.now() + this.botStepMs() * (state.phase === 'trade' ? 3 : 1);
     await this.io.storage.put('botAt', { key, at });
     return at;
   }

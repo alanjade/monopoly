@@ -92,6 +92,8 @@ describe.each(LANGS)('%s', (lang) => {
     fireEvent.click(screen.getByLabelText(`${t('trade.give')}: ${BOARD[sq]!.name}`));
     expect(offer.disabled).toBe(false);
     fireEvent.click(offer);
+    expect(screen.getByRole('heading', { name: t('trade.sendQ', { name: 'Bisi' }) })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: t('trade.yesSend') }));
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'PROPOSE_TRADE', to: 1 }));
     noKeys();
   });

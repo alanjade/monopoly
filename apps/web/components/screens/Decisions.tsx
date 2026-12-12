@@ -225,7 +225,7 @@ function validFor(text: string, time: string) {
   return <>{pre}<b role="timer">{time}</b>{post}</>;
 }
 
-function Side({ title, tone, state, who, side }: { title: string; tone: 'give' | 'get'; state: GameState; who: string; side: NonNullable<GameState['trade']>['give'] }) {
+export function Side({ title, tone, state, who, side }: { title: string; tone: 'give' | 'get'; state: GameState; who: string; side: NonNullable<GameState['trade']>['give'] }) {
   const t = useT();
   return (
     <div className={`card offer ${tone}`}>
@@ -245,6 +245,7 @@ export function TradeReviewScreen({ state, bots, send, onEdit }: { state: GameSt
   const t = state.trade!;
   const invited = !bots[t.to]; // a human invitee answers on this screen; otherwise the proposer is looking
   const from = state.players[t.from]!.name; const to = state.players[t.to]!.name;
+  const [answer, setAnswer] = useState<null | 'ACCEPT_TRADE' | 'REJECT_TRADE'>(null); // picked, not yet confirmed
   const left = useCountdown(TRADE_SECONDS, `${t.from}:${t.to}:${state.log.length}`, true, () => send({ type: 'CANCEL_TRADE' }));
   return (
     <Screen tone="light">
@@ -252,14 +253,20 @@ export function TradeReviewScreen({ state, bots, send, onEdit }: { state: GameSt
       <Side title={tr('trade.give')} tone="give" state={state} who={invited ? to : from} side={invited ? t.get : t.give} />
       <div className="swap" aria-hidden="true">⇅</div>
       <Side title={tr('trade.get')} tone="get" state={state} who={invited ? from : to} side={invited ? t.give : t.get} />
-      <div className="card note">
+      <div className={`card note${invited ? '' : ' thinking'}`}>
         {invited ? tr('trade.waiting', { to, from }) : tr('trade.reviewing', { to })} {validFor(tr('trade.valid', { time: '\u0000' }), clockText(left))}
       </div>
-      <div className="btns spacer">
-        {invited ? (
+      {invited && answer && <h2 className="center spacer" role="status">{tr(answer === 'ACCEPT_TRADE' ? 'trade.acceptQ' : 'trade.rejectQ')}</h2>}
+      <div className={`btns${invited && answer ? '' : ' spacer'}`}>
+        {invited && answer ? (
           <>
-            <button className="btn ghost" onClick={() => send({ type: 'REJECT_TRADE' })}>{tr('trade.reject')}</button>
-            <button className="btn orange" onClick={() => send({ type: 'ACCEPT_TRADE' })}>{tr('trade.accept')}</button>
+            <button className="btn ghost" onClick={() => setAnswer(null)}>{tr('common.back')}</button>
+            <button className="btn orange" autoFocus onClick={() => send({ type: answer })}>{tr(answer === 'ACCEPT_TRADE' ? 'trade.yesAccept' : 'trade.yesReject')}</button>
+          </>
+        ) : invited ? (
+          <>
+            <button className="btn ghost" onClick={() => setAnswer('REJECT_TRADE')}>{tr('trade.reject')}</button>
+            <button className="btn orange" onClick={() => setAnswer('ACCEPT_TRADE')}>{tr('trade.accept')}</button>
           </>
         ) : (
           <>

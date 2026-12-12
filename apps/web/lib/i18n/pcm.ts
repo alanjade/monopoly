@@ -216,6 +216,15 @@ export const pcm: Dict = {
   "trade.accept": "Accept",
   "trade.cancel": "Cancel offer",
   "trade.edit": "Edit offer",
+  "trade.sendQ": "Make we send dis offer to {name}?",
+  "trade.acceptQ": "You wan accept dis offer? You no fit change am again.",
+  "trade.rejectQ": "You wan reject dis offer?",
+  "trade.yesSend": "Yes, send am",
+  "trade.yesAccept": "Yes, accept",
+  "trade.yesReject": "Yes, reject",
+  "trade.accepted": "{name} don accept di offer",
+  "trade.declined": "{name} no gree di offer",
+  "trade.unchanged": "Nothing change hand.",
 
   // Property, deeds, building, Game over and event cards
   "prop.summaryOne": "Property 1 · Net worth {worth}",

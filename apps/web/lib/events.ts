@@ -1,5 +1,5 @@
 import { BOARD, CARD_BY_ID } from '@lagos/engine';
-import type { GameState } from '@lagos/engine';
+import type { GameState, TradeSide } from '@lagos/engine';
 import { naira } from './geo';
 import { levelText } from './property';
 
@@ -10,6 +10,8 @@ export type GameEvent =
   | { kind: 'jackpot'; seat: number; amount: number; balance: number }
   | { kind: 'park'; seat: number }
   | { kind: 'jail'; seat: number }
+  /** A trade offer was answered. `seat` is the player who made it. */
+  | { kind: 'trade'; seat: number; to: string; accepted: boolean; give: TradeSide; get: TradeSide }
   | { kind: 'rent'; seat: number; place: string; /** the square and its buildings, kept apart so the card can say the level in the player's language */ square?: string; houses?: number; owner: string; amount: number; balance: number }
   | { kind: 'bankrupt'; seat: number; to: string | null; owed: number; cash: number; properties: number; left: number };
 
@@ -21,6 +23,14 @@ const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  */
 export function detectEvent(prev: GameState, next: GameState): GameEvent | null {
   if (next.log.length <= prev.log.length) return null;
+  const t = prev.phase === 'trade' && !next.trade ? prev.trade : null;
+  if (t) {
+    const last = next.log[next.log.length - 1]!;
+    const to = next.players[t.to]!.name;
+    const accepted = last.startsWith(`${to} accepted the trade with `);
+    // A cancelled or lapsed offer needs no card: the proposer did it, or watched the clock.
+    return accepted || last === `${to} declined the trade` ? { kind: 'trade', seat: t.from, to, accepted, give: t.give, get: t.get } : null;
+  }
   const seat = prev.turn;
   const me = next.players[seat];
   if (!me) return null;
