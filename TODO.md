@@ -52,3 +52,5 @@
 - [ ] First real staging deploy (Cloudflare token, Vercel project, GitHub environment variables): nothing here has run on Cloudflare or Vercel yet, only locally
 - [ ] Supabase custom SMTP (the built-in sender is limited to 2 emails an hour and the team only) and an inbox test from Nigerian providers
 - [x] Upgrade Wrangler 3 to 4 (4.173.1) and rerun all `e2e:*` scripts: all pass locally; the first real deploy with Wrangler 4 is still untried
+
+- [x] Stop tracking the exported web build (apps/web/out is gitignored; rebuild with EXPORT=1 npm run build:web)
