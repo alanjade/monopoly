@@ -48,6 +48,7 @@ const RULES: Rule[] = [
   [/^(.+) built on (.+) \((hotel|(\d+) house\(s\))\)$/, 'log.built', (m, t) => ({ ...N(m), square: m[2]!, level: m[4] ? t('log.levelHouses', { n: m[4] }) : t('log.levelHotel') })],
   [/^(.+) sold a house on (.+)$/, 'log.soldHouse', (m) => ({ ...N(m), square: m[2]! })],
   [/^(.+) offers a trade to (.+)$/, 'log.offer', (m) => ({ ...N(m), other: m[2]! })],
+  [/^(.+) counter-offers (.+)$/, 'log.counter', (m) => ({ ...N(m), other: m[2]! })],
   [/^(.+) accepted the trade with (.+)$/, 'log.accepted', (m) => ({ ...N(m), other: m[2]! })],
   [/^(.+) cancelled the trade$/, 'log.cancelled', N],
 ];

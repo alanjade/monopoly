@@ -1,5 +1,5 @@
 import { BOARD, HOUSE_COST, INCOME_TAX_INDEX, MAX_HOUSES, incomeTaxShare, groupMembers, unmortgageCost } from './board';
-import { actingPlayer, reduce, stuckFee } from './engine';
+import { MAX_COUNTERS, actingPlayer, reduce, stuckFee } from './engine';
 import type { Action, GameState, Trade, TradeSide } from './types';
 
 /** The three levels offered on the Bot difficulty screen. */
@@ -69,10 +69,31 @@ function valueOut(s: GameState, seat: number, other: number, side: TradeSide): n
   return v;
 }
 
+/** A bot only haggles twice in one negotiation, and only when the offer is at least this share of what it wants. */
+const BOT_COUNTERS = 2;
+const COUNTER_FLOOR = 0.5;
+
 function respondToTrade(s: GameState, seat: number, t: Trade, st: Style): Action {
   const gain = valueIn(s, seat, t.give);              // what the proposer gives the bot
   const loss = valueOut(s, seat, t.from, t.get);      // what the bot gives the proposer
-  return gain >= loss * st.tradeThreshold && gain > 0 ? { type: 'ACCEPT_TRADE' } : { type: 'REJECT_TRADE' };
+  const need = loss * st.tradeThreshold;
+  if (gain >= need && gain > 0) return { type: 'ACCEPT_TRADE' };
+  return counterTrade(s, seat, t, gain, need) ?? { type: 'REJECT_TRADE' };
+}
+
+/**
+ * Haggle instead of walking away when the offer is close: ask the proposer for the missing cash, or take back some
+ * of the cash the bot was going to hand over. Cash counts one for one, so the new offer clears the bot's own bar.
+ */
+function counterTrade(s: GameState, seat: number, t: Trade, gain: number, need: number): Action | null {
+  if ((t.counters ?? 0) >= BOT_COUNTERS || (t.counters ?? 0) >= MAX_COUNTERS) return null;
+  if (gain < need * COUNTER_FLOOR) return null;
+  const short = Math.ceil((need - gain) / 10) * 10;
+  if (short <= 0) return null;
+  if (t.get.cash >= short) return { type: 'COUNTER_TRADE', give: { ...t.get, cash: t.get.cash - short }, get: t.give };
+  const spare = s.players[t.from]!.cash - t.give.cash;
+  if (spare >= short) return { type: 'COUNTER_TRADE', give: t.get, get: { ...t.give, cash: t.give.cash + short } };
+  return null;
 }
 
 function ownedSquares(s: GameState, seat: number): number[] {

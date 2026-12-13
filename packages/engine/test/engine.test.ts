@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD, CARDS, actingPlayer, applyCard, canAct, clone, createGame, reduce, rentFor, rentTable, resign, timeoutAction, dueAction, dueSeat } from '../src';
+import { BOARD, CARDS, MAX_COUNTERS, actingPlayer, applyCard, canAct, clone, createGame, reduce, rentFor, rentTable, resign, timeoutAction, dueAction, dueSeat } from '../src';
 import type { GameState } from '../src';
 
 const base = (): GameState => createGame(['Tunde', 'Amaka', 'Chidi'], 42);
@@ -338,6 +338,62 @@ describe('trades', () => {
     expect(t.holdings[11]!.owner).toBe(0);
     expect(t.players[0]!.cash).toBe(1350);
     expect(t.players[1]!.cash).toBe(1650);
+  });
+
+  describe('counter-offers', () => {
+    const open = () => { const s = base(); give(s, 0, 13); give(s, 1, 11); return reduce(s, { type: 'PROPOSE_TRADE', to: 1, give: side({ cash: 100, squares: [13] }), get: side({ squares: [11] }) }); };
+
+    it('swaps the seats: the invited player proposes, the first proposer answers', () => {
+      const t = open();
+      expect(canAct(t, 1, { type: 'COUNTER_TRADE', give: none, get: none })).toBe(true);
+      expect(canAct(t, 0, { type: 'COUNTER_TRADE', give: none, get: none })).toBe(false);
+      const c = reduce(t, { type: 'COUNTER_TRADE', give: side({ squares: [11] }), get: side({ cash: 150, squares: [13] }) });
+      expect(c.phase).toBe('trade');
+      expect(c.trade).toMatchObject({ from: 1, to: 0, counters: 1, resume: 'roll' });
+      expect(c.trade!.history).toEqual([{ from: 0, to: 1, give: side({ cash: 100, squares: [13] }), get: side({ squares: [11] }) }]);
+      expect(c.log[c.log.length - 1]).toBe('Amaka counter-offers Tunde');
+      expect(canAct(c, 0, { type: 'ACCEPT_TRADE' })).toBe(true);
+      expect(canAct(c, 1, { type: 'ACCEPT_TRADE' })).toBe(false);
+      expect(canAct(c, 1, { type: 'CANCEL_TRADE' })).toBe(true);
+    });
+
+    it('moves the countered terms when the first proposer accepts', () => {
+      const c = reduce(open(), { type: 'COUNTER_TRADE', give: side({ squares: [11] }), get: side({ cash: 250, squares: [13] }) });
+      const done = reduce(c, { type: 'ACCEPT_TRADE' });
+      expect(done.phase).toBe('roll'); expect(done.trade).toBeNull();
+      expect(done.holdings[13]!.owner).toBe(1); expect(done.holdings[11]!.owner).toBe(0);
+      expect(done.players[0]!.cash).toBe(1500 + 0 - 250 + 0);   // seat 0 pays the 250 asked for, and gets Amaka's square
+      expect(done.players[1]!.cash).toBe(1500 + 250);
+    });
+
+    it('can go back and forth, then stops after the limit', () => {
+      let t = open();
+      for (let i = 0; i < MAX_COUNTERS; i++) {
+        const cash = 100 + 10 * (i + 1);
+        // the invited player always proposes in their own terms: they give what they were asked for and ask for `cash` more
+        t = i % 2 === 0
+          ? reduce(t, { type: 'COUNTER_TRADE', give: side({ squares: [11] }), get: side({ cash, squares: [13] }) })
+          : reduce(t, { type: 'COUNTER_TRADE', give: side({ cash, squares: [13] }), get: side({ squares: [11] }) });
+        expect(t.trade!.counters).toBe(i + 1);
+      }
+      expect(t.trade!.history).toHaveLength(MAX_COUNTERS);
+      expect(() => reduce(t, { type: 'COUNTER_TRADE', give: side({ cash: 5, squares: [13] }), get: side({ squares: [11] }) })).toThrow(/No more counter/);
+      expect(reduce(t, { type: 'REJECT_TRADE' }).trade).toBeNull();
+    });
+
+    it('rejects a counter that is empty, unchanged, or not affordable', () => {
+      const t = open();
+      expect(() => reduce(t, { type: 'COUNTER_TRADE', give: none, get: none })).toThrow(/empty/);
+      expect(() => reduce(t, { type: 'COUNTER_TRADE', give: side({ squares: [11] }), get: side({ cash: 100, squares: [13] }) })).toThrow(/Change something/);
+      expect(() => reduce(t, { type: 'COUNTER_TRADE', give: side({ squares: [11] }), get: side({ cash: 5000, squares: [13] }) })).toThrow(/cash/);
+      expect(() => reduce(t, { type: 'COUNTER_TRADE', give: side({ squares: [13] }), get: side({ squares: [11] }) })).toThrow(/own/);
+    });
+
+    it('cannot be sent outside a pending trade, and a resigning player ends it', () => {
+      expect(() => reduce(base(), { type: 'COUNTER_TRADE', give: side({ cash: 1 }), get: none })).toThrow();
+      const c = reduce(open(), { type: 'COUNTER_TRADE', give: side({ squares: [11] }), get: side({ cash: 200, squares: [13] }) });
+      expect(resign(c, 1).trade).toBeNull();
+    });
   });
 
   it('is blocked while pending and restored on reject or cancel', () => {

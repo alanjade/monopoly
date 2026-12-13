@@ -32,7 +32,13 @@ export type Phase = 'roll' | 'buy' | 'tax' | 'goslow' | 'auction' | 'debt' | 'tr
 
 /** One side of a trade. */
 export interface TradeSide { cash: number; squares: number[]; jailCards: number }
-export interface Trade { from: number; to: number; give: TradeSide; get: TradeSide; resume: 'roll' | 'end' }
+/** An earlier offer in the same negotiation, kept so both players can see how it moved. */
+export interface TradeStep { from: number; to: number; give: TradeSide; get: TradeSide }
+/**
+ * A pending offer: `from` gives `give` and gets `get` from `to`. When `to` counters, the trade is replaced by a new one
+ * with the seats swapped; `counters` says how many times that has happened and `history` holds the offers that came before.
+ */
+export interface Trade { from: number; to: number; give: TradeSide; get: TradeSide; resume: 'roll' | 'end'; counters?: number; history?: TradeStep[] }
 
 export interface Auction { square: number; high: number; highBidder: number | null; passed: number[]; toAct: number }
 /** `moveBy` is set when the debt is the compulsory jail fee: once paid, the player leaves jail and moves that many squares. */
@@ -82,6 +88,7 @@ export type Action =
   | { type: 'BID'; amount: number }
   | { type: 'PASS_BID' }
   | { type: 'PROPOSE_TRADE'; to: number; give: TradeSide; get: TradeSide }
+  | { type: 'COUNTER_TRADE'; give: TradeSide; get: TradeSide } // from the invited player: `give` is what they give, `get` what they get
   | { type: 'ACCEPT_TRADE' }
   | { type: 'REJECT_TRADE' }
   | { type: 'CANCEL_TRADE' }

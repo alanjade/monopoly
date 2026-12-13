@@ -63,7 +63,7 @@ export function actingPlayer(s: GameState): number {
  */
 export function canAct(s: GameState, seat: number, action: Action): boolean {
   if (s.phase === 'trade' && s.trade) {
-    if (action.type === 'ACCEPT_TRADE' || action.type === 'REJECT_TRADE') return seat === s.trade.to;
+    if (action.type === 'ACCEPT_TRADE' || action.type === 'REJECT_TRADE' || action.type === 'COUNTER_TRADE') return seat === s.trade.to;
     if (action.type === 'CANCEL_TRADE') return seat === s.trade.from;
     return false;
   }
@@ -369,6 +369,11 @@ function validateSide(s: GameState, who: number, side: TradeSide): void {
 }
 
 const sideEmpty = (x: TradeSide): boolean => x.cash === 0 && x.squares.length === 0 && x.jailCards === 0;
+const sameSide = (a: TradeSide, b: TradeSide): boolean =>
+  a.cash === b.cash && a.jailCards === b.jailCards && a.squares.length === b.squares.length && a.squares.every((sq) => b.squares.includes(sq));
+
+/** How many times an offer can be countered before the last player has to accept or reject it. */
+export const MAX_COUNTERS = 4;
 
 function moveSide(s: GameState, from: number, to: number, side: TradeSide): void {
   s.players[from]!.cash -= side.cash; s.players[to]!.cash += side.cash;
@@ -545,6 +550,19 @@ export function reduce(prev: GameState, action: Action): GameState {
       s.lastProposalRound[s.turn] = s.round;
       s.phase = 'trade';
       s.log.push(`${p.name} offers a trade to ${s.players[to]!.name}`);
+      return s;
+    }
+    case 'COUNTER_TRADE': {
+      assertPhase(s, 'trade');
+      const t = s.trade as Trade; const { give, get } = action;
+      const n = t.counters ?? 0;
+      if (n >= MAX_COUNTERS) throw new Error('No more counter-offers. Accept or reject this one');
+      if (sideEmpty(give) && sideEmpty(get)) throw new Error('The offer is empty');
+      if (sameSide(give, t.get) && sameSide(get, t.give)) throw new Error('Change something to make a counter-offer');
+      validateSide(s, t.to, give); validateSide(s, t.from, get);
+      // The seats swap: the player who was invited now proposes, and the first proposer is the one who answers.
+      s.trade = { from: t.to, to: t.from, give, get, resume: t.resume, counters: n + 1, history: [...(t.history ?? []), { from: t.from, to: t.to, give: t.give, get: t.get }] };
+      s.log.push(`${s.players[t.to]!.name} counter-offers ${s.players[t.from]!.name}`);
       return s;
     }
     case 'ACCEPT_TRADE': {

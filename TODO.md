@@ -5,6 +5,8 @@
 - [x] Income tax choice (10% of cash or ₦200) in the engine and bots
 - [x] "Go-slow on Third Mainland" card: pay ₦50 or miss a move
 - [x] 60 second trade timer and 12 second auction timer (browser)
+- [x] Counter-offers: the invited player can counter (up to 4 times per negotiation), bots haggle twice, and the offer screens show the round, what changed, a face-value balance and colour-set warnings
+- [ ] Counter-offer translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [x] Bot stalemate fixed: bots with ₦2,000 or more build past their house cap, so games finish
 
 ## Rules and engine

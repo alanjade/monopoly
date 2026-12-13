@@ -22,7 +22,7 @@ import { translateLog } from '@/lib/log-i18n';
 import { cardText, cardTitle } from '@/lib/card-i18n';
 import { useT } from '@/lib/use-t';
 import { OfflineNotice } from './screens/Online';
-import { ownedBy } from '@/lib/trade';
+import { counterDraft, ownedBy } from '@/lib/trade';
 import { stepBot } from '@/lib/bot-step';
 import { naira } from '@/lib/geo';
 import { clockText, useCountdown } from '@/lib/countdown';
@@ -47,7 +47,7 @@ const WATCH_MS = 3000; // how long a card drawn by someone else stays up
 const SETTLE = 800; // let the dice land before a full screen covers the board
 
 /** A screen the player opened themselves, as opposed to one the game is waiting on. */
-type Panel = { kind: 'portfolio' } | { kind: 'deed'; square: number } | { kind: 'build'; group: string } | { kind: 'trade'; draft: Trade | null };
+type Panel = { kind: 'portfolio' } | { kind: 'deed'; square: number } | { kind: 'build'; group: string } | { kind: 'trade'; draft: Trade | null; counter?: boolean };
 
 const animates = (): boolean => motionAllowed();
 
@@ -139,14 +139,14 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     if (remote) {
       remote.send(a);
       if (a.type === 'ROLL') buzz();
-      if (a.type === 'PROPOSE_TRADE') setPanel(null);
+      if (a.type === 'PROPOSE_TRADE' || a.type === 'COUNTER_TRADE') setPanel(null);
       setToast(null);
       return;
     }
     try {
       commit({ ...cur, state: reduce(cur.state, a) });
       if (a.type === 'ROLL') { setRolls((r) => r + 1); setSettling(animates()); buzz(); }
-      if (a.type === 'PROPOSE_TRADE') setPanel(null);
+      if (a.type === 'PROPOSE_TRADE' || a.type === 'COUNTER_TRADE') setPanel(null);
       setToast(null);
     } catch (e) {
       setToast(e instanceof Error ? e.message : 'That move is not allowed.');
@@ -222,6 +222,10 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const phase = session?.state.phase;
   useEffect(() => { setPanel(null); setToast(null); }, [turn]);
   useEffect(() => { if (phase && phase !== 'roll' && phase !== 'end') setPanel(null); }, [phase]);
+  // A counter-offer being written belongs to the offer on the table: when that offer changes or ends, drop it.
+  const pending = session?.state.trade;
+  const tradeKey = pending ? `${pending.from}:${pending.to}:${pending.counters ?? 0}` : null;
+  useEffect(() => { setPanel((p) => (p && p.kind === 'trade' && p.counter ? null : p)); }, [tradeKey]);
 
   // A finished game goes on the profile once. On one phone the first human seat is the profile owner; online it is my seat.
   const over = session?.state.phase === 'over' && session.state.winner !== null ? session : null;
@@ -308,6 +312,11 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     const props = { state, seat, send };
     const open = (p: Panel) => { setToast(null); setPanel(p); };
 
+    // Answering an offer with a counter-offer: the same builder, opened on the offer's terms.
+    if (!botActing && panel && panel.kind === 'trade' && panel.counter && state.phase === 'trade' && state.trade) {
+      return <TradeBuilder {...props} colors={colors} draft={panel.draft} counter toast={toast} onClose={() => setPanel(null)} />;
+    }
+
     if (!botActing && panel && (state.phase === 'roll' || state.phase === 'end')) {
       const back = () => open({ kind: 'portfolio' });
       const onBuild = (group: string) => open({ kind: 'build', group });
@@ -337,7 +346,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     }
     if (state.phase === 'trade' && state.trade && (!away[state.trade.to] || !away[state.trade.from])) {
       const trade = state.trade;
-      return <TradeReviewScreen state={state} colors={colors} bots={away} send={send} onEdit={() => { send({ type: 'CANCEL_TRADE' }); setPanel({ kind: 'trade', draft: trade }); }} />;
+      return <TradeReviewScreen state={state} colors={colors} bots={away} send={send} onEdit={() => { send({ type: 'CANCEL_TRADE' }); setPanel({ kind: 'trade', draft: trade }); }} onCounter={() => open({ kind: 'trade', draft: counterDraft(trade), counter: true })} />;
     }
     if (!botActing) {
       if (state.phase === 'buy') return <BuyScreen {...props} />;

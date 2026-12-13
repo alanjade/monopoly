@@ -87,11 +87,37 @@ describe('bot decisions', () => {
     const s = two(); give(s, 0, 14); give(s, 1, 11, 13);       // giving Ikeja would hand player 1 the whole pink set
     s.phase = 'trade';
     const offer = (cash: number) => ({ from: 1, to: 0, give: { cash, squares: [] as number[], jailCards: 0 }, get: { cash: 0, squares: [14], jailCards: 0 }, resume: 'roll' as const });
-    s.trade = offer(400);                                      // ~2.5x price, below the 3x it values a set-completing square at
+    s.trade = offer(100);                                      // nowhere near: no point haggling
     expect(botAction(s, 0, 'balanced')).toEqual({ type: 'REJECT_TRADE' });
     s.trade = offer(700);
     expect(botAction(s, 0, 'balanced')).toEqual({ type: 'ACCEPT_TRADE' });
     expect(botAction(s, 0, 'cautious')).toEqual({ type: 'ACCEPT_TRADE' });
+  });
+
+  it('counters a close offer by asking for the missing cash, and takes back cash it was going to give', () => {
+    const s = two(); give(s, 0, 14); give(s, 1, 11, 13); s.phase = 'trade';
+    const offer = (cash: number) => ({ from: 1, to: 0, give: { cash, squares: [] as number[], jailCards: 0 }, get: { cash: 0, squares: [14], jailCards: 0 }, resume: 'roll' as const });
+    s.trade = offer(400);                                      // below the ~3x it values a set-completing square at, but close
+    const a = botAction(s, 0, 'balanced');
+    expect(a).toMatchObject({ type: 'COUNTER_TRADE', give: { squares: [14] } });
+    const cash = (a as Extract<typeof a, { type: 'COUNTER_TRADE' }>).get.cash;
+    expect(cash).toBeGreaterThan(400); expect(cash % 10).toBe(0);
+    const countered = reduce(s, a!);
+    expect(countered.trade).toMatchObject({ from: 0, to: 1, counters: 1 });
+    expect(botAction(countered, 0, 'balanced')).toBeNull();    // the first proposer now answers, not the bot
+    expect(['ACCEPT_TRADE', 'REJECT_TRADE', 'COUNTER_TRADE']).toContain(botAction(countered, 1, 'balanced')!.type); // a bot on the other side answers it
+
+    // A bot that was going to pay cash asks to pay less instead.
+    const t = two(); give(t, 0, 6); give(t, 1, 8); t.phase = 'trade';
+    t.trade = { from: 1, to: 0, give: { cash: 0, squares: [8], jailCards: 0 }, get: { cash: 100, squares: [6], jailCards: 0 }, resume: 'roll' };
+    const b = botAction(t, 0, 'cautious');
+    if (b?.type === 'COUNTER_TRADE') { expect(b.give.cash).toBeLessThan(100); expect(b.give.squares).toEqual([6]); }
+  });
+
+  it('stops haggling after two counters of its own', () => {
+    const s = two(); give(s, 0, 14); give(s, 1, 11, 13); s.phase = 'trade';
+    s.trade = { from: 1, to: 0, give: { cash: 400, squares: [], jailCards: 0 }, get: { cash: 0, squares: [14], jailCards: 0 }, resume: 'roll', counters: 2 };
+    expect(botAction(s, 0, 'balanced')).toEqual({ type: 'REJECT_TRADE' });
   });
 
   it('accepts a free gift and a fair swap of unrelated squares', () => {

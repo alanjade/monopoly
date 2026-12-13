@@ -1,7 +1,7 @@
 export * from './types';
 export * from './board';
 export * from './cards';
-export { createGame, reduce, rentFor, rentTable, stuckFee, clone, actingPlayer, applyCard, canAct, resign, timeoutAction } from './engine';
+export { createGame, reduce, rentFor, rentTable, stuckFee, clone, actingPlayer, applyCard, canAct, MAX_COUNTERS, resign, timeoutAction } from './engine';
 export type { GameOptions } from './engine';
 export * from './bots';
 export * from './timers';

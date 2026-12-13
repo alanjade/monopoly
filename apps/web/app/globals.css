@@ -330,3 +330,53 @@ html[data-reduce-motion='on'] .drawn { animation: none; }
 /* Host on Wi-Fi or hotspot */
 .badge { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--green, #0B6B3A); color: #fff; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; background: rgba(20, 32, 26, 0.08); padding: 1px 5px; border-radius: 5px; }
+
+/* Offers: what each side puts in, how they weigh up, and how a negotiation is going */
+.offer-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.offer .worth { font-family: var(--display); font-weight: 700; font-size: 24px; }
+.offer-empty { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.offer-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.offer-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.offer-list li:last-child { border: 0; }
+.offer-list .swatch { width: 10px; height: 28px; border-radius: 3px; flex: none; background: #999; }
+.offer-list .swatch.cash { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mist); color: var(--ink); font-weight: 700; font-size: 14px; }
+.offer-list .nm { flex: 1; min-width: 0; }
+.offer-list .nm small { display: block; color: var(--muted); font-size: 12px; }
+.offer-list b { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; font-size: 12px; }
+.chg { font-size: 12px; font-weight: 700; line-height: 1.2; padding: 5px 9px; border-radius: 999px; background: var(--mist); color: var(--ink); }
+.chg.up { background: #D8F0E1; color: #0B5A31; }
+.chg.down { background: #F9DEDB; color: #8E1E17; }
+.setnotes:empty { display: none; }
+
+.balance { display: flex; flex-direction: column; gap: 6px; }
+.balance .bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--mist); gap: 2px; }
+.balance .bar .out { background: #D9342B; }
+.balance .bar .in { background: var(--green); }
+.balance p { font-size: 13px; color: var(--ink); }
+.balance p small { color: var(--muted); font-size: 12px; }
+.balance.up p b { color: #0B5A31; }
+.balance.down p b { color: #8E1E17; }
+
+.trail { display: flex; flex-direction: column; gap: 6px; background: #FFF3DC; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink); }
+.trail .round { color: var(--ink); font-size: 13px; }
+.trail summary { cursor: pointer; font-weight: 600; }
+.trail ol { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+
+.clockbar { height: 4px; margin-top: 8px; border-radius: 999px; background: rgba(20, 32, 26, 0.12); overflow: hidden; }
+.clockbar span { display: block; height: 100%; background: var(--green); transition: width .25s linear; }
+.clockbar.low span { background: #D9342B; }
+@media (prefers-reduced-motion: reduce) { .clockbar span { transition: none; } }
+
+.quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 6px; }
+.chip.mini { flex: none; padding: 6px 12px; min-height: 36px; font-size: 13px; }
+.screen .summary { display: flex; flex-direction: column; gap: 8px; }
+.hint { color: var(--muted); font-size: 13px; }
+.screen.property .actionbar .btns > .btn.counter { flex: 1 1 0; }
+.dark .chg { background: var(--moss); color: var(--cream); }
+.dark .chg.up { background: #14573A; color: #CFF3DC; }
+.dark .chg.down { background: #5A2420; color: #FBD5D1; }
+.dark .balance p, .dark .balance p small { color: var(--sage); }
+.dark .balance .bar { background: #2D5A45; }
+.dark .offer-list li { border-color: #2D5A45; }
+.dark .offer-list .swatch.cash { background: #2D5A45; color: var(--cream); }

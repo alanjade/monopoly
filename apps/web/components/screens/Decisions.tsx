@@ -1,16 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { BOARD, CARD_BY_ID, HOUSE_COST, INCOME_TAX_INDEX, JAIL_FEE, PLAYER_COLORS, incomeTaxShare, mortgageValue, rentTable, stuckFee } from '@lagos/engine';
+import { BOARD, CARD_BY_ID, HOUSE_COST, INCOME_TAX_INDEX, JAIL_FEE, MAX_COUNTERS, PLAYER_COLORS, incomeTaxShare, mortgageValue, rentTable, stuckFee } from '@lagos/engine';
 import type { Action, GameState } from '@lagos/engine';
 import { Die } from '../Dice';
 import { OfferBoard } from '../OfferBoard';
+import { ClockBar, NegotiationTrail, OfferBalance, OfferSide, SetNotes, changesSince } from '../TradeParts';
 import { TokenBadge } from '../TokenIcon';
 import { Dot, Line, Screen } from './ui';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { naira } from '@/lib/geo';
 import { bandInk, squareColor } from '@/lib/property';
-import { describeSide, ownedBy, tradeMarks } from '@/lib/trade';
+import { givenBy, ownedBy, tradeMarks } from '@/lib/trade';
 import { useT } from '@/lib/use-t';
 
 export const AUCTION_SECONDS = 12;
@@ -226,42 +227,37 @@ export function RaiseCashScreen({ state, seat, send }: Props) {
 }
 
 /** The offer-valid sentence with the time in bold: `text` carries a NUL where the time goes (word order differs by language). */
-function validFor(text: string, time: string) {
+export function validFor(text: string, time: string) {
   const [pre, post] = text.split('\u0000');
   return <>{pre}<b role="timer">{time}</b>{post}</>;
 }
 
-export function Side({ title, tone, state, who, side }: { title: string; tone: 'give' | 'get'; state: GameState; who: string; side: NonNullable<GameState['trade']>['give'] }) {
-  const t = useT();
-  return (
-    <div className={`card offer ${tone}`}>
-      <p className="eyebrow">{title}</p>
-      <div className="amount">{describeSide(side)}</div>
-      <p>
-        {[...side.squares.map((i) => `${BOARD[i]!.name}${state.holdings[i]?.mortgaged ? ` ${t('trade.mortgaged')}` : ` · ${naira(BOARD[i]!.price!)}`}`),
-          ...(side.cash ? [t('trade.cash', { amount: naira(side.cash) })] : [])].join(' · ') || t('trade.from', { name: who })}
-      </p>
-    </div>
-  );
-}
-
-/** A pending offer: the invited player accepts or rejects; the proposer watches a bot decide. */
-export function TradeReviewScreen({ state, colors = PLAYER_COLORS, bots, send, onEdit }: { state: GameState; colors?: string[]; bots: boolean[]; send: (a: Action) => void; onEdit: () => void }) {
+/** A pending offer: the invited player accepts, rejects or counters; the proposer watches a bot decide. */
+export function TradeReviewScreen({ state, colors = PLAYER_COLORS, bots, send, onEdit, onCounter }: { state: GameState; colors?: string[]; bots: boolean[]; send: (a: Action) => void; onEdit: () => void; onCounter?: () => void }) {
   const tr = useT();
   const t = state.trade!;
   const invited = !bots[t.to]; // a human invitee answers on this screen; otherwise the proposer is looking
+  const me = invited ? t.to : t.from; // whose side of the table this screen shows
   const from = state.players[t.from]!.name; const to = state.players[t.to]!.name;
+  const mine = givenBy(t, me); const theirs = givenBy(t, me === t.from ? t.to : t.from);
+  const other = state.players[me === t.from ? t.to : t.from]!.name;
+  const since = changesSince(t, me);
+  const canCounter = invited && !!onCounter && (t.counters ?? 0) < MAX_COUNTERS;
   const [answer, setAnswer] = useState<null | 'ACCEPT_TRADE' | 'REJECT_TRADE'>(null); // picked, not yet confirmed
   const left = useCountdown(TRADE_SECONDS, `${t.from}:${t.to}:${state.log.length}`, true, () => send({ type: 'CANCEL_TRADE' }));
   return (
     <Screen tone="light" className="property">
       <h1>{tr('trade.with', { name: invited ? from : to })}</h1>
-      {(t.give.squares.length > 0 || t.get.squares.length > 0) && <OfferBoard state={state} colors={colors} marks={invited ? tradeMarks(t.get.squares, t.give.squares) : tradeMarks(t.give.squares, t.get.squares)} legend={[{ mark: 'give', label: tr('trade.give') }, { mark: 'get', label: tr('trade.get') }]} />}
-      <Side title={tr('trade.give')} tone="give" state={state} who={invited ? to : from} side={invited ? t.get : t.give} />
+      <NegotiationTrail state={state} trade={t} />
+      {(t.give.squares.length > 0 || t.get.squares.length > 0) && <OfferBoard state={state} colors={colors} marks={tradeMarks(mine.squares, theirs.squares)} legend={[{ mark: 'give', label: tr('trade.give') }, { mark: 'get', label: tr('trade.get') }]} />}
+      <OfferSide title={tr('trade.give')} tone="give" state={state} who={state.players[me]!.name} side={mine} change={since?.mine} />
       <div className="swap" aria-hidden="true">⇅</div>
-      <Side title={tr('trade.get')} tone="get" state={state} who={invited ? from : to} side={invited ? t.give : t.get} />
+      <OfferSide title={tr('trade.get')} tone="get" state={state} who={other} side={theirs} change={since?.theirs} />
+      <SetNotes state={state} seat={me} give={mine} get={theirs} />
+      <OfferBalance state={state} give={mine} get={theirs} />
       <div className={`card note${invited ? '' : ' thinking'}`}>
         {invited ? tr('trade.waiting', { to, from }) : tr('trade.reviewing', { to })} {validFor(tr('trade.valid', { time: '\u0000' }), clockText(left))}
+        <ClockBar left={left} total={TRADE_SECONDS} />
       </div>
       <div className="actionbar">
       {invited && answer && <h2 className="center" role="status">{tr(answer === 'ACCEPT_TRADE' ? 'trade.acceptQ' : 'trade.rejectQ')}</h2>}
@@ -274,6 +270,7 @@ export function TradeReviewScreen({ state, colors = PLAYER_COLORS, bots, send, o
         ) : invited ? (
           <>
             <button className="btn ghost" onClick={() => setAnswer('REJECT_TRADE')}>{tr('trade.reject')}</button>
+            {canCounter && <button className="btn ghost counter" onClick={onCounter}>{tr('trade.counter')}</button>}
             <button className="btn orange" onClick={() => setAnswer('ACCEPT_TRADE')}>{tr('trade.accept')}</button>
           </>
         ) : (
