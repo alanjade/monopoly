@@ -170,6 +170,23 @@ describe('pass and play flow', () => {
     expect(screen.getByText('End turn')).toBeTruthy();
   });
 
+  it('turns a drawn card over on the board, beside its deck, instead of covering the screen', () => {
+    let start: GameState | undefined;
+    for (let seed = 1; seed < 4000 && !start; seed++) {
+      const g = createGame(['Tunde', 'Bisi'], seed);
+      const r = reduce(g, { type: 'ROLL' });
+      if (r.log.some((l) => l.startsWith('Tunde drew "')) && r.phase !== 'goslow' && !r.players[0]!.bankrupt) start = g;
+    }
+    save(start!);
+    render(<Game />);
+    expect(document.querySelectorAll('.deck')).toHaveLength(2);
+    roll();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.querySelector('.drawn')).not.toBeNull();
+    fireEvent.click(screen.getByText(/^(Okay|Keep card)$/));
+    expect(document.querySelector('.drawn')).toBeNull();
+  });
+
   it('lets the player pay for an okada out of a go-slow', () => {
     save(applyCard(createGame(['Tunde', 'Bisi'], 5), 'goslow:10'));
     render(<Game />);
@@ -239,7 +256,7 @@ describe('pass and play flow', () => {
     for (let n = 0; n < 600 && read().state.round < 6 && read().state.phase !== 'over'; n++) {
       const dlg = screen.queryByRole('dialog');
       if (dlg) { expect(dlg.textContent).toMatch(/Tunde/); click(/^(Okay|Keep card|Continue|Collect ₦|Pay rent|Watch the rest|End turn)/); continue; }
-      if (!(click(/^(Roll|Wait)/) || click(/^(Buy|Send to auction|Auction)/) || click(/^End turn/) || click(/^Pass$/) || click(/^Pay ₦/) || click(/^Reject/) || click(/^Declare/) || click(/^Mortgage$/))) act(() => { vi.advanceTimersByTime(900); });
+      if (!(click(/^(Okay|Keep card)$/) || click(/^(Roll|Wait)/) || click(/^(Buy|Send to auction|Auction)/) || click(/^End turn/) || click(/^Pass$/) || click(/^Pay ₦/) || click(/^Reject/) || click(/^Declare/) || click(/^Mortgage$/))) act(() => { vi.advanceTimersByTime(900); });
     }
     expect(read().state.round >= 6 || read().state.phase === 'over').toBe(true);
   });

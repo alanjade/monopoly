@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { reduce, timeoutAction, waitingFor } from '@lagos/engine';
+import { CARD_BY_ID, reduce, timeoutAction, waitingFor } from '@lagos/engine';
 import type { Action, ChatMsg, GameState, Trade } from '@lagos/engine';
 import { Board } from './Board';
-import type { Mark } from './Board';
+import type { DrawnCard, Mark } from './Board';
 import { TokenBadge } from './TokenIcon';
 import { Controls } from './Controls';
 import { Dice } from './Dice';
@@ -19,6 +19,7 @@ import { BuildScreen, DeedScreen, PortfolioScreen, PortfolioSplit } from './scre
 import { TradeBuilder } from './TradeBuilder';
 import { Alert } from './screens/ui';
 import { translateLog } from '@/lib/log-i18n';
+import { cardText, cardTitle } from '@/lib/card-i18n';
 import { useT } from '@/lib/use-t';
 import { OfflineNotice } from './screens/Online';
 import { ownedBy } from '@/lib/trade';
@@ -107,6 +108,8 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const deferred = useRef<{ prev: GameState | null; next: GameState; cue: Cue | null } | null>(null);
   // Tokens step tile by tile; screens, controls and bots wait until they arrive.
   const { positions, moves, walking, paused, release } = useWalk(session?.state);
+  // A drawn card is turned over on the board: with the token parked on the card tile, or where it stopped if it did not move on.
+  const cardEvent = event !== null && event.kind === 'card' && !settling && (!walking || paused) ? event : null;
 
   useEffect(() => { if (remote) return; const s = loadSession(); ref.current = s; setSession(s); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -179,10 +182,10 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
 
   // A token parked on a Chance / Community tile waits for its card to be read. With no card to read (a bot, or another player online), it moves on after a beat.
   useEffect(() => {
-    if (!paused || event !== null || settling) return;
+    if (!paused || cardEvent !== null || settling) return;
     const t = setTimeout(release, 900);
     return () => clearTimeout(t);
-  }, [paused, event, settling, release]);
+  }, [paused, cardEvent, settling, release]);
 
   // Sounds and screen reader lines for the last move, once the dice have settled and the token has stopped.
   useEffect(() => {
@@ -278,13 +281,8 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   if (menu === 'deck') return <DeckScreen state={state} onBack={() => setMenu('pause')} />;
   if (menu === 'log') return <LogScreen state={state} colors={colors} onBack={() => setMenu('pause')} />;
 
-  // The card is read where the token stands, before it moves to where the card sends it.
-  if (!settling && walking && paused && event) {
-    return <EventCard event={event} state={state} onClose={() => { setEvent(null); release(); }} />;
-  }
-
   // Full screens, once the dice have landed.
-  if (!settling && !walking) {
+  if (!settling && !walking && !cardEvent) {
     if (event) {
       return <EventCard event={event} state={state} onClose={() => {
         setEvent(null);
@@ -335,6 +333,15 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     }
   }
 
+  const drawn: DrawnCard | undefined = cardEvent && cardEvent.kind === 'card' ? (() => {
+    const card = CARD_BY_ID[cardEvent.id];
+    const keep = cardEvent.title === 'Get out of jail free';
+    const deck = keep ? t('ev.keepCard') : cardEvent.deck === 'owambe' ? t('ev.owambe') : t('ev.goslow');
+    return { deck: cardEvent.deck, keep, label: t('ev.cardEye', { deck, name: state.players[cardEvent.seat]!.name }), title: card ? cardTitle(t, card) : cardEvent.title, text: card ? cardText(t, card) : cardEvent.text };
+  })() : undefined;
+  // Reading the card sets the token going again, towards wherever the card sends it.
+  const closeCard = () => { setEvent(null); release(); };
+
   return (
     <main className="screen dark game">
       <div className="game-top">
@@ -364,7 +371,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
         </div>
       </div>
 
-      <Board state={shown} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints} positions={positions} moves={moves} marks={marks}>
+      <Board state={shown} decks drawn={drawn} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints} positions={positions} moves={moves} marks={marks}>
         <Dice values={state.dice} rollKey={rolls} />
       </Board>
 
@@ -380,7 +387,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
           </div>
         )}
 
-        {settling || walking ? null : botActing
+        {drawn ? <button className="btn orange" autoFocus onClick={closeCard}>{drawn.keep ? t('ev.keepBtn') : t('ev.okay')}</button> : settling || walking ? null : botActing
           ? (remote?.holdUntil?.[seat] != null
             ? <OfflineNotice name={acting.name} until={remote.holdUntil[seat]!} isHost={!!remote.isHost} onBot={() => remote.onBot?.(seat)} />
             : <p style={{ textAlign: 'center' }}>{acting.name} is playing…</p>)

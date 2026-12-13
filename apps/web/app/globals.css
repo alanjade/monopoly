@@ -70,6 +70,19 @@ p { margin: 0; font-size: 14px; color: var(--muted); }
 .board-wrap { position: relative; width: 100%; max-width: 390px; align-self: center; filter: drop-shadow(0 8px 0 #0A1D15); border-radius: 8px; }
 .board-wrap svg { display: block; width: 100%; height: auto; }
 .board-center { position: absolute; inset: 11% 11%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none; text-align: center; }
+/* The two card stacks sit in opposite corners of the board, turned like the printed ones. */
+.deck { position: absolute; width: 27%; height: 16%; display: flex; align-items: center; justify-content: center; border-radius: 6px; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: clamp(8px, 2.5vw, 11px); letter-spacing: .04em; text-transform: uppercase; text-align: center; color: var(--ink); line-height: 1.1; padding: 0 4px; }
+.deck.owambe { left: 15%; top: 17%; transform: rotate(45deg); background: #D4468B; box-shadow: 2px 2px 0 #93305F, 4px 4px 0 #F6F1E4, 5px 5px 0 #93305F, 7px 7px 0 #F6F1E4, 8px 8px 0 #93305F; }
+.deck.goslow { right: 15%; bottom: 17%; transform: rotate(45deg); background: var(--gold); box-shadow: 2px 2px 0 #B8921F, 4px 4px 0 #F6F1E4, 5px 5px 0 #B8921F, 7px 7px 0 #F6F1E4, 8px 8px 0 #B8921F; }
+/* The card that was just drawn, turned over in the middle of the board. */
+.drawn { position: absolute; left: 50%; top: 50%; width: 62%; margin: 0; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 5px; text-align: center; border-radius: 10px; color: var(--ink); background: var(--gold); box-shadow: 0 5px 0 #B8921F, 0 12px 22px #0007; z-index: 3; pointer-events: none; transform: translate(-50%, -50%) rotate(-3deg); animation: deal .5s cubic-bezier(.2, .8, .3, 1) both; }
+.drawn.owambe { background: #D4468B; box-shadow: 0 5px 0 #93305F, 0 12px 22px #0007; --fx: -52%; --fy: -62%; }
+.drawn.goslow { --fx: 52%; --fy: 62%; }
+.drawn.keep { background: #7EC8E3; box-shadow: 0 5px 0 #4C8CA3, 0 12px 22px #0007; --fx: 52%; --fy: 62%; }
+.drawn small { font-size: clamp(8px, 2.4vw, 10px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.drawn b { font-family: var(--display); font-size: clamp(14px, 4.2vw, 17px); line-height: 1.15; }
+.drawn span { font-size: clamp(11px, 3.3vw, 13.5px); line-height: 1.3; }
+@keyframes deal { from { opacity: 0; transform: translate(var(--fx, 0), var(--fy, 0)) rotate(45deg) scale(.35); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg) scale(1); } }
 .board-center .mark { font-family: var(--display); font-weight: 700; font-size: clamp(14px, 4.4vw, 20px); color: var(--green); letter-spacing: .01em; }
 .token { transition: transform .35s ease; }
 .token.hop { transition-timing-function: linear; }
@@ -118,6 +131,7 @@ html[data-reduce-motion='on'] .sq-mark { animation: none; }
   .dice.rolling .die { animation: none; }
   .token { transition: none; }
   .token .body { animation: none !important; }
+  .drawn { animation: none; }
   button { transition: none; }
 }
 
@@ -204,6 +218,7 @@ html[data-reduce-motion='on'] .dice.rolling .die { animation: none; }
 html[data-reduce-motion='on'] .token { transition: none; }
 html[data-reduce-motion='on'] .token .body { animation: none !important; }
 html[data-reduce-motion='on'] button { transition: none; }
+html[data-reduce-motion='on'] .drawn { animation: none; }
 .park-badge { width: 72px; height: 72px; border-radius: 16px; background: #2D4F9E; color: #fff; font-family: var(--display); font-weight: 700; font-size: 44px; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Properties, deed and build: the buttons stay on screen however long the page is. */
@@ -260,6 +275,11 @@ html[data-reduce-motion='on'] button { transition: none; }
   .game .die { width: 72px; height: 72px; padding: 12px; }
   .game .die i { width: 12px; height: 12px; }
   .game .board-center .mark { font-size: 24px; }
+  .game .deck { font-size: 14px; }
+  .game .drawn { padding: 18px 18px 20px; gap: 8px; }
+  .game .drawn small { font-size: 12px; }
+  .game .drawn b { font-size: 22px; }
+  .game .drawn span { font-size: 17px; }
 }
 
 /* Small and short phones: tighten the board screen so the buttons are reachable. */

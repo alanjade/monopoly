@@ -56,7 +56,10 @@ function tileTitle(sq: Square, t: T): string {
   return sq.name;
 }
 
-export function Board({ state, colors, active, patterns = false, detailed = false, positions, moves, marks, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; /** Where to draw each token while it walks; defaults to the game's squares. */ positions?: number[]; moves?: (Step | null)[]; marks?: Record<number, Mark>; children?: React.ReactNode }) {
+/** A card face-up on the board: where it came from, and what it says. */
+export interface DrawnCard { deck: 'owambe' | 'goslow'; keep: boolean; label: string; title: string; text: string }
+
+export function Board({ state, colors, active, patterns = false, detailed = false, positions, moves, marks, decks = false, drawn, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; /** Draw the two card stacks, as on the printed board. */ decks?: boolean; /** The card that was just turned over. */ drawn?: DrawnCard; /** Where to draw each token while it walks; defaults to the game's squares. */ positions?: number[]; moves?: (Step | null)[]; marks?: Record<number, Mark>; children?: React.ReactNode }) {
   const t = useT();
   const summary = state.players.filter((p) => !p.bankrupt).map((p) => {
     const base = t('board.on', { name: p.name, square: BOARD[p.pos]!.name });
@@ -127,6 +130,19 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
         <div className="mark">Lagos Tycoon</div>
         {children}
       </div>
+      {decks && (
+        <>
+          <div className="deck owambe" aria-hidden="true"><span>{t('ev.owambe')}</span></div>
+          <div className="deck goslow" aria-hidden="true"><span>{t('ev.goslow')}</span></div>
+        </>
+      )}
+      {drawn && (
+        <div className={`drawn ${drawn.keep ? 'keep' : drawn.deck}`} role="status">
+          <small>{drawn.label}</small>
+          <b>{drawn.title}</b>
+          <span>{drawn.text}</span>
+        </div>
+      )}
     </div>
   );
 }
