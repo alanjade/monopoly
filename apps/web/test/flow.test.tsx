@@ -35,7 +35,12 @@ describe('pass and play flow', () => {
     expect(screen.getByText('Pass the phone to Tunde')).toBeTruthy();
     fireEvent.click(screen.getByText('I’m Tunde'));
     fireEvent.click(screen.getByText('Roll dice'));
-    expect(screen.getAllByText(/Tunde rolled/).length).toBeGreaterThan(0);
+    // The outcome waits until the dice have settled and the token has reached its last tile.
+    expect(screen.queryAllByText(/Tunde rolled/).length).toBe(0);
+    expect(read().state.log.some((l) => /Tunde rolled/.test(l))).toBe(true);
+    act(() => { vi.advanceTimersByTime(6000); });
+    // By now the token has landed, so the next screen (a purchase, rent, or the hand-over) has taken the board.
+    expect(screen.queryByText('Roll dice')).toBeNull();
   });
 
   it('plays several rounds with a human and a bot, with no errors', () => {

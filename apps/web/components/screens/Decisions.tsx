@@ -93,6 +93,7 @@ export function AuctionScreen({ state, colors, bots, labels = bots, send }: { st
     <Screen tone="dark" className="property">
       <p>{t('auction.title')}</p>
       <h1>{sq.name}</h1>
+      {sq.price != null && <p className="center">{t('buy.price')} · {naira(sq.price)}</p>}
       <OfferBoard state={state} colors={colors} marks={{ [a.square]: 'focus' }} />
       <div className="card center" style={{ padding: 24 }}>
         <p>{a.highBidder === null ? t('auction.none') : t('auction.highest', { name: state.players[a.highBidder]!.name })}</p>

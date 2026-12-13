@@ -35,6 +35,7 @@ import { buzz, motionAllowed } from '@/lib/settings';
 import { useSettings } from '@/lib/use-settings';
 import { useIsTablet } from '@/lib/use-tablet';
 import { cueFor, playCue } from '@/lib/sound';
+import type { Cue } from '@/lib/sound';
 import { announceNew } from '@/lib/announce';
 import { useWalk } from '@/lib/walk';
 
@@ -100,6 +101,10 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const [settling, setSettling] = useState(false);
   const [event, setEvent] = useState<GameEvent | null>(null);
   const lastHuman = useRef<number | null>(null);
+  // What the table looked like before the last move. While tokens walk or dice settle, log lines, cash and sounds stay on this
+  // so the outcome (rent, cards, jail) only shows once the token is on its last tile.
+  const held = useRef<GameState | null>(null);
+  const deferred = useRef<{ prev: GameState | null; next: GameState; cue: Cue | null } | null>(null);
   // Tokens step tile by tile; screens, controls and bots wait until they arrive.
   const { positions, moves, walking } = useWalk(session?.state);
 
@@ -109,9 +114,11 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const commit = useCallback((next: Session) => {
     const prev = ref.current;
     ref.current = next; setSession(next); if (!remote) saveSession(next);
+    // The dice rattle at once; everything else is said and heard when the token has landed (see the effect below).
     const cue = prev ? cueFor(prev.state, next.state) : null;
-    if (cue) playCue(cue);
-    announceNew(prev ? prev.state : null, next.state);
+    if (cue === 'roll') playCue(cue);
+    const waiting = deferred.current;
+    deferred.current = { prev: waiting ? waiting.prev : prev ? prev.state : null, next: next.state, cue: cue === 'roll' ? waiting?.cue ?? null : cue ?? waiting?.cue ?? null };
     // Cards, tax, GO, jail and the jackpot get a card of their own when a human is the one it happened to.
     const ev = prev ? detectEvent(prev.state, next.state) : null;
     if (ev && !next.seats[ev.seat]?.bot && (!remote || ev.seat === remote.viewer)) setEvent(ev);
@@ -170,6 +177,15 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     if (!session.seats[seat]?.bot && lastHuman.current !== seat) setHandoff(seat);
   }, [session, handoff, event, walking]);
 
+  // Sounds and screen reader lines for the last move, once the dice have settled and the token has stopped.
+  useEffect(() => {
+    const d = deferred.current;
+    if (!d || walking || settling) return;
+    deferred.current = null;
+    if (d.cue) playCue(d.cue);
+    announceNew(d.prev, d.next);
+  }, [session, walking, settling]);
+
   useEffect(() => {
     if (!settling) return;
     const t = setTimeout(() => setSettling(false), SETTLE);
@@ -213,7 +229,11 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   // "Away" = someone else is in control: a bot, or (online) any other player.
   const away = seats.map((x, i) => !!x.bot || (!!remote && i !== remote.viewer));
   const botActing = !!away[seat];
-  const lines = state.log.slice(-3).reverse();
+  // Outcomes wait for the last tile; the dice themselves show straight away.
+  const busy = settling || walking;
+  if (!busy || !held.current || held.current.players.length !== state.players.length) held.current = state;
+  const shown = busy ? held.current : state;
+  const lines = shown.log.slice(-3).reverse();
   const unreadChat = remote?.chat ? remote.chat.slice(seenChat).filter((m) => m.from !== remote.me).length : 0;
 
   const bots = seats.map((s) => !!s.bot);
@@ -317,10 +337,10 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
             <button className="link" style={{ color: 'var(--sage)', alignSelf: 'auto', padding: '8px 0 8px 8px' }} onClick={() => setMenu('pause')}>Menu</button>
           </span>
         </div>
-        <p>Round {state.round}{state.rules.jackpot ? ` · Jackpot ${naira(state.jackpot)}` : ''}</p>
+        <p>Round {shown.round}{shown.rules.jackpot ? ` · Jackpot ${naira(shown.jackpot)}` : ''}</p>
 
         <div className="players">
-          {state.players.map((p, i) => (
+          {shown.players.map((p, i) => (
             <div key={p.id} className={`pcard${i === seat ? ' active' : ''}${p.bankrupt ? ' out' : ''}`}>
               <TokenBadge seat={i} color={colors[i]!} size={26} />
               <div style={{ minWidth: 0 }}>
@@ -332,13 +352,13 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
         </div>
       </div>
 
-      <Board state={state} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints} positions={positions} moves={moves} marks={marks}>
+      <Board state={shown} colors={colors} active={seat} patterns={prefs.colourBlind} detailed={prefs.readerHints} positions={positions} moves={moves} marks={marks}>
         <Dice values={state.dice} rollKey={rolls} />
       </Board>
 
       <div className="game-bottom">
         <div className="msg" aria-live="polite">
-          {lines.length === 0 ? <span className="new">{t('log.begin', { name: acting.name })}</span> : lines.map((l, i) => <span key={`${state.log.length}-${i}`} className={i === 0 ? 'new' : 'old'}>{translateLog(t, l)}</span>)}
+          {lines.length === 0 ? <span className="new">{t('log.begin', { name: acting.name })}</span> : lines.map((l, i) => <span key={`${shown.log.length}-${i}`} className={i === 0 ? 'new' : 'old'}>{translateLog(t, l)}</span>)}
         </div>
         <Alert text={toast} />
         {remote && seats[remote.viewer]?.bot && (
