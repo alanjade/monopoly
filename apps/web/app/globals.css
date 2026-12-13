@@ -74,6 +74,12 @@ p { margin: 0; font-size: 14px; color: var(--muted); }
 .deck { position: absolute; width: 27%; height: 16%; display: flex; align-items: center; justify-content: center; border-radius: 6px; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: clamp(8px, 2.5vw, 11px); letter-spacing: .04em; text-transform: uppercase; text-align: center; color: var(--ink); line-height: 1.1; padding: 0 4px; }
 .deck.owambe { left: 15%; top: 17%; transform: rotate(45deg); background: #D4468B; box-shadow: 2px 2px 0 #93305F, 4px 4px 0 #F6F1E4, 5px 5px 0 #93305F, 7px 7px 0 #F6F1E4, 8px 8px 0 #93305F; }
 .deck.goslow { right: 15%; bottom: 17%; transform: rotate(45deg); background: var(--gold); box-shadow: 2px 2px 0 #B8921F, 4px 4px 0 #F6F1E4, 5px 5px 0 #B8921F, 7px 7px 0 #F6F1E4, 8px 8px 0 #B8921F; }
+/* Phones: smaller stacks, tucked into their corners, so they leave the title and the dice clear (landscape phones count too). */
+@media (max-width: 599px), (orientation: landscape) and (max-height: 560px) and (max-width: 899px) {
+  .deck { width: 19%; height: 11%; border-radius: 4px; font-size: clamp(7px, 2vw, 9px); padding: 0 2px; text-wrap: balance; }
+  .deck.owambe { left: 15.5%; top: 18.5%; box-shadow: 1px 1px 0 #93305F, 2px 2px 0 #F6F1E4, 3px 3px 0 #93305F, 4px 4px 0 #F6F1E4, 5px 5px 0 #93305F; }
+  .deck.goslow { right: 15.5%; bottom: 18.5%; box-shadow: 1px 1px 0 #B8921F, 2px 2px 0 #F6F1E4, 3px 3px 0 #B8921F, 4px 4px 0 #F6F1E4, 5px 5px 0 #B8921F; }
+}
 /* The card that was just drawn, turned over in the middle of the board. */
 .drawn { position: absolute; left: 50%; top: 50%; width: 62%; margin: 0; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 5px; text-align: center; border-radius: 10px; color: var(--ink); background: var(--gold); box-shadow: 0 5px 0 #B8921F, 0 12px 22px #0007; z-index: 3; pointer-events: none; transform: translate(-50%, -50%) rotate(-3deg); animation: deal .5s cubic-bezier(.2, .8, .3, 1) both; }
 .drawn.owambe { background: #D4468B; box-shadow: 0 5px 0 #93305F, 0 12px 22px #0007; --fx: -52%; --fy: -62%; }
