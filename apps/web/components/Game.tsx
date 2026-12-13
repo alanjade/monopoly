@@ -42,6 +42,7 @@ import { useWalk } from '@/lib/walk';
 
 const BOT_DELAY = 850;
 const BOT_OFFER_DELAY = 2500; // long enough to see the offer being considered, and to cancel it
+const WATCH_MS = 3000; // how long a card drawn by someone else stays up
 const SETTLE = 800; // let the dice land before a full screen covers the board
 
 /** A screen the player opened themselves, as opposed to one the game is waiting on. */
@@ -101,6 +102,8 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [settling, setSettling] = useState(false);
   const [event, setEvent] = useState<GameEvent | null>(null);
+  // A card drawn by someone else (a bot, or another player online) is shown to everyone for a few seconds, with nothing to tap.
+  const [watch, setWatch] = useState<GameEvent | null>(null);
   const lastHuman = useRef<number | null>(null);
   // What the table looked like before the last move. While tokens walk or dice settle, log lines, cash and sounds stay on this
   // so the outcome (rent, cards, jail) only shows once the token is on its last tile.
@@ -109,7 +112,9 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   // Tokens step tile by tile; screens, controls and bots wait until they arrive.
   const { positions, moves, walking, paused, release } = useWalk(session?.state);
   // A drawn card is turned over on the board: with the token parked on the card tile, or where it stopped if it did not move on.
-  const cardEvent = event !== null && event.kind === 'card' && !settling && (!walking || paused) ? event : null;
+  const aCard = event !== null && event.kind === 'card' ? event : watch !== null && watch.kind === 'card' ? watch : null;
+  const cardEvent = aCard !== null && !settling && (!walking || paused) ? aCard : null;
+  const mine = cardEvent !== null && cardEvent === event; // only the player who drew it has an Okay to press
 
   useEffect(() => { if (remote) return; const s = loadSession(); ref.current = s; setSession(s); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -124,7 +129,8 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     deferred.current = { prev: waiting ? waiting.prev : prev ? prev.state : null, next: next.state, cue: cue === 'roll' ? waiting?.cue ?? null : cue ?? waiting?.cue ?? null };
     // Cards, tax, GO, jail and the jackpot get a card of their own when a human is the one it happened to.
     const ev = prev ? detectEvent(prev.state, next.state) : null;
-    if (ev && !next.seats[ev.seat]?.bot && (!remote || ev.seat === remote.viewer)) setEvent(ev);
+    if (ev && !next.seats[ev.seat]?.bot && (!remote || ev.seat === remote.viewer)) { setEvent(ev); setWatch(null); }
+    else if (ev && ev.kind === 'card') { setWatch(ev); setEvent(null); }
   }, [remote]);
 
   const send = useCallback((a: Action) => {
@@ -158,7 +164,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
 
   // Bots move one step at a time so the dice and tokens can animate.
   useEffect(() => {
-    if (remote || !session || menu !== null || handoff !== null || event !== null || walking || session.state.phase === 'over') return;
+    if (remote || !session || menu !== null || handoff !== null || event !== null || watch !== null || walking || session.state.phase === 'over') return;
     const seat = waitingFor(session.state);
     const level = session.seats[seat]?.bot;
     if (!level) return;
@@ -170,7 +176,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
       if (step.action.type === 'ROLL') setRolls((r) => r + 1);
     }, session.state.phase === 'trade' ? BOT_OFFER_DELAY : BOT_DELAY);
     return () => clearTimeout(t);
-  }, [session, menu, handoff, event, walking, commit]);
+  }, [session, menu, handoff, event, watch, walking, commit]);
 
   // With two or more humans, hide the screen between turns so players don’t see each other’s moves.
   useEffect(() => {
@@ -186,6 +192,14 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     const t = setTimeout(release, 900);
     return () => clearTimeout(t);
   }, [paused, cardEvent, settling, release]);
+
+  // Onlookers get a few seconds to read it; then it goes and the token moves on.
+  const onlooking = cardEvent !== null && !mine;
+  useEffect(() => {
+    if (!onlooking) return;
+    const t = setTimeout(() => { setWatch(null); release(); }, WATCH_MS);
+    return () => clearTimeout(t);
+  }, [onlooking, release]);
 
   // Sounds and screen reader lines for the last move, once the dice have settled and the token has stopped.
   useEffect(() => {
@@ -387,7 +401,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
           </div>
         )}
 
-        {drawn ? <button className="btn orange" autoFocus onClick={closeCard}>{drawn.keep ? t('ev.keepBtn') : t('ev.okay')}</button> : settling || walking ? null : botActing
+        {drawn ? (mine ? <button className="btn orange" autoFocus onClick={closeCard}>{drawn.keep ? t('ev.keepBtn') : t('ev.okay')}</button> : null) : settling || walking ? null : botActing
           ? (remote?.holdUntil?.[seat] != null
             ? <OfflineNotice name={acting.name} until={remote.holdUntil[seat]!} isHost={!!remote.isHost} onBot={() => remote.onBot?.(seat)} />
             : <p style={{ textAlign: 'center' }}>{acting.name} is playing…</p>)

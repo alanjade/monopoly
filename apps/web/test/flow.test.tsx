@@ -187,6 +187,22 @@ describe('pass and play flow', () => {
     expect(document.querySelector('.drawn')).toBeNull();
   });
 
+  it('shows a card a bot drew to everyone, with nothing to tap, then lets it go', () => {
+    let start: GameState | undefined;
+    for (let seed = 1; seed < 4000 && !start; seed++) {
+      const g = createGame(['Tunde', 'Bisi'], seed);
+      const r = reduce(g, { type: 'ROLL' });
+      if (r.log.some((l) => l.startsWith('Tunde drew "')) && r.phase !== 'goslow' && !r.players[0]!.bankrupt) start = g;
+    }
+    window.localStorage.setItem(KEY, JSON.stringify({ seats: [{ name: 'Tunde', color: '#0B6B3A', bot: 'balanced' }, { name: 'Bisi', color: '#D4468B', bot: null }], state: start }));
+    render(<Game />);
+    for (let n = 0; n < 80 && !document.querySelector('.drawn'); n++) act(() => { vi.advanceTimersByTime(200); });
+    expect(document.querySelector('.drawn')).not.toBeNull();
+    expect(screen.queryByText(/^(Okay|Keep card)$/)).toBeNull();
+    for (let n = 0; n < 40 && document.querySelector('.drawn'); n++) act(() => { vi.advanceTimersByTime(200); });
+    expect(document.querySelector('.drawn')).toBeNull();
+  });
+
   it('lets the player pay for an okada out of a go-slow', () => {
     save(applyCard(createGame(['Tunde', 'Bisi'], 5), 'goslow:10'));
     render(<Game />);
