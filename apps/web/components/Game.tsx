@@ -106,7 +106,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const held = useRef<GameState | null>(null);
   const deferred = useRef<{ prev: GameState | null; next: GameState; cue: Cue | null } | null>(null);
   // Tokens step tile by tile; screens, controls and bots wait until they arrive.
-  const { positions, moves, walking } = useWalk(session?.state);
+  const { positions, moves, walking, paused, release } = useWalk(session?.state);
 
   useEffect(() => { if (remote) return; const s = loadSession(); ref.current = s; setSession(s); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -176,6 +176,13 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     const seat = waitingFor(session.state);
     if (!session.seats[seat]?.bot && lastHuman.current !== seat) setHandoff(seat);
   }, [session, handoff, event, walking]);
+
+  // A token parked on a Chance / Community tile waits for its card to be read. With no card to read (a bot, or another player online), it moves on after a beat.
+  useEffect(() => {
+    if (!paused || event !== null || settling) return;
+    const t = setTimeout(release, 900);
+    return () => clearTimeout(t);
+  }, [paused, event, settling, release]);
 
   // Sounds and screen reader lines for the last move, once the dice have settled and the token has stopped.
   useEffect(() => {
@@ -270,6 +277,11 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   }
   if (menu === 'deck') return <DeckScreen state={state} onBack={() => setMenu('pause')} />;
   if (menu === 'log') return <LogScreen state={state} colors={colors} onBack={() => setMenu('pause')} />;
+
+  // The card is read where the token stands, before it moves to where the card sends it.
+  if (!settling && walking && paused && event) {
+    return <EventCard event={event} state={state} onClose={() => { setEvent(null); release(); }} />;
+  }
 
   // Full screens, once the dice have landed.
   if (!settling && !walking) {

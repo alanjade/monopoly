@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { route } from '@/lib/walk';
 
-const squares = (from: number, to: number, roll: number, jailed = false) => route(from, to, roll, jailed).filter((s) => s.kind !== 'rest').map((s) => s.to);
+const squares = (from: number, to: number, roll: number, jailed = false) => route(from, to, roll, jailed).filter((s) => s.kind !== 'rest' && s.kind !== 'hold').map((s) => s.to);
 
 describe('token walk', () => {
   it('steps through every tile, past GO', () => {
@@ -20,5 +20,17 @@ describe('token walk', () => {
     const steps = route(8, 5, 4, false);
     expect(steps.reduce((ms, s) => ms + s.wait, 0)).toBeLessThan(3600);
     expect(route(7, 7, 6, false)).toEqual([]);
+  });
+  it('parks on the Chance tile to read the card, then carries on to where it sends the token', () => {
+    const steps = route(0, 15, 7, false);
+    const at = steps.findIndex((x) => x.kind === 'hold');
+    expect(steps[at]!.to).toBe(7);
+    expect(steps.slice(0, at).map((x) => x.to)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(steps[at + 1]!.to).toBe(8);
+    expect(steps.filter((x) => x.kind === 'hold')).toHaveLength(1);
+  });
+  it('does not park for an ordinary landing or for Go to jail', () => {
+    expect(route(0, 6, 6, false).some((x) => x.kind === 'hold')).toBe(false);
+    expect(route(26, 10, 4, true).some((x) => x.kind === 'hold')).toBe(false);
   });
 });

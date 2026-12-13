@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BOARD, JAIL_INDEX } from '@lagos/engine';
 import type { GameState } from '@lagos/engine';
 import { motionAllowed } from './settings';
 
 /** One thing a token does: wait `wait` ms, then move to `to` over `dur` ms. */
-export interface Step { to: number; wait: number; dur: number; kind: 'hop' | 'glide' | 'rest' }
+/** `hold` parks the token on a Chance / Community tile until the card has been read; `release` then lets it go on. */
+export interface Step { to: number; wait: number; dur: number; kind: 'hop' | 'glide' | 'rest' | 'hold' }
 
 const LEAD = 550; // the dice tumble first
 const REST = 300; // a beat on the last tile before the next screen covers the board
 const HOP = 190;
+const CARD_BEAT = 350; // after the card is read, a short pause before the token moves on
 const LONGEST = 2200; // long card moves speed up so they never take more than this
 
 /** The squares between two places, one by one. */
@@ -34,6 +36,14 @@ export function route(from: number, to: number, roll: number, jailed: boolean): 
   const path = stopOnTheWay ? [...tiles(from, via), ...(toJail ? [] : tiles(via, to))] : toJail ? [] : tiles(from, to);
   const dur = Math.max(70, Math.min(HOP, Math.round(LONGEST / Math.max(1, path.length))));
   const steps: Step[] = path.map((square) => ({ to: square, wait: dur, dur, kind: 'hop' }));
+  // The token stops on the card tile so the card can be shown there, then carries on to where the card sends it.
+  if (stopOnTheWay && BOARD[via]!.kind === 'card' && !toJail) {
+    const at = steps.findIndex((x) => x.to === via);
+    if (at >= 0) {
+      steps.splice(at + 1, 0, { to: via, wait: 0, dur: 0, kind: 'hold' });
+      const after = steps[at + 2]; if (after) after.wait = CARD_BEAT;
+    }
+  }
   if (toJail) steps.push({ to, wait: dur, dur: 450, kind: 'glide' });
   if (!steps.length) return [];
   steps[0]!.wait = LEAD;
@@ -53,7 +63,7 @@ interface Walk {
 const still = (key: string, target: number[]): Walk => ({ key, target, shown: target, queue: target.map(() => []), moves: target.map(() => null) });
 
 /** Where to draw each token while it walks to the square the game says it is on. */
-export function useWalk(state: GameState | undefined): { positions: number[]; moves: (Step | null)[]; walking: boolean } {
+export function useWalk(state: GameState | undefined): { positions: number[]; moves: (Step | null)[]; walking: boolean; paused: boolean; release: () => void } {
   const target = state?.players.map((p) => p.pos) ?? [];
   const key = target.join();
   const [walk, setWalk] = useState<Walk>(() => still(key, target));
@@ -77,6 +87,7 @@ export function useWalk(state: GameState | undefined): { positions: number[]; mo
     const seat = walk.queue.findIndex((q) => q.length > 0);
     if (seat < 0) return;
     const step = walk.queue[seat]![0]!;
+    if (step.kind === 'hold') return; // waits for release()
     const timer = setTimeout(() => {
       setWalk((w) => ({
         ...w,
@@ -88,5 +99,10 @@ export function useWalk(state: GameState | undefined): { positions: number[]; mo
     return () => clearTimeout(timer);
   }, [walk]);
 
-  return { positions: now.shown, moves: now.moves, walking: now.queue.some((q) => q.length > 0) };
+  const release = useCallback(() => {
+    setWalk((w) => ({ ...w, queue: w.queue.map((q) => (q[0]?.kind === 'hold' ? q.slice(1) : q)) }));
+  }, []);
+
+  const paused = now.queue.some((q) => q[0]?.kind === 'hold');
+  return { positions: now.shown, moves: now.moves, walking: now.queue.some((q) => q.length > 0), paused, release };
 }
