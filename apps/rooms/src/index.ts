@@ -1,8 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
-import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, openRooms } from '@lagos/engine';
+import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, gateConfigFrom, openRooms, supabaseAccounts, supabaseGate } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket } from '@lagos/engine';
 
-interface Env { /** Comma separated site origins allowed to open rooms from a browser, e.g. https://lagos-tycoon.vercel.app. Empty: any (local play, tests). */ ALLOWED_ORIGINS?: string; ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry>; /** Test override for how long an empty room is kept (ms). */ IDLE_MS?: string; /** Test override for the pause between bot moves (ms). */ BOT_STEP_MS?: string }
+interface Env { /** Comma separated site origins allowed to open rooms from a browser, e.g. https://lagos-tycoon.vercel.app. Empty: any (local play, tests). */ ALLOWED_ORIGINS?: string; ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry>; /** Test override for how long an empty room is kept (ms). */ IDLE_MS?: string; /** Test override for the pause between bot moves (ms). */ BOT_STEP_MS?: string;
+  /** Daily limit on finished online games (see docs/limits.md). The limit is on only when all three SUPABASE_ values are set. */ SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; /** A secret: `wrangler secret put SUPABASE_SERVICE_KEY`. */ SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string;
+  /** "test": the stand-in ad button grants a bonus game. Anything else: no bonus until a real rewarded ad is wired in. */ AD_REWARD?: string }
 
 /** Front Worker: routing only. Keep CPU use tiny (free plan allows 10 ms per request). */
 export default {
@@ -13,6 +15,13 @@ export default {
     const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
     const origin = req.headers.get('Origin');
     const originOk = allowed.length === 0 || origin === null || allowed.includes(origin);
+    // The daily limit's two small endpoints, called by the web app with the player's sign-in token.
+    if ((path === '/limit' || path === '/bonus') && originOk) {
+      const cors: Record<string, string> = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+      if (allowed.length === 0) cors['access-control-allow-origin'] = '*'; else if (origin !== null) cors['access-control-allow-origin'] = origin;
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      return accountsReply(req, env, path, cors);
+    }
     if (path === '/rooms' && req.method === 'GET') {
       // The public room list: open lobbies whose host chose to show them.
       const res = await env.REGISTRY.get(env.REGISTRY.idFromName('all')).fetch('https://registry/list');
@@ -28,6 +37,29 @@ export default {
     return env.ROOM.get(env.ROOM.idFromName(m[1]!)).fetch(req);
   },
 };
+
+/** /limit (today's numbers) and /bonus (one more game, for a watched ad). Without the Supabase settings the limit is simply off. */
+async function accountsReply(req: Request, env: Env, path: string, headers: Record<string, string>): Promise<Response> {
+  const json = (body: object, status = 200) => Response.json(body, { status, headers });
+  const cfg = gateConfigFrom(env);
+  if (!cfg) return json({ enabled: false });
+  const accounts = supabaseAccounts(cfg);
+  const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  try {
+    const user = await accounts.identify(bearer);
+    if (path === '/limit' && req.method === 'GET') {
+      if (!user) return json({ enabled: true, signedIn: false, free: cfg.freeGames });
+      return json({ enabled: cfg.freeGames > 0, signedIn: true, ...(await accounts.limitFor(user)) });
+    }
+    if (path === '/bonus' && req.method === 'POST') {
+      if (!user) return json({ error: 'sign_in' }, 401);
+      if (env.AD_REWARD !== 'test') return json({ error: 'ads_unavailable' }, 501);
+      await accounts.grantBonus(user);
+      return json({ ok: true, ...(await accounts.limitFor(user)) });
+    }
+    return json({ error: 'method' }, 405);
+  } catch { return json({ error: 'unavailable' }, 503); }
+}
 
 /**
  * The public room list. One Durable Object holds a listing per open public lobby; rooms update it as people come and go.
@@ -72,6 +104,7 @@ export class Room extends DurableObject<Env> {
       },
       idleMs: Number(env.IDLE_MS) || undefined,
       botStepMs: Number(env.BOT_STEP_MS) || undefined,
+      gate: (() => { const c = gateConfigFrom(env); return c ? supabaseGate(c) : undefined; })(),
     });
     // Memory is lost when the room hibernates, so the code is kept in storage and restored on waking.
     ctx.blockConcurrencyWhile(() => this.core.load());

@@ -5,9 +5,12 @@ import { pushSoon } from '@/lib/cloud';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Game from './Game';
-import { LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
+import { GuestLimitScreen, LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
+import { guestBlocked, noteOnlineFinish } from '@/lib/limits';
 import { forgetRoom, loadName, saveName, useRoom } from '@/lib/online';
 import type { SeatConfig } from '@/lib/session';
+
+const hasSeat = (code: string): boolean => { try { return window.localStorage.getItem(`lagos-tycoon:room:${code}`) !== null; } catch { return false; } };
 
 function Connecting({ code }: { code: string }) {
   return (
@@ -35,7 +38,7 @@ function Connected({ code, name, create, listed }: { code: string; name: string;
 
   const viewer = game ? game.seats.findIndex((s) => s.id === me) : -1;
   if (game && seats && viewer >= 0) {
-    return <Game remote={{ state: game.state, seats, viewer, send: room.act, connected, problem: room.problem, holdUntil, isHost: game.seats[viewer]!.id === game.hostId, onBot: (seat) => room.letBot(game.seats[seat]!.id), onBack: room.takeBack, chat: room.chat, me: room.me, onChat: room.sendChat, gameId: `room:${code}`, onResign: () => { if (recordGame(`room:${code}`, false)) pushSoon(); room.resign(); forgetRoom(code); router.push('/online'); } }} />;
+    return <Game remote={{ state: game.state, seats, viewer, send: room.act, connected, problem: room.problem, holdUntil, isHost: game.seats[viewer]!.id === game.hostId, onBot: (seat) => room.letBot(game.seats[seat]!.id), onBack: room.takeBack, chat: room.chat, me: room.me, onChat: room.sendChat, gameId: `room:${code}`, onResign: () => { if (recordGame(`room:${code}`, false)) { pushSoon(); noteOnlineFinish(); } room.resign(); forgetRoom(code); router.push('/online'); } }} />;
   }
   if (lobby && me !== null) {
     return <LobbyScreen lobby={lobby} me={me} reconnecting={room.link === 'reconnecting'} problem={room.problem}
@@ -64,5 +67,7 @@ export default function RoomView({ code, create, listed = false }: { code: strin
       </main>
     );
   }
+  // A guest who has used the day's online games can still come back to a room they are already in, but cannot take a new seat.
+  if (!hasSeat(code) && guestBlocked()) return <GuestLimitScreen />;
   return <Connected code={code} name={name} create={create} listed={listed} />;
 }

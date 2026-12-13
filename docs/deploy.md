@@ -90,5 +90,5 @@ Then:
 
 ## Known gaps before real users
 
-- The rooms server does not check sign-in yet. Seat tokens are random and private to each player, but not tied to a Supabase account.
+- The rooms server checks sign-in only for the daily limit on online games (`docs/limits.md`), and only when you switch that on. Seat tokens are random and private to each player. Guests are never checked by the server.
 - `npm run e2e:origin` only makes sense against a server started with `ALLOWED_ORIGINS` (see the comment at the top of `apps/rooms/scripts/origin.mjs`).

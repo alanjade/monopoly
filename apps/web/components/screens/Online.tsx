@@ -13,6 +13,9 @@ import { roomErrorText } from '@/lib/errors';
 import { QR } from '../QR';
 import { Alert } from './ui';
 import { useT } from '@/lib/use-t';
+import { fetchLimit, requestBonus, waitText } from '@/lib/limits';
+import type { LimitStatus } from '@/lib/limits';
+import type { LimitInfo } from '@lagos/engine';
 import { TokenBadge } from '../TokenIcon';
 
 const CASH = [1000, 1500, 2500];
@@ -40,6 +43,8 @@ export function OnlineScreen() {
   const t = useT();
   const [name, setName] = useName();
   const [listed, setListed] = useState(false);
+  const [left, setLeft] = useState<LimitStatus | null>(null);
+  useEffect(() => { void fetchLimit().then(setLeft); }, []);
   const create = () => {
     saveName(name.trim());
     router.push(`/room?code=${makeCode()}&new=1${listed ? '&public=1' : ''}`);
@@ -48,6 +53,7 @@ export function OnlineScreen() {
     <main className="screen light" style={{ paddingTop: 44 }}>
       <h1>{t('online.title')}</h1>
       <p>{t('online.intro')}</p>
+      {left?.enabled && left.signedIn && left.allowed !== undefined && <p style={{ fontSize: 13 }} aria-live="polite">{t('limit.left', { left: Math.max(0, left.allowed - (left.used ?? 0)), free: left.free })}</p>}
       <NameField value={name} onChange={setName} />
       <div className="card">
         <div className="row" style={{ borderBottom: 0, paddingBottom: 0 }}>
@@ -263,8 +269,52 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 }
 
 /** Why a room would not let someone in. Mirrors the Room full / Room not found designs. */
+/** The day's free online games are used up. Offline play is always open. */
+export function LimitScreen({ limit }: { limit?: LimitInfo }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const watch = async () => {
+    setBusy(true); setNote(null);
+    const r = await requestBonus();
+    setBusy(false);
+    if (r === 'ok') window.location.reload(); // join again, now with one more game allowed
+    else setNote(t(r === 'unavailable' ? 'limit.adNone' : 'limit.adFail'));
+  };
+  return (
+    <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>
+      <div style={{ font: '700 54px var(--font-display, Space Grotesk), sans-serif' }} aria-hidden="true">{limit ? `${limit.used}/${limit.allowed}` : '!'}</div>
+      <h1>{t('limit.title', { n: limit?.used ?? 0 })}</h1>
+      <p>{t('limit.text', { wait: limit ? waitText(limit.resetAt, Date.now(), t) : '' })}</p>
+      {note && <div className="toast" role="alert">{note}</div>}
+      <div className="btns spacer" style={{ flexDirection: 'column' }}>
+        <button className="btn orange" disabled={busy} onClick={() => void watch()}>{busy ? t('limit.adBusy') : t('limit.ad')}</button>
+        <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
+        <Link href="/" className="link">{t('common.back')}</Link>
+      </div>
+    </main>
+  );
+}
+
+/** A guest has used their online games for the day: signing in is how to get more. */
+export function GuestLimitScreen() {
+  const t = useT();
+  return (
+    <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>
+      <h1>{t('limit.guestTitle')}</h1>
+      <p>{t('limit.guestText')}</p>
+      <div className="btns spacer" style={{ flexDirection: 'column' }}>
+        <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
+        <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
+        <Link href="/" className="link">{t('common.back')}</Link>
+      </div>
+    </main>
+  );
+}
+
 export function RoomProblem({ error, code }: { error: RoomError; code: string }) {
   const t = useT();
+  if (error.code === 'limit') return <LimitScreen limit={error.limit} />;
   const copy = {
     full: { big: '6/6', title: t('room.fullTitle'), text: t('room.fullText', { code }) },
     started: { big: '…', title: t('room.startedTitle'), text: t('room.startedText', { code }) },

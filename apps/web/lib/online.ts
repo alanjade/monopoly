@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { freshAuth, loadAuth } from './auth';
 import { loadSettings } from './settings';
 import { restoreLog } from '@lagos/engine';
 import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
@@ -43,7 +44,7 @@ export function codeFromScan(text: string): string | null {
 }
 
 /** Where the rooms server answers plain requests (the same host as the WebSocket). */
-const roomsHttp = (): string => roomsUrl().replace(/^ws/, 'http');
+export const roomsHttp = (): string => roomsUrl().replace(/^ws/, 'http');
 
 /** Open public rooms, or an empty list if the server cannot be reached. */
 export async function fetchPublicRooms(signal?: AbortSignal): Promise<PublicRoom[]> {
@@ -93,7 +94,7 @@ export interface RoomApi {
   dismissHost: () => void;
 }
 
-const FATAL = new Set<RoomError['code']>(['full', 'started', 'not_found']);
+const FATAL = new Set<RoomError['code']>(['full', 'started', 'not_found', 'limit']);
 
 /**
  * Keep one WebSocket to a room. Rejoins with the saved token after a drop, so a phone that loses signal keeps its seat.
@@ -129,8 +130,14 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
       wsRef.current = ws;
       ws.onopen = () => {
         retry = 0;
-        const hello: ClientMsg = { t: 'hello', name, color: color.current, token: loadToken(code), create: create.current, public: opts.listed === true, saver: loadSettings().dataSaver };
-        ws.send(JSON.stringify(hello));
+        // Signed in: the room needs the token to count finished games. Guests say hello at once, as before.
+        const sayHello = (auth?: string) => {
+          if (ws.readyState !== WebSocket.OPEN) return;
+          const hello: ClientMsg = { t: 'hello', name, color: color.current, token: loadToken(code), create: create.current, public: opts.listed === true, saver: loadSettings().dataSaver, ...(auth ? { auth } : {}) };
+          ws.send(JSON.stringify(hello));
+        };
+        if (!loadAuth()) sayHello();
+        else void freshAuth().then((a) => sayHello(a?.accessToken), () => sayHello());
       };
       ws.onmessage = (ev) => {
         let m: ServerMsg;

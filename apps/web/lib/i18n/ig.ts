@@ -503,4 +503,18 @@ export const ig: Dict = {
   "board.itemMortgaged": "{square} edebere n’ụgwọ",
   "board.itemLevel": "{square}, {level}",
   "board.pay": "{name}, kwụọ {amount}",
+
+  // Daily limit on online games
+  "limit.title": "Ị emechala egwuregwu n’ịntanetị {n} taa",
+  "limit.text": "Egwuregwu n’efu gị ga-alọghachi n’etiti abalị oge Lagos, n’ime {wait}. Egwuregwu n’enweghị ịntanetị bụ n’efu mgbe niile.",
+  "limit.ad": "Lee mgbasa ozi maka otu egwuregwu ọzọ",
+  "limit.adBusy": "Chere obere…",
+  "limit.adNone": "Mgbasa ozi adịghị ugbu a. Nwaa ọzọ ma emechaa, ma ọ bụ gwuo n’enweghị ịntanetị.",
+  "limit.adFail": "Ọ rụghị ọrụ. Nwaa ọzọ.",
+  "limit.offline": "Gwuo n’enweghị ịntanetị",
+  "limit.left": "Egwuregwu n’efu n’ịntanetị {left} n’ime {free} fọdụrụ taa",
+  "limit.guestTitle": "Banye ka ị gaa n’ihu na-egwu n’ịntanetị",
+  "limit.guestText": "Banye ka ị gwuo egwuregwu n’ịntanetị ọzọ taa. Ọ bụ n’efu, ọ na-edebekwa ndekọ gị na ekwentị niile.",
+  "limit.hm": "awa {h} nkeji {m}",
+  "limit.m": "nkeji {m}",
 };

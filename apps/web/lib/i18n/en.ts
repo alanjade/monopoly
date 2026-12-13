@@ -501,6 +501,20 @@ export const en = {
   "board.itemMortgaged": "{square} mortgaged",
   "board.itemLevel": "{square}, {level}",
   "board.pay": "{name}, pay {amount}",
+
+  // Daily limit on online games
+  "limit.title": "You’ve finished {n} online games today",
+  "limit.text": "Your free games come back at midnight Lagos time, in {wait}. Offline games are always free.",
+  "limit.ad": "Watch an ad for one more game",
+  "limit.adBusy": "Just a moment…",
+  "limit.adNone": "Ads are not available yet. Try again later, or play offline.",
+  "limit.adFail": "That did not work. Try again.",
+  "limit.offline": "Play offline",
+  "limit.left": "{left} of {free} free online games left today",
+  "limit.guestTitle": "Sign in to keep playing online",
+  "limit.guestText": "Sign in to play more online games today. It is free, and keeps your record on every phone.",
+  "limit.hm": "{h} h {m} min",
+  "limit.m": "{m} min",
 } as const;
 
 export type Key = keyof typeof en;

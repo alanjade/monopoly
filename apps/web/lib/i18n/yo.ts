@@ -503,4 +503,18 @@ export const yo: Dict = {
   "board.itemMortgaged": "{square} ti dógò",
   "board.itemLevel": "{square}, {level}",
   "board.pay": "{name}, san {amount}",
+
+  // Daily limit on online games
+  "limit.title": "O ti parí ìṣeré orí íńtánẹ́ẹ̀tì {n} lónìí",
+  "limit.text": "Àwọn ìṣeré ọ̀fẹ́ rẹ yóò padà ní ọ̀gànjọ́ àkókò Lagos, ní {wait}. Àwọn ìṣeré aláìsíníńtánẹ́ẹ̀tì jẹ́ ọ̀fẹ́ nígbà gbogbo.",
+  "limit.ad": "Wo ìpolówó fún ìṣeré kan síi",
+  "limit.adBusy": "Dúró díẹ̀…",
+  "limit.adNone": "Ìpolówó kò sí síbẹ̀. Gbìyànjú lẹ́yìn, tàbí ṣeré láìsí íńtánẹ́ẹ̀tì.",
+  "limit.adFail": "Kò ṣiṣẹ́. Gbìyànjú lẹ́ẹ̀kan sí i.",
+  "limit.offline": "Ṣeré láìsí íńtánẹ́ẹ̀tì",
+  "limit.left": "Ìṣeré ọ̀fẹ́ orí íńtánẹ́ẹ̀tì {left} nínú {free} ló kù lónìí",
+  "limit.guestTitle": "Wọlé láti máa ṣeré lórí íńtánẹ́ẹ̀tì",
+  "limit.guestText": "Wọlé láti ṣeré àwọn ìṣeré orí íńtánẹ́ẹ̀tì míì lónìí. Ọ̀fẹ́ ni, ó sì ń pa ìkọsílẹ̀ rẹ mọ́ lórí gbogbo fóònù.",
+  "limit.hm": "wákàtí {h} ìṣẹ́jú {m}",
+  "limit.m": "ìṣẹ́jú {m}",
 };

@@ -20,3 +20,54 @@ alter table public.profiles enable row level security;
 create policy "read own profile"   on public.profiles for select to authenticated using ((select auth.uid()) = id);
 create policy "insert own profile" on public.profiles for insert to authenticated with check ((select auth.uid()) = id);
 create policy "update own profile" on public.profiles for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+-- ---------------------------------------------------------------------------------------------------
+-- Daily limit on finished online games (docs/limits.md). Counts are written only by the room server
+-- (the service role) through the three functions below; players can read their own row and nothing else.
+-- ---------------------------------------------------------------------------------------------------
+
+create table if not exists public.daily_games (
+  user_id  uuid    not null references auth.users (id) on delete cascade,
+  day      date    not null,                                   -- the calendar day in Lagos (UTC+1)
+  finished integer not null default 0 check (finished >= 0),
+  bonus    integer not null default 0 check (bonus >= 0),      -- extra games earned today (a watched ad)
+  primary key (user_id, day)
+);
+
+alter table public.daily_games enable row level security;
+
+create policy "read own daily games" on public.daily_games for select to authenticated using ((select auth.uid()) = user_id);
+
+create or replace function public.games_status(p_user uuid, p_day date)
+returns table (finished integer, bonus integer)
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(max(d.finished), 0), coalesce(max(d.bonus), 0)
+  from public.daily_games d where d.user_id = p_user and d.day = p_day;
+$$;
+
+create or replace function public.bump_finished(p_user uuid, p_day date)
+returns integer
+language sql security definer set search_path = ''
+as $$
+  insert into public.daily_games (user_id, day, finished) values (p_user, p_day, 1)
+  on conflict (user_id, day) do update set finished = public.daily_games.finished + 1
+  returning finished;
+$$;
+
+create or replace function public.grant_bonus(p_user uuid, p_day date)
+returns integer
+language sql security definer set search_path = ''
+as $$
+  insert into public.daily_games (user_id, day, bonus) values (p_user, p_day, 1)
+  on conflict (user_id, day) do update set bonus = public.daily_games.bonus + 1
+  returning bonus;
+$$;
+
+-- Only the room server may call these. Without the revokes any signed-in player could reset or raise their own count.
+revoke execute on function public.games_status(uuid, date) from public, anon, authenticated;
+revoke execute on function public.bump_finished(uuid, date) from public, anon, authenticated;
+revoke execute on function public.grant_bonus(uuid, date) from public, anon, authenticated;
+grant execute on function public.games_status(uuid, date) to service_role;
+grant execute on function public.bump_finished(uuid, date) to service_role;
+grant execute on function public.grant_bonus(uuid, date) to service_role;

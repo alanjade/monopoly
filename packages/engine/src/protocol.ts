@@ -2,10 +2,11 @@ import type { Action, GameState } from './types';
 import type { GameOptions } from './engine';
 import type { LobbyErrorCode, PublicLobby } from './lobby';
 import type { ChatMsg } from './chat';
+import type { LimitInfo } from './gate';
 
 /** Messages a browser sends to a room. */
 export type ClientMsg =
-  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean }
+  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
   | { t: 'ready'; ready: boolean }
   | { t: 'start'; options?: Pick<GameOptions, 'startCash' | 'jackpot' | 'auctionOnDecline' | 'buildEvenly' | 'turnSeconds'> }
   | { t: 'act'; action: Action }
@@ -31,4 +32,5 @@ export type ServerMsg =
   | { t: 'chat'; msg: ChatMsg }
   /** The recent messages, sent to a player who has just joined or rejoined a game. */
   | { t: 'chats'; list: ChatMsg[] }
-  | { t: 'error'; code: LobbyErrorCode | 'bad_request' | 'not_your_turn' | 'no_game' | 'not_found'; message: string };
+  /** `limit` comes with code `limit`: the player has used the day's free online games. */
+  | { t: 'error'; code: LobbyErrorCode | 'bad_request' | 'not_your_turn' | 'no_game' | 'not_found' | 'limit'; message: string; limit?: LimitInfo };

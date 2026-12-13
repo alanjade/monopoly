@@ -31,6 +31,7 @@ import type { GameEvent } from '@/lib/events';
 import { loadSession, saveSession } from '@/lib/session';
 import { recordGame } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
+import { noteOnlineFinish } from '@/lib/limits';
 import type { Session, SeatConfig } from '@/lib/session';
 import { buzz, motionAllowed } from '@/lib/settings';
 import { useSettings } from '@/lib/use-settings';
@@ -230,7 +231,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     const me = viewer ?? over.seats.findIndex((x) => !x.bot);
     if (me < 0) return;
     const key = remote?.gameId ?? over.id ?? `local:${over.seats.map((x) => x.name).join(',')}:${over.state.round}:${over.state.log.length}`;
-    if (recordGame(key, over.state.winner === me)) pushSoon();
+    if (recordGame(key, over.state.winner === me)) { pushSoon(); if (remote) noteOnlineFinish(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over?.state.winner, viewer]);
 

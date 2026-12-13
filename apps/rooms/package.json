@@ -16,7 +16,7 @@
     "e2e:list": "node scripts/list.mjs",
     "e2e:chat": "node scripts/chat.mjs",
     "e2e:bots": "node scripts/bots.mjs",
-    "e2e:saver": "node scripts/saver.mjs",
+    "e2e:saver": "node scripts/saver.mjs", "e2e:limit": "node scripts/limit.mjs",
     "build:host": "esbuild node-host/host.ts --bundle --platform=node --format=cjs --external:bufferutil --external:utf-8-validate --outfile=dist/host.cjs",
     "host": "npm run build:host --silent && node dist/host.cjs"
   },

@@ -503,4 +503,18 @@ export const ha: Dict = {
   "board.itemMortgaged": "{square} a jingine",
   "board.itemLevel": "{square}, {level}",
   "board.pay": "{name}, biya {amount}",
+
+  // Daily limit on online games
+  "limit.title": "Ka kammala wasannin intanet {n} yau",
+  "limit.text": "Wasanninka na kyauta za su dawo da tsakar dare agogon Lagos, nan da {wait}. Wasannin da ba intanet kyauta ne kullum.",
+  "limit.ad": "Kalli talla don wasa ɗaya",
+  "limit.adBusy": "Ka dakata kaɗan…",
+  "limit.adNone": "Babu talla tukuna. Ka sake gwadawa daga baya, ko ka yi wasa ba intanet.",
+  "limit.adFail": "Bai yi aiki ba. Ka sake gwadawa.",
+  "limit.offline": "Yi wasa ba intanet",
+  "limit.left": "Wasannin intanet na kyauta {left} daga {free} sun rage yau",
+  "limit.guestTitle": "Shiga don ci gaba da wasa ta intanet",
+  "limit.guestText": "Shiga don ƙarin wasannin intanet yau. Kyauta ne, kuma yana adana bayananka a kowace waya.",
+  "limit.hm": "awa {h} minti {m}",
+  "limit.m": "minti {m}",
 };

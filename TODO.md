@@ -56,3 +56,8 @@
 - [x] Upgrade Wrangler 3 to 4 (4.173.1) and rerun all `e2e:*` scripts: all pass locally; the first real deploy with Wrangler 4 is still untried
 
 - [x] Stopped tracking the exported web build (apps/web/out is gitignored; rebuild with EXPORT=1 npm run build:web)
+
+- [x] Daily limit on finished online games (default 5): counted by the rooms server for signed-in players, bonus game for a watched ad, "2 of 5 left" on the Online screen, a limit screen, and an optional guest limit on the phone (`docs/limits.md`). Off until the rooms server has the Supabase settings
+- [ ] Limit: try it on the real Supabase project and a real Worker (the tests use a fake Supabase); set the `SUPABASE_SERVICE_KEY` secret; decide the guest limit
+- [ ] Limit: a real rewarded ad (AdMob in the Android app, checked on the server) and a paid no-limits option (Paystack or Flutterwave). Until then the ad button says ads are not available
+- [ ] Limit: sponsored squares and branded cards for Lagos brands (the idea with the most upside)

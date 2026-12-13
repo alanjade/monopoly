@@ -7,6 +7,8 @@ export * from './bots';
 export * from './timers';
 export * from './chat';
 export * from './saver';
+export * from './gate';
+export * from './supabase-gate';
 export * from './lobby';
 export type * from './protocol';
 export * from './room';

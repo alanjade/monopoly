@@ -8,6 +8,7 @@ import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, assertCanStart, botSeats, disc
 import type { LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
+import type { RoomGate } from './gate';
 import { dueAction, dueSeat } from './timers';
 import type { Action, GameState } from './types';
 
@@ -40,7 +41,12 @@ export interface RoomIO {
   /** Test overrides: how long an empty room is kept, and the pause between bot moves (ms). */
   idleMs?: number;
   botStepMs?: number;
+  /** The daily limit on finished online games. Left out, the room has no limit and counts nothing. */
+  gate?: RoomGate;
 }
+
+/** Who counts a finished game in this room, and who has been counted already (member ids). */
+interface Ledger { users: Record<number, string>; counted: number[] }
 
 export const ROOM_CODE = /^\/room\/([A-Z0-9]{6})$/;
 const MAX_MESSAGE = 4000;
@@ -174,6 +180,7 @@ export class RoomCore {
   async alarm(): Promise<void> {
     const last = (await this.io.storage.get<number>('lastActive')) ?? 0;
     if (this.io.sockets().length === 0 && last + this.idleMs() <= Date.now()) {
+      await this.settle(); // a game everyone walked away from still counts for the people who played it
       await this.io.storage.deleteAll(); // the code is free again
       if (this.code) { try { await this.io.registry.remove(this.code); } catch { /* best effort */ } }
       return;
@@ -233,6 +240,7 @@ export class RoomCore {
       const saver = (ws.attachment())?.saver === true;
       try { ws.send(saver ? (slim ??= JSON.stringify({ t: 'state', ...slimState(state), seats, hostId: l.hostId } satisfies ServerMsg)) : full); } catch { /* socket already gone */ }
     }
+    if (state.phase === 'over') await this.settle(); // after everyone has seen the result
   }
 
   async message(ws: RoomSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -256,7 +264,10 @@ export class RoomCore {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
         const state = createGame(l.members.map((m) => m.name), seed, cleanOptions(msg.options));
         l.started = true;
-        await this.io.storage.put({ lobby: l, state, seatIds: l.members.map((m) => m.id) });
+        // Who counts a finished game: the signed-in people at the table now (bots that take over later are not on this list).
+        const users: Record<number, string> = {};
+        for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+        await this.io.storage.put({ lobby: l, state, seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
         await this.schedule(l);
         await this.broadcast(l);
       } else if (msg.t === 'act') {
@@ -280,6 +291,7 @@ export class RoomCore {
         const seat = seatIds.indexOf(id);
         if (!state || seat < 0) throw new LobbyError('started', 'The game has not started.');
         await this.io.storage.put('state', resign(state, seat));
+        await this.settle([id]); // leaving a game that has started counts as finishing it
         await this.schedule(l);
         await this.broadcast(l);
       } else if (msg.t === 'chat') {
@@ -318,11 +330,24 @@ export class RoomCore {
       this.send(ws, { t: 'error', code: 'not_found', message: 'We could not find that room.' });
       return;
     }
+    // A new seat is held to the daily limit; coming back to a seat you already have never is.
+    const reconnecting = typeof msg.token === 'string' && l.members.some((x) => x.token === msg.token);
+    let userId: string | null = null;
+    const gate = this.io.gate;
+    if (gate && !reconnecting) {
+      try {
+        userId = await gate.identify(typeof msg.auth === 'string' ? msg.auth : undefined);
+        const v = await gate.check(userId);
+        if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit }); return; }
+      } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
+    }
     let member: Member;
-    try { member = join(l, msg, crypto.randomUUID()).member; } catch (e) {
+    let joined: boolean;
+    try { const j = join(l, msg, crypto.randomUUID()); member = j.member; joined = !j.reconnected; } catch (e) {
       if (e instanceof LobbyError) { this.send(ws, { t: 'error', code: e.code, message: e.message }); return; }
       throw e;
     }
+    if (joined && userId) member.userId = userId;
     if (l.members.length === 1 && msg.create === true) l.public = msg.public === true; // the room maker decides
     ws.attach({ id: member.id, saver: msg.saver === true });
     await this.io.storage.put('lobby', l);
@@ -330,6 +355,24 @@ export class RoomCore {
     this.send(ws, { t: 'welcome', id: member.id, token: member.token });
     if (l.started) this.send(ws, { t: 'chats', list: (await this.io.storage.get<ChatMsg[]>('chat')) ?? [] });
     await this.broadcast(l);
+  }
+
+  /**
+   * Count finished online games with the gate. `only` limits it to some members (a player who resigned); otherwise everyone
+   * who started the game and has not been counted yet. A failed call is simply tried again at the next chance.
+   */
+  private async settle(only?: number[]): Promise<void> {
+    const gate = this.io.gate;
+    if (!gate) return;
+    const led = await this.io.storage.get<Ledger>('ledger');
+    if (!led) return;
+    let changed = false;
+    for (const [key, userId] of Object.entries(led.users)) {
+      const id = Number(key);
+      if (led.counted.includes(id) || (only && !only.includes(id))) continue;
+      try { await gate.finish(userId); led.counted.push(id); changed = true; } catch { /* later */ }
+    }
+    if (changed) await this.io.storage.put('ledger', led);
   }
 
   async closed(ws: RoomSocket, code: number): Promise<void> {

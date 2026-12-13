@@ -17,7 +17,9 @@ export const IDLE_MS = 24 * 60 * 60 * 1000;
 
 export interface Member { id: number; name: string; color: string; token: string; ready: boolean; connected: boolean; bot: BotLevel | null; offlineSince: number | null;
   /** Turns in a row let go by the move clock (absent in older saves), and the last one counted so a turn counts once. */
-  missed?: number; missedTurn?: string }
+  missed?: number; missedTurn?: string;
+  /** Who the player is when they joined signed in (Supabase user id). Only the room sees it; `toPublic` leaves it out. */
+  userId?: string }
 export interface LobbyData { members: Member[]; hostId: number | null; nextId: number; started: boolean; /** Shown in the public room list while it waits for players (chosen by whoever made the room). */ public?: boolean }
 
 /** What clients see. Never includes tokens. */

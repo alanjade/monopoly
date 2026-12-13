@@ -503,4 +503,18 @@ export const pcm: Dict = {
   "board.itemMortgaged": "{square} dey mortgage",
   "board.itemLevel": "{square}, {level}",
   "board.pay": "{name}, pay {amount}",
+
+  // Daily limit on online games
+  "limit.title": "You don finish {n} online games today",
+  "limit.text": "Your free games go return midnight Lagos time, in {wait}. Offline games dey always free.",
+  "limit.ad": "Watch ad make you get one more game",
+  "limit.adBusy": "Wait small…",
+  "limit.adNone": "Ads never dey available yet. Try again later, or play offline.",
+  "limit.adFail": "E no work. Try again.",
+  "limit.offline": "Play offline",
+  "limit.left": "{left} of {free} free online games remain today",
+  "limit.guestTitle": "Sign in make you continue to play online",
+  "limit.guestText": "Sign in make you play more online games today. E free, and e go keep your record for every phone.",
+  "limit.hm": "{h} h {m} min",
+  "limit.m": "{m} min",
 };
