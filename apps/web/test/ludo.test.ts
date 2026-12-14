@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, SAFE, SEATS, TRACK, YARD, botPick, move, movable, newGame, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
+import { HOME, SAFE, SEATS, TRACK, YARD, botPick, move, movable, newGame, options, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
 import type { Ludo } from '@/lib/ludo';
 
 const key = (c: readonly [number, number]) => `${c[0]},${c[1]}`;
@@ -36,60 +36,75 @@ describe('ludo board', () => {
   });
 });
 
+const d6 = () => 1 + Math.floor(Math.random() * 6);
+const botTurn = (s: Ludo): Ludo => {
+  if (s.dice === null) return roll(s, d6(), d6());
+  if (stuck(s)) return pass(s);
+  const step = botPick(s);
+  return move(s, step.piece, step.die);
+};
+
 describe('ludo rules', () => {
-  it('needs a six to leave the yard, then moves one cell per pip', () => {
+  it('a six on either die leaves the yard, and the other die can run the new piece', () => {
+    expect(stuck(roll(newGame(4), 3, 4))).toBe(true);
+    let g = roll(newGame(4), 3, 6);
+    expect(options(g).map((o) => o.die)).toEqual([6, 6, 6, 6]); // the 3 has nothing to move yet
+    g = move(g, 1, 6);
+    expect(g.turn).toBe(0);
+    expect(g.left).toEqual([3]);
+    g = move(g, 1, 3);
+    expect(g.pieces[0]![1]).toBe(3);
+    expect(g.turn).toBe(1); // one six alone earns nothing extra
+    expect(g.dice).toBeNull();
+  });
+  it('splits the dice between two pieces', () => {
+    let g = put(newGame(4), 0, [10, 20, YARD, YARD]);
+    g = move(move(roll(g, 2, 5), 0, 2), 1, 5);
+    expect(g.pieces[0]!.slice(0, 2)).toEqual([12, 25]);
+  });
+  it('makes you use both dice when the board allows it', () => {
+    // Finishing piece 0 with the 6 would strand the 2, so that choice is not offered.
+    const g = roll(put(newGame(4), 0, [50, YARD, HOME, HOME]), 6, 2);
+    expect(options(g)).toContainEqual({ piece: 0, die: 2 });
+    expect(options(g)).toContainEqual({ piece: 1, die: 6 });
+    expect(options(g)).not.toContainEqual({ piece: 0, die: 6 });
+  });
+  it('double six rolls again, and a third one is lost', () => {
     let g = newGame(4);
-    expect(movable(roll(g, 3))).toEqual([]);
-    expect(stuck(roll(g, 3))).toBe(true);
-    g = roll(g, 6);
-    expect(movable(g)).toEqual([0, 1, 2, 3]);
-    g = move(g, 1);
-    expect(g.pieces[0]![1]).toBe(0);
-    expect(g.turn).toBe(0); // a six earns another roll
-    g = move(roll(g, 4), 1);
-    expect(g.pieces[0]![1]).toBe(4);
-    expect(g.turn).toBe(1);
-  });
-  it('passes the turn when nothing can move, and after three sixes', () => {
-    const g = roll(newGame(4), 2);
+    for (let i = 0; i < 2; i++) {
+      g = roll(g, 6, 6);
+      g = move(move(g, 0, 6), 0, 6);
+      expect(g.turn).toBe(0);
+      expect(g.dice).toBeNull();
+    }
+    g = roll(g, 6, 6);
+    expect(stuck(g)).toBe(true);
     expect(pass(g).turn).toBe(1);
-    expect(pass(g).dice).toBeNull();
-    let s = newGame(4);
-    s = move(roll(s, 6), 0); s = move(roll(s, 6), 0);
-    s = roll(s, 6);
-    expect(stuck(s)).toBe(true);
+    expect(pass(g).doubles).toBe(0);
   });
-  it('needs the exact roll to get home', () => {
-    const g = put(newGame(4), 0, [54, YARD, YARD, YARD]);
-    expect(movable(roll(g, 3))).toEqual([]);
-    expect(movable(roll(g, 2))).toEqual([0]);
-    expect(move(roll(g, 2), 0).pieces[0]![0]).toBe(HOME);
-  });
-  it('captures a lone piece on an ordinary cell, and gives another roll', () => {
-    // Seat 0 at step 3 is track cell 42; seat 1's piece at step 45 sits on cell 45 = seat 0's step 6.
+  it('a capture with the first die still leaves the second, then rolls again', () => {
     let g = put(newGame(4), 0, [3, YARD, YARD, YARD]);
     g = put(g, 1, [45, YARD, YARD, YARD]);
-    expect(trackIndex(0, 6)).toBe(trackIndex(1, 45));
-    g = move(roll(g, 3), 0);
-    expect(g.pieces[0]![0]).toBe(6);
+    g = move(roll(g, 3, 4), 0, 3);
     expect(g.pieces[1]![0]).toBe(YARD);
     expect(g.event.kind).toBe('capture');
+    expect(g.left).toEqual([4]);
+    g = move(g, 0, 4);
     expect(g.turn).toBe(0);
+    expect(g.dice).toBeNull();
   });
   it('never captures on a safe cell, or a pair', () => {
     let g = put(newGame(4), 0, [5, YARD, YARD, YARD]);
-    g = put(g, 1, [47, YARD, YARD, YARD]); // seat 1 step 47 = track 47, a star cell = seat 0 step 8
-    expect(trackIndex(0, 8)).toBe(47);
+    g = put(g, 1, [47, YARD, YARD, YARD]);
     expect(SAFE.has(47)).toBe(true);
-    const safe = move(roll(g, 3), 0);
-    expect(safe.pieces[1]![0]).toBe(47);
+    expect(move(roll(g, 3, 1), 0, 3).pieces[1]![0]).toBe(47);
     let pair = put(newGame(4), 0, [3, YARD, YARD, YARD]);
     pair = put(pair, 1, [45, 45, YARD, YARD]);
-    expect(move(roll(pair, 3), 0).pieces[1]).toEqual([45, 45, YARD, YARD]);
+    expect(move(roll(pair, 3, 1), 0, 3).pieces[1]).toEqual([45, 45, YARD, YARD]);
   });
-  it('ends the game when all four pieces are home', () => {
+  it('wins as soon as the last piece is home, with a die to spare', () => {
     const g = put(newGame(4), 0, [HOME, HOME, HOME, 55]);
-    const done = move(roll(g, 1), 3);
+    const done = move(roll(g, 1, 4), 3, 1);
     expect(done.winner).toBe(0);
     expect(movable(done)).toEqual([]);
   });
@@ -99,21 +114,19 @@ describe('ludo rules', () => {
     expect(pass(g).turn).toBe(2);
     expect(pass(pass(g)).turn).toBe(0);
   });
-  it('the bot finishes a piece before anything else and always picks a legal piece', () => {
-    const g = put(newGame(4), 0, [54, 10, YARD, YARD]);
-    expect(botPick(roll(g, 2))).toBe(0);
-    for (let n = 0; n < 200; n++) {
-      let s = newGame(4);
-      for (let i = 0; i < 300 && s.winner === null; i++) {
-        s = roll(s, 1 + Math.floor(Math.random() * 6));
-        s = stuck(s) ? pass(s) : move(s, botPick(s));
-      }
-      expect(s.winner !== null || true).toBe(true);
-    }
+  it('the bot uses both dice to capture, and finishes when it can', () => {
+    let g = put(newGame(4), 0, [3, 30, YARD, YARD]);
+    g = put(g, 1, [49, YARD, YARD, YARD]); // track 49 is seat 0's step 10: 3 + 3 + 4
+    const first = botPick(roll(g, 3, 4));
+    expect(first.piece).toBe(0);
+    const h = put(newGame(4), 0, [54, 10, YARD, YARD]);
+    expect(botPick(roll(h, 2, 3))).toEqual({ piece: 0, die: 2 });
   });
-  it('bots alone finish a game', () => {
-    let s = newGame(4), n = 0;
-    while (s.winner === null && n++ < 20000) { s = roll(s, 1 + Math.floor(Math.random() * 6)); s = stuck(s) ? pass(s) : move(s, botPick(s)); }
-    expect(s.winner).not.toBeNull();
+  it('bots alone always finish a game', () => {
+    for (let game = 0; game < 10; game++) {
+      let s = newGame(4), n = 0;
+      while (s.winner === null && n++ < 20000) s = botTurn(s);
+      expect(s.winner).not.toBeNull();
+    }
   });
 });

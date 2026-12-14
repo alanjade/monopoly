@@ -78,16 +78,23 @@ export interface Ludo {
   /** The seats in play, in turn order. */
   seats: number[];
   turn: number;
-  /** The die on the table; null until the player rolls. */
-  dice: number | null;
-  /** Sixes in a row this turn. */
-  sixes: number;
+  /** The two dice on the table; null until the player rolls. */
+  dice: [number, number] | null;
+  /** Values from `dice` not yet used. Each die is one move. */
+  left: number[];
+  /** The player rolls again once these dice are finished with. */
+  bonus: boolean;
+  /** Double sixes rolled in a row. */
+  doubles: number;
   winner: number | null;
   /** Seed of the dice generator (see `rollRandom`). */
   rng: number;
   /** What just happened, for the message line and sounds. */
   event: { kind: 'none' | 'noMove' | 'six' | 'capture' | 'home' | 'win'; seat: number; other?: number };
 }
+
+/** One use of one die. */
+export interface Step { piece: number; die: number }
 
 /** Seats used for 2, 3 and 4 players: opposite corners first so two players face each other. */
 export const SEAT_SETS: Record<number, readonly number[]> = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
@@ -96,58 +103,21 @@ export function newGame(players = 4, seed = 1): Ludo {
   const seats = SEAT_SETS[players] ?? SEAT_SETS[4]!;
   return {
     pieces: SEATS.map((_, s) => (seats.includes(s) ? [YARD, YARD, YARD, YARD] : [])),
-    seats: [...seats], turn: seats[0]!, dice: null, sixes: 0, winner: null, rng: seed | 0, event: { kind: 'none', seat: seats[0]! },
+    seats: [...seats], turn: seats[0]!, dice: null, left: [], bonus: false, doubles: 0, winner: null, rng: seed | 0, event: { kind: 'none', seat: seats[0]! },
   };
 }
 
-/** Pieces the player to move may move with the die on the table. */
-export function movable(g: Ludo): number[] {
-  if (g.dice === null || g.winner !== null) return [];
-  const d = g.dice;
-  return g.pieces[g.turn]!.flatMap((pos, i) => {
-    if (pos === HOME) return [];
-    if (pos === YARD) return d === 6 ? [i] : [];
-    return pos + d <= HOME ? [i] : [];
-  });
-}
+const fits = (pos: number, die: number): boolean => (pos === HOME ? false : pos === YARD ? die === 6 : pos + die <= HOME);
 
-const nextSeat = (g: Ludo): number => {
-  return g.seats[(g.seats.indexOf(g.turn) + 1) % g.seats.length]!;
-};
-
-/** Put a die value on the table. With nothing to move, or a third six, the turn is passed by `pass`. */
-export function roll(g: Ludo, value: number): Ludo {
-  if (g.dice !== null || g.winner !== null) return g;
-  const sixes = value === 6 ? g.sixes + 1 : 0;
-  const next: Ludo = { ...g, dice: value, sixes, event: { kind: value === 6 ? 'six' : 'none', seat: g.turn } };
-  if (sixes >= 3 || movable(next).length === 0) return { ...next, event: { kind: 'noMove', seat: g.turn } };
-  return next;
-}
-
-/** Roll with the game's own seeded generator. */
-export function rollRandom(g: Ludo): Ludo {
-  const [v, rng] = rollDie(g.rng);
-  return { ...roll(g, v), rng };
-}
-
-/** True when the die on the table cannot be used: the screen shows it for a moment, then calls `pass`. */
-export const stuck = (g: Ludo): boolean => g.dice !== null && g.winner === null && (g.sixes >= 3 || movable(g).length === 0);
-
-export function pass(g: Ludo): Ludo {
-  return { ...g, dice: null, sixes: 0, turn: nextSeat(g), event: { kind: 'none', seat: nextSeat(g) } };
-}
-
-/** Move one piece by the die on the table. A six, or a capture, earns another roll. */
-export function move(g: Ludo, piece: number): Ludo {
-  if (!movable(g).includes(piece)) return g;
-  const d = g.dice!;
+/** Move a piece of the player to move by one die, capturing if it lands on a lone opponent. No turn logic. */
+function advance(g: Ludo, { piece, die }: Step): { pieces: number[][]; event: Ludo['event'] } {
   const seat = g.turn;
   const pieces = g.pieces.map((r) => r.slice());
   const from = pieces[seat]![piece]!;
-  const to = from === YARD ? 0 : from + d;
+  const to = from === YARD ? 0 : from + die;
   pieces[seat]![piece] = to;
 
-  let event: Ludo['event'] = { kind: d === 6 ? 'six' : 'none', seat };
+  let event: Ludo['event'] = { kind: 'none', seat };
   const idx = trackIndex(seat, to);
   if (idx !== null && !SAFE.has(idx)) {
     for (const s of g.seats) {
@@ -158,49 +128,130 @@ export function move(g: Ludo, piece: number): Ludo {
     }
   }
   if (to === HOME) event = { kind: 'home', seat };
-  const won = pieces[seat]!.every((p) => p === HOME);
-  if (won) return { ...g, pieces, dice: null, sixes: 0, winner: seat, event: { kind: 'win', seat } };
-  const again = d === 6 || event.kind === 'capture' || event.kind === 'home';
-  return { ...g, pieces, dice: null, sixes: again ? g.sixes : 0, turn: again ? seat : nextSeat({ ...g, pieces }), event };
+  return { pieces, event };
 }
 
-/** Is an opponent piece one to six cells behind this track cell, so it could be captured next turn? */
-function threatened(g: Ludo, seat: number, idx: number): boolean {
-  if (SAFE.has(idx)) return false;
-  return g.seats.some((s) => s !== seat && g.pieces[s]!.some((p) => {
-    const j = trackIndex(s, p);
-    return j !== null && ((idx - j + 52) % 52) >= 1 && ((idx - j + 52) % 52) <= 6;
-  }));
+const finished = (pieces: number[][], seat: number): boolean => pieces[seat]!.every((p) => p === HOME);
+const without = (dice: number[], die: number): number[] => { const i = dice.indexOf(die); return dice.filter((_, n) => n !== i); };
+
+/** Every way to use one of the unused dice, ignoring whether it wastes the other. */
+function singles(g: Ludo): Step[] {
+  return [...new Set(g.left)].flatMap((die) => g.pieces[g.turn]!.flatMap((pos, piece) => (fits(pos, die) ? [{ piece, die }] : [])));
 }
 
-const BOT_WEIGHTS: Record<BotLevel, { home: number; capture: number; exit: number; safe: number; danger: number; escape: number; lead: number }> = {
-  cautious:   { home: 1000, capture: 400, exit: 200, safe: 40, danger: 90, escape: 70, lead: 0.3 },
-  balanced:   { home: 1000, capture: 500, exit: 300, safe: 20, danger: 25, escape: 20, lead: 1 },
-  aggressive: { home: 1000, capture: 800, exit: 450, safe: 0,  danger: 0,  escape: 0,  lead: 1.4 },
+/** The most dice that can still be used from here. Winning counts as using them all. */
+function usable(g: Ludo): number {
+  let best = 0;
+  for (const step of singles(g)) {
+    const { pieces } = advance(g, step);
+    if (finished(pieces, g.turn)) return g.left.length;
+    best = Math.max(best, 1 + usable({ ...g, pieces, left: without(g.left, step.die) }));
+    if (best === g.left.length) break;
+  }
+  return best;
+}
+
+/** The legal (piece, die) choices. A player must use as many dice as the board allows. */
+export function options(g: Ludo): Step[] {
+  if (g.dice === null || g.winner !== null || g.doubles >= 3) return [];
+  const most = usable(g);
+  return singles(g).filter((step) => {
+    const { pieces } = advance(g, step);
+    return finished(pieces, g.turn) || 1 + usable({ ...g, pieces, left: without(g.left, step.die) }) === most;
+  });
+}
+
+/** Pieces that may move now, with one particular die or with any. */
+export const movable = (g: Ludo, die?: number): number[] => [...new Set(options(g).filter((o) => die === undefined || o.die === die).map((o) => o.piece))].sort();
+
+const nextSeat = (g: Ludo): number => g.seats[(g.seats.indexOf(g.turn) + 1) % g.seats.length]!;
+
+/** Put two dice on the table. With nothing to move, or a third double six, `pass` ends the roll. */
+export function roll(g: Ludo, a: number, b: number): Ludo {
+  if (g.dice !== null || g.winner !== null) return g;
+  const double = a === 6 && b === 6;
+  const doubles = double ? g.doubles + 1 : 0;
+  const next: Ludo = { ...g, dice: [a, b], left: [a, b], doubles, bonus: double && doubles < 3, event: { kind: double ? 'six' : 'none', seat: g.turn } };
+  return options(next).length === 0 ? { ...next, event: { kind: 'noMove', seat: g.turn } } : next;
+}
+
+/** Roll with the game's own seeded generator. */
+export function rollRandom(g: Ludo): Ludo {
+  const [a, r1] = rollDie(g.rng);
+  const [b, rng] = rollDie(r1);
+  return { ...roll(g, a, b), rng };
+}
+
+/** True when what is left of the roll cannot be used: the screen shows it for a moment, then calls `pass`. */
+export const stuck = (g: Ludo): boolean => g.dice !== null && g.winner === null && options(g).length === 0;
+
+/** Clear the dice. The same player rolls again if a bonus is owed, otherwise the turn moves on. */
+export function pass(g: Ludo): Ludo {
+  const turn = g.bonus ? g.turn : nextSeat(g);
+  return { ...g, dice: null, left: [], bonus: false, doubles: g.bonus ? g.doubles : 0, turn, event: { kind: g.bonus && g.doubles > 0 ? 'six' : 'none', seat: turn } };
+}
+
+/** Use one die on one piece. A capture or reaching home earns another roll after both dice. */
+export function move(g: Ludo, piece: number, die: number): Ludo {
+  if (!options(g).some((o) => o.piece === piece && o.die === die)) return g;
+  const seat = g.turn;
+  const { pieces, event } = advance(g, { piece, die });
+  if (finished(pieces, seat)) return { ...g, pieces, dice: null, left: [], bonus: false, doubles: 0, winner: seat, event: { kind: 'win', seat } };
+  const left = without(g.left, die);
+  const bonus = g.bonus || event.kind === 'capture' || event.kind === 'home';
+  const next: Ludo = { ...g, pieces, left, bonus, event };
+  if (left.length > 0) return next;
+  const after = pass(next);
+  // Keep the capture or home message on screen; otherwise announce a double six.
+  return { ...after, event: event.kind === 'none' ? after.event : event };
+}
+
+/** Could an opponent reach this track cell with their next roll (up to both dice on one piece)? */
+function threatened(g: Ludo, seat: number, idx: number): number {
+  if (SAFE.has(idx)) return 0;
+  let risk = 0;
+  for (const s of g.seats) {
+    if (s === seat) continue;
+    for (const p of g.pieces[s]!) {
+      const j = trackIndex(s, p);
+      if (j === null) continue;
+      const gap = (idx - j + 52) % 52;
+      if (gap >= 1 && gap <= 12) risk = Math.max(risk, gap <= 6 ? 1 : 0.4);
+    }
+  }
+  return risk;
+}
+
+const BOT_WEIGHTS: Record<BotLevel, { home: number; capture: number; exit: number; safe: number; danger: number; lead: number }> = {
+  cautious:   { home: 1000, capture: 400, exit: 200, safe: 40, danger: 90, lead: 0.3 },
+  balanced:   { home: 1000, capture: 500, exit: 300, safe: 20, danger: 30, lead: 1 },
+  aggressive: { home: 1000, capture: 800, exit: 450, safe: 0,  danger: 0,  lead: 1.4 },
 };
 
 /**
- * Which piece a bot moves with the die on the table. All levels finish a piece when they can; they differ in
- * how much they value captures, leaving the yard, safe cells, and staying out of reach of opponents.
+ * The die and piece a bot uses next. It plays out every way of using both dice and takes the first step of
+ * the best result, so it can bring a piece out and run it, or capture with the sum of the two.
  */
-export function botPick(g: Ludo, level: BotLevel = 'balanced'): number {
-  const options = movable(g);
+export function botPick(g: Ludo, level: BotLevel = 'balanced'): Step {
   const w = BOT_WEIGHTS[level];
   const seat = g.turn;
-  const score = (i: number) => {
-    const pos = g.pieces[seat]![i]!;
-    const to = pos === YARD ? 0 : pos + g.dice!;
-    if (to === HOME) return w.home;
-    const idx = trackIndex(seat, to);
-    const here = trackIndex(seat, pos);
-    const captures = idx !== null && !SAFE.has(idx) && g.seats.some((s) => s !== seat && g.pieces[s]!.filter((p) => trackIndex(s, p) === idx).length === 1);
-    let v = to * w.lead;
-    if (captures) v += w.capture;
-    if (pos === YARD) v += w.exit;
-    if (idx !== null && SAFE.has(idx)) v += w.safe;
-    if (idx !== null && threatened(g, seat, idx)) v -= w.danger;
-    if (here !== null && threatened(g, seat, here)) v += w.escape;
-    return v;
+  const yards = (pieces: number[][]) => g.seats.reduce((n, s) => (s === seat ? n : n + pieces[s]!.filter((p) => p === YARD).length), 0);
+  const before = yards(g.pieces);
+  const value = (end: Ludo): number => {
+    if (finished(end.pieces, seat)) return Infinity;
+    return end.pieces[seat]!.reduce((sum, pos) => {
+      if (pos === YARD) return sum;
+      if (pos === HOME) return sum + w.home;
+      const idx = trackIndex(seat, pos);
+      const cover = idx === null || SAFE.has(idx) ? w.safe : -w.danger * threatened(end, seat, idx);
+      return sum + w.exit + pos + (w.lead * pos * pos) / HOME + cover;
+    }, (yards(end.pieces) - before) * w.capture);
   };
-  return options.reduce((best, i) => (score(i) > score(best) ? i : best), options[0]!);
+  const best = (state: Ludo): number => {
+    const next = options(state);
+    if (next.length === 0) return value(state);
+    return Math.max(...next.map((s) => best({ ...state, ...advance(state, s), left: without(state.left, s.die) })));
+  };
+  const scored = options(g).map((s) => ({ s, v: best({ ...g, ...advance(g, s), left: without(g.left, s.die) }) }));
+  return scored.reduce((top, x) => (x.v > top.v ? x : top), scored[0]!).s;
 }

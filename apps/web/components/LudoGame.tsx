@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { HOME, SEATS, SEAT_SETS, botPick, move, movable, newGame, pass, roll, stuck } from '@/lib/ludo';
+import { HOME, SEATS, SEAT_SETS, botPick, move, movable, newGame, options, pass, roll, stuck } from '@/lib/ludo';
 import type { Ludo } from '@/lib/ludo';
 import { clearLudo, defaultConfig, loadLudo, saveLudo } from '@/lib/ludo-session';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
@@ -77,7 +77,9 @@ export default function LudoGame() {
   const [level, setLevel] = useState<BotLevel>('balanced');
   const [g, setG] = useState<Ludo>(() => newGame(4));
   const [rollKey, setRollKey] = useState(0);
-  const [shown, setShown] = useState(1);
+  const [shown, setShown] = useState<[number, number]>([1, 1]);
+  /** The die the player tapped; the next piece tapped moves by it. */
+  const [picked, setPicked] = useState<number | null>(null);
 
   useEffect(() => {
     const s = loadLudo();
@@ -87,22 +89,25 @@ export default function LudoGame() {
 
   const human = (seat: number) => !cfg[seat]!.bot;
   const mine = screen === 'play' && g.winner === null && human(g.turn);
-  const options = useMemo(() => movable(g), [g]);
+  const choices = useMemo(() => options(g), [g]);
+  // Fall back to the first die that can be used, so one tap on a piece is enough most of the time.
+  const die = choices.some((c) => c.die === picked) ? picked! : (choices[0]?.die ?? null);
   const name = (s: number) => cfg[s]!.name.trim() || SEATS[s]!.name;
 
   const start = (n = count) => {
     const game = newGame(n);
-    setCount(n); setG(game); setShown(1); setScreen('play');
+    setCount(n); setG(game); setShown([1, 1]); setPicked(null); setScreen('play');
     saveLudo({ g: game, cfg, level });
   };
-  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setCount(s.g.seats.length); setG(s.g); setShown(s.g.dice ?? 1); setScreen('play'); };
+  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setCount(s.g.seats.length); setG(s.g); setShown(s.g.dice ?? [1, 1]); setScreen('play'); };
 
   useEffect(() => { if (screen === 'play') saveLudo({ g, cfg, level }); }, [g, screen]);
 
   const doRoll = () => {
-    const v = 1 + Math.floor(Math.random() * 6);
-    setShown(v); setRollKey((k) => k + 1);
-    setG((cur) => roll(cur, v));
+    const d = () => 1 + Math.floor(Math.random() * 6);
+    const [a, b] = [d(), d()];
+    setShown([a, b]); setRollKey((k) => k + 1); setPicked(null);
+    setG((cur) => roll(cur, a, b));
   };
 
   // Bots roll and pick; a roll nobody can use is shown briefly and passed.
@@ -111,7 +116,8 @@ export default function LudoGame() {
     if (stuck(g)) { const id = setTimeout(() => setG((cur) => pass(cur)), STUCK_MS); return () => clearTimeout(id); }
     if (human(g.turn)) return;
     const id = setTimeout(() => {
-      if (g.dice === null) doRoll(); else setG((cur) => move(cur, botPick(cur, level)));
+      if (g.dice === null) doRoll();
+      else setG((cur) => { const step = botPick(cur, level); return move(cur, step.piece, step.die); });
     }, BOT_MS);
     return () => clearTimeout(id);
   }, [g, level, screen]);
@@ -138,7 +144,7 @@ export default function LudoGame() {
   const shownName = name(g.turn);
   let status: string;
   if (g.winner !== null) status = t('ludo.wins', { name: name(g.winner) });
-  else if (stuck(g)) status = t('ludo.noMove');
+  else if (stuck(g)) status = t(g.bonus ? 'ludo.noMoveAgain' : 'ludo.noMove');
   else if (g.event.kind === 'capture' && g.event.other !== undefined && g.dice === null) status = t('ludo.capture', { name: name(g.event.seat), other: name(g.event.other) });
   else if (mine && g.dice !== null) status = t('ludo.pick');
   else if (mine) status = g.event.kind === 'six' ? t('ludo.six') : (cfg.filter((c, i) => g.seats.includes(i) && !c.bot).length > 1 ? t('ludo.turnRoll', { name: shownName }) : t('ludo.yourTurn'));
@@ -161,8 +167,8 @@ export default function LudoGame() {
           pieces={g.pieces}
           seats={g.seats}
           label={t('ludo.boardAria')}
-          movable={mine ? options.map((piece) => ({ seat: g.turn, piece })) : []}
-          onPick={({ seat, piece }) => setG((cur) => (cur.turn === seat && human(seat) ? move(cur, piece) : cur))}
+          movable={mine && die !== null ? movable(g, die).map((piece) => ({ seat: g.turn, piece })) : []}
+          onPick={({ seat, piece }) => { if (die !== null) setG((cur) => (cur.turn === seat && human(seat) ? move(cur, piece, die) : cur)); }}
           nameOf={name}
         />
       </div>
@@ -170,8 +176,21 @@ export default function LudoGame() {
       <div className="lg-row">{g.seats.filter((s) => s === 0 || s === 3).map((s) => <Player key={s} seat={s} g={g} name={name(s)} t={t} />)}</div>
 
       <div className="lg-dock">
-        <div className={`lg-die${g.dice !== null ? ' set' : ''}`} key={rollKey} role="img" aria-label={t('ludo.dieAria', { n: g.dice ?? shown })}>
-          <Die n={g.dice ?? shown} />
+        <div className="lg-dice" key={rollKey}>
+          {(g.dice ?? shown).map((n, i) => {
+            // With one die left, the matching die that was used first is the one dimmed.
+            const used = g.dice !== null && (g.left.length === 0 || (g.left.length === 1 && (g.dice[0] === g.dice[1] ? i === 0 : n !== g.left[0])));
+            const can = mine && !used && choices.some((c) => c.die === n);
+            const on = can && n === die && (g.dice![0] !== g.dice![1] || g.left.length === 1 || i === 0);
+            return (
+              <button
+                key={i} type="button" className={`lg-die${on ? ' on' : ''}${used ? ' used' : ''}`} disabled={!can}
+                aria-pressed={can ? on : undefined} aria-label={t(used ? 'ludo.dieUsed' : 'ludo.dieAria', { n })} onClick={() => setPicked(n)}
+              >
+                <Die n={n} />
+              </button>
+            );
+          })}
         </div>
         <button className="btn orange lg-roll" disabled={!mine || g.dice !== null} onClick={doRoll}>{t('ludo.roll')}</button>
       </div>

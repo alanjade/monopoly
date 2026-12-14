@@ -405,7 +405,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .lg-pname small { font-size: 11px; opacity: .8; }
 .lg-dock { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: auto; padding-top: 8px; }
 .lg-dock .lg-roll { width: auto; min-width: 140px; }
-.lg-die.set .die { box-shadow: 0 6px 0 #C9C1AB, 0 0 0 3px var(--gold); }
+.lg-dice { display: flex; gap: 12px; }
+.lg-die { background: none; border: 0; padding: 0; border-radius: 14px; cursor: pointer; }
+.lg-die:disabled { cursor: default; }
+.lg-die.on .die { box-shadow: 0 6px 0 #C9C1AB, 0 0 0 4px var(--gold); }
+.lg-die.used { opacity: .35; }
 .lg-die .die { animation: tumble .5s ease-in-out; }
 .lg-status { text-align: center; min-height: 20px; font-size: 15px; font-weight: 600; color: var(--cream); }
 @media (prefers-reduced-motion: reduce) { .lg-piece { transition: none; } .lg-piece.can .lg-ring, .lg-die .die { animation: none; } }

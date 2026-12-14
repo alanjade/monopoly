@@ -11,10 +11,20 @@ export const DEFAULT_NAMES = ['You', 'Bisi', 'Emeka', 'Zainab'];
 /** Seat 0 is a person, the rest bots, until the player changes them. */
 export const defaultConfig = (you = 'You'): LudoSeatConfig[] => DEFAULT_NAMES.map((name, i) => ({ name: i === 0 ? you : name, bot: i > 0 }));
 
+const isDie = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6;
+
+/** Games saved by the one-die version keep their pieces and turn; the player just rolls again. */
+const upgrade = (g: unknown): unknown => {
+  if (!g || typeof g !== 'object' || 'left' in g) return g;
+  const { sixes: _old, ...rest } = g as Record<string, unknown>;
+  return { ...rest, dice: null, left: [], bonus: false, doubles: 0 };
+};
+
 const isGame = (g: unknown): g is Ludo => {
   const x = g as Ludo | null;
   return !!x && Array.isArray(x.pieces) && x.pieces.length === 4 && Array.isArray(x.seats) && x.seats.length >= 2
     && x.seats.every((s) => Number.isInteger(s) && s >= 0 && s < SEATS.length) && x.seats.includes(x.turn)
+    && (x.dice === null || (Array.isArray(x.dice) && x.dice.length === 2 && x.dice.every(isDie))) && Array.isArray(x.left) && x.left.length <= 2 && x.left.every(isDie)
     && x.seats.every((s) => Array.isArray(x.pieces[s]) && x.pieces[s]!.length === 4 && x.pieces[s]!.every((p) => Number.isInteger(p) && p >= -1 && p <= 56));
 };
 
@@ -31,6 +41,7 @@ export function loadLudo(): LudoSession | null {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as LudoSession;
+    s.g = upgrade(s.g) as Ludo;
     if (!isGame(s.g) || s.g.winner !== null || !Array.isArray(s.cfg) || s.cfg.length !== 4) return null;
     if (!s.cfg.every((c) => typeof c.name === 'string' && typeof c.bot === 'boolean')) return null;
     return s;

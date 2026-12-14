@@ -32,18 +32,20 @@ describe('Ludo game', () => {
     expect(screen.getByRole('group', { name: 'Ludo board' })).toBeTruthy();
     for (const n of ['Bisi', 'Emeka', 'Zainab']) expect(screen.getByText(n)).toBeTruthy();
     expect(rollBtn().disabled).toBe(false);
-    expect(status()).toBe('Your turn: roll the die');
+    expect(status()).toBe('Your turn: roll the dice');
   });
 
-  it('a six lets you tap a piece to leave the yard', () => {
+  it('double six: a piece leaves the yard, runs the second die, then you roll again', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99); // always a 6
     start();
     fireEvent.click(rollBtn());
-    expect(status()).toBe('Tap a glowing piece to move it');
+    expect(status()).toBe('Tap a die, then a glowing piece');
     const pieces = screen.getAllByRole('button', { name: /piece/ });
     expect(pieces).toHaveLength(4);
     fireEvent.click(pieces[0]!);
-    expect(status()).toBe('A six! Roll again.');
+    expect(screen.getByRole('button', { name: 'Die showing 6, used' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: /piece/ })[0]!);
+    expect(status()).toBe('Double six! Roll again.');
     expect(rollBtn().disabled).toBe(false);
   });
 
@@ -56,6 +58,27 @@ describe('Ludo game', () => {
     act(() => { vi.advanceTimersByTime(1200); });
     expect(status()).toContain('Bisi');
     expect(rollBtn().disabled).toBe(true);
+  });
+
+  it('tapping a die changes which pieces can move by it', () => {
+    window.localStorage.setItem('lagos-tycoon:ludo', JSON.stringify({
+      g: { pieces: [[10, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]], seats: [0, 1, 2, 3], turn: 0, dice: [2, 6], left: [2, 6], bonus: false, doubles: 0, winner: null, rng: 1, event: { kind: 'none', seat: 0 } },
+      cfg: ['You', 'Bisi', 'Emeka', 'Zainab'].map((name, i) => ({ name, bot: i > 0 })), level: 'balanced', savedAt: 1,
+    }));
+    render(<LudoGame />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue game' }));
+    expect(screen.getAllByRole('button', { name: /piece/ })).toHaveLength(1); // only the piece out can use the 2
+    fireEvent.click(screen.getByRole('button', { name: 'Die showing 6' }));
+    expect(screen.getAllByRole('button', { name: /piece/ })).toHaveLength(4);
+  });
+
+  it('carries over a game saved with one die', () => {
+    window.localStorage.setItem('lagos-tycoon:ludo', JSON.stringify({
+      g: { pieces: [[10, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]], seats: [0, 1, 2, 3], turn: 0, dice: 4, sixes: 0, winner: null, rng: 1, event: { kind: 'none', seat: 0 } },
+      cfg: ['You', 'Bisi', 'Emeka', 'Zainab'].map((name) => ({ name, bot: false })), level: 'balanced', savedAt: 1,
+    }));
+    expect(loadLudo()?.g).toMatchObject({ dice: null, left: [], doubles: 0 });
+    expect(loadLudo()?.g.pieces[0]![0]).toBe(10);
   });
 
   it('lets you pick the bot level', () => {
@@ -76,10 +99,10 @@ describe('Ludo pass and play, saving', () => {
     fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: 'Ada' } });
     fireEvent.change(screen.getAllByRole('textbox')[1]!, { target: { value: 'Tunde' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
-    expect(status()).toBe('Ada: roll the die');
+    expect(status()).toBe('Ada: roll the dice');
     fireEvent.click(rollBtn());
     act(() => { vi.advanceTimersByTime(1200); });
-    expect(status()).toBe('Tunde: roll the die');
+    expect(status()).toBe('Tunde: roll the dice');
     expect(rollBtn().disabled).toBe(false); // a person, not a bot, so no waiting
   });
 
