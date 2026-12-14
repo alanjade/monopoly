@@ -102,14 +102,12 @@ export interface ModeRules {
   pairColours: boolean;
   /** The start cells and the starred cells are safe: a piece standing on one cannot be captured. Naija has none. */
   safeCells: boolean;
-  /** Two pieces of one colour on a cell protect each other. Without it a capture there sends back one of them (Naija). */
-  pairsProtect: boolean;
 }
 
 export const RULES: Record<Mode, ModeRules> = {
-  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true,  safeCells: false, pairsProtect: false },
-  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false, safeCells: true, pairsProtect: true },
-  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false, safeCells: true, pairsProtect: true },
+  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true,  safeCells: false },
+  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false, safeCells: true },
+  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false, safeCells: true },
 };
 
 /**
@@ -197,12 +195,9 @@ function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; eve
     for (const s of g.seats) {
       if (mine.includes(s)) continue;
       const hit = pieces[s]!.map((p, i) => (trackIndex(s, p) === idx ? i : -1)).filter((i) => i >= 0);
-      // Where pairs protect each other only a lone piece is captured. Where they do not (Naija) a landing sends back
-      // one piece, whatever else stands on the cell.
-      if (RULES[g.mode].pairsProtect ? hit.length === 1 : hit.length >= 1) {
-        pieces[s]![hit[0]!] = YARD; event = { kind: 'capture', seat: me, other: handOf(g, s)[0]! };
-        if (!RULES[g.mode].pairsProtect) break;
-      }
+      // Pieces together do not protect each other. A landing sends back one piece, whatever else stands on the cell:
+      // only a safe cell (which this branch never reaches) protects.
+      if (hit.length >= 1) { pieces[s]![hit[0]!] = YARD; event = { kind: 'capture', seat: me, other: handOf(g, s)[0]! }; break; }
     }
   }
   if (to === HOME) event = { kind: 'home', seat: me };

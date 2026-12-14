@@ -96,7 +96,7 @@ describe('ludo rules', () => {
     expect(g.turn).toBe(1); // only a double six earns another roll in Naija
     expect(g.dice).toBeNull();
   });
-  it('has no safe cells and no protection for pairs: a lone piece is captured even on a star, and one of two is sent back', () => {
+  it('has no safe cells: a lone piece is captured even on a star, and one of two is sent back', () => {
     expect(RULES.naija.safeCells).toBe(false);
     expect(isSafe('naija', 47)).toBe(false);
     let g = put(newGame(4), 0, [5, YARD, YARD, YARD]);
@@ -126,15 +126,25 @@ describe('ludo rules', () => {
     const back = (out.pieces[1]![0] === YARD ? 1 : 0) + (out.pieces[3]![0] === YARD ? 1 : 0);
     expect(back).toBe(1);
   });
-  it('keeps pairs protected in Flex and Fasttrack', () => {
-    for (const mode of ['flex', 'fasttrack'] as const) {
-      expect(RULES[mode].pairsProtect).toBe(true);
+  it('in every mode, one of two pieces on a cell that is not safe is sent back, and a lone piece is captured', () => {
+    for (const mode of MODES) {
       let pair = put(newGame(4, 1, mode), 0, [3, YARD, YARD, YARD]);
       pair = put(pair, 1, [45, 45, YARD, YARD]);
-      expect(mv(roll(pair, 3, 1), 0, 3).pieces[1]).toEqual([45, 45, YARD, YARD]);
+      expect(SAFE.has(trackIndex(1, 45)!), mode).toBe(false);
+      const out = mv(roll(pair, 3, 1), 0, 3);
+      expect(out.pieces[1], mode).toEqual([YARD, 45, YARD, YARD]);
       let lone = put(newGame(4, 1, mode), 0, [3, YARD, YARD, YARD]);
       lone = put(lone, 1, [45, YARD, YARD, YARD]);
-      expect(mv(roll(lone, 3, 1), 0, 3).pieces[1]![0]).toBe(YARD);
+      expect(mv(roll(lone, 3, 1), 0, 3).pieces[1]![0], mode).toBe(YARD);
+    }
+  });
+  it('a pair on a safe cell is not touched in Flex and Fasttrack, and is captured in Naija', () => {
+    for (const mode of MODES) {
+      let g = put(newGame(4, 1, mode), 0, [5, YARD, YARD, YARD]);
+      g = put(g, 1, [47, 47, YARD, YARD]); // cell 8 on green's track, a star
+      const after = mv(roll(g, 3, 1), 0, 3).pieces[1]!;
+      if (RULES[mode].safeCells) expect(after, mode).toEqual([47, 47, YARD, YARD]);
+      else expect(after, mode).toEqual([YARD, 47, YARD, YARD]);
     }
   });
   it('keeps safe cells in Flex and Fasttrack: a lone piece on one is not captured', () => {

@@ -604,7 +604,7 @@ export const ig: Dict = {
   "ludo.r.pieces8": "Ọ bụrụ ndị egwuregwu abụọ, onye ọ bụla na-achịkwa ọkpụkpụ asatọ (agba abụọ). Ọ bụrụ anọ, onye ọ bụla na-achịkwa ọkpụkpụ anọ.",
   "ludo.r.pieces4": "Onye egwuregwu ọ bụla na-achịkwa ọkpụkpụ anọ.",
   "ludo.r.exit": "Ọkpụkpụ na-apụ n’ụlọ ya naanị mgbe dice gosiri 6.",
-  "ludo.r.capture": "Ọkpụkpụ nke mmegharị ya kwụsịrị n’elu ọkpụkpụ onye mmegide naanị ya na-ejide ya, ọkpụkpụ onye mmegide ahụ alaghachi n’ụlọ ya. A pụghị ijide ọkpụkpụ dị n’ebe nchebe, ma ọ bụ ọkpụkpụ abụọ ọnụ.",
+  "ludo.r.capture": "Ọkpụkpụ nke mmegharị ya kwụsịrị n’elu ọkpụkpụ onye mmegide na-ejide ya, ọkpụkpụ ahụ alaghachi n’ụlọ ya. A pụghị ijide ọkpụkpụ dị n’ebe nchebe. Ọkpụkpụ ndị ọnụ adịghị echebe ibe ha: ọ bụrụ na abụọ nọ n’otu ebe nke na-abụghị nchebe, otu n’ime ha alaghachi.",
   "ludo.r.captureNoSafe": "Ọkpụkpụ nke mmegharị ya kwụsịrị n’elu ọkpụkpụ onye mmegide na-ejide ya, ọkpụkpụ ahụ alaghachi n’ụlọ ya. Enweghị ebe nchebe, ọkpụkpụ ndị ọnụ adịghị echebe ibe ha: ọ bụrụ na abụọ nọ n’otu ebe, otu n’ime ha alaghachi.",
   "ludo.r.againNaija": "Tụọ ọzọ mgbe dice abụọ niile gosiri 6.",
   "ludo.r.againFlex": "Tụọ ọzọ mgbe ị tụrụ 6, ọkpụkpụ ruru n’ụlọ, ma ọ bụ ị jidere otu ọkpụkpụ.",

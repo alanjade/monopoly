@@ -602,7 +602,7 @@ export const en = {
   "ludo.r.pieces8": "With two players, each controls 8 pieces (two colours). With four players, each controls 4 pieces.",
   "ludo.r.pieces4": "Each player controls 4 pieces.",
   "ludo.r.exit": "A piece leaves its house only when a die shows 6.",
-  "ludo.r.capture": "A piece that ends its move on a lone opponent’s piece captures it, and the opponent’s piece goes back to its house. A piece on a safe cell, or two pieces together, cannot be captured.",
+  "ludo.r.capture": "A piece that ends its move on an opponent’s piece captures it, and that piece goes back to its house. A piece on a safe cell cannot be captured. Pieces together do not protect each other: if two share a cell that is not safe, one of them is sent back.",
   "ludo.r.captureNoSafe": "A piece that ends its move on an opponent’s piece captures it, and that piece goes back to its house. There are no safe cells, and pieces together do not protect each other: if two share a cell, one of them is sent back.",
   "ludo.r.againNaija": "Roll again when both dice show 6.",
   "ludo.r.againFlex": "Roll again when you roll a 6, reach home or capture a piece.",
