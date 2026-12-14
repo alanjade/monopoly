@@ -8,6 +8,9 @@ import type { Ludo } from '@/lib/ludo';
 import { clearLudo, defaultConfig, loadLudo, saveLudo } from '@/lib/ludo-session';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
+import { useSettings } from '@/lib/use-settings';
+import { useLudoWalk } from '@/lib/ludo-walk';
+import { playCue } from '@/lib/sound';
 import { Die } from './Dice';
 import { LudoBoard } from './LudoBoard';
 
@@ -70,6 +73,7 @@ function Setup({ cfg, setCfg, count, setCount, level, setLevel, onStart, t }: {
 
 export default function LudoGame() {
   const t = useT();
+  const [prefs, setPrefs] = useSettings();
   const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'play'>('loading');
   const [saved, setSaved] = useState<LudoSession | null>(null);
   const [count, setCount] = useState(4);
@@ -81,6 +85,8 @@ export default function LudoGame() {
   /** The die the player tapped; the next piece tapped moves by it. */
   const [picked, setPicked] = useState<number | null>(null);
 
+  const { shown: onBoard, walking } = useLudoWalk(g.pieces);
+
   useEffect(() => {
     const s = loadLudo();
     setSaved(s);
@@ -88,7 +94,7 @@ export default function LudoGame() {
   }, []);
 
   const human = (seat: number) => !cfg[seat]!.bot;
-  const mine = screen === 'play' && g.winner === null && human(g.turn);
+  const mine = screen === 'play' && !walking && g.winner === null && human(g.turn);
   const choices = useMemo(() => options(g), [g]);
   // Fall back to the first die that can be used, so one tap on a piece is enough most of the time.
   const die = choices.some((c) => c.die === picked) ? picked! : (choices[0]?.die ?? null);
@@ -106,13 +112,14 @@ export default function LudoGame() {
   const doRoll = () => {
     const d = () => 1 + Math.floor(Math.random() * 6);
     const [a, b] = [d(), d()];
+    playCue('roll');
     setShown([a, b]); setRollKey((k) => k + 1); setPicked(null);
     setG((cur) => roll(cur, a, b));
   };
 
   // Bots roll and pick; a roll nobody can use is shown briefly and passed.
   useEffect(() => {
-    if (screen !== 'play' || g.winner !== null) return;
+    if (screen !== 'play' || walking || g.winner !== null) return;
     if (stuck(g)) { const id = setTimeout(() => setG((cur) => pass(cur)), STUCK_MS); return () => clearTimeout(id); }
     if (human(g.turn)) return;
     const id = setTimeout(() => {
@@ -120,7 +127,7 @@ export default function LudoGame() {
       else setG((cur) => { const step = botPick(cur, level); return move(cur, step.piece, step.die); });
     }, BOT_MS);
     return () => clearTimeout(id);
-  }, [g, level, screen]);
+  }, [g, level, screen, walking]);
 
   if (screen === 'loading') return <main className="screen dark ludo-theme ludo-screen" aria-busy="true" />;
 
@@ -158,13 +165,16 @@ export default function LudoGame() {
         <button className="btn ghost small" onClick={() => { clearLudo(); setScreen('setup'); }}>{t('ludo.new')}</button>
       </header>
 
-      <LevelPicker level={level} onPick={setLevel} t={t} />
+      <div className="lg-tools">
+        <LevelPicker level={level} onPick={setLevel} t={t} />
+        <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>
+      </div>
 
       <div className="lg-row">{g.seats.filter((s) => s === 1 || s === 2).map((s) => <Player key={s} seat={s} g={g} name={name(s)} t={t} />)}</div>
 
-      <div className="lg-board-wrap">
+      <div className={`lg-board-wrap${walking ? ' walking' : ''}`}>
         <LudoBoard
-          pieces={g.pieces}
+          pieces={onBoard}
           seats={g.seats}
           label={t('ludo.boardAria')}
           movable={mine && die !== null ? movable(g, die).map((piece) => ({ seat: g.turn, piece })) : []}
@@ -196,7 +206,7 @@ export default function LudoGame() {
       </div>
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
 
-      {g.winner !== null && (
+      {g.winner !== null && !walking && (
         <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>

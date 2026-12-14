@@ -1,0 +1,71 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { HOME, YARD } from './ludo';
+import { motionAllowed } from './settings';
+import { playCue } from './sound';
+import type { Cue } from './sound';
+
+/** What the board shows for one beat of a move, and the sound that goes with it. */
+export interface Frame { pieces: number[][]; cue: Cue }
+
+const HOP_MS = 140;
+const CAPTURE_MS = 260;
+
+/**
+ * The beats of one move: the mover hops a square at a time, then anything it captured goes back to the yard.
+ * Null when `next` is not one move on from `prev` (a new or resumed game), so the board should just jump.
+ */
+export function plan(prev: number[][], next: number[][]): Frame[] | null {
+  const changed = next.flatMap((row, s) => row.flatMap((to, i) => {
+    const from = prev[s]?.[i];
+    return from === undefined || from === to ? [] : [{ s, i, from, to }];
+  }));
+  const movers = changed.filter((c) => c.to > c.from);
+  const mover = movers[0];
+  // A piece only ever leaves the yard onto its start square, and otherwise moves by one die.
+  if (movers.length !== 1 || !mover || (mover.from === YARD ? mover.to !== 0 : mover.to - mover.from > 6)) return null;
+  const captured = changed.filter((c) => c !== mover);
+  if (captured.some((c) => c.to !== YARD)) return null;
+
+  const squares = mover.from === YARD ? [mover.to] : Array.from({ length: mover.to - mover.from }, (_, k) => mover.from + k + 1);
+  const frames: Frame[] = squares.map((pos) => ({
+    pieces: prev.map((row, s) => (s === mover.s ? row.map((p, i) => (i === mover.i ? pos : p)) : row)),
+    cue: 'hop',
+  }));
+  if (mover.to === HOME) frames[frames.length - 1]!.cue = next[mover.s]!.every((p) => p === HOME) ? 'win' : 'cash';
+  if (captured.length) frames.push({ pieces: next, cue: 'jail' });
+  return frames;
+}
+
+interface Walk { key: string; target: number[][]; shown: number[][]; queue: Frame[]; /** Sound owed for a move that was not animated. */ cue: Cue | null }
+
+/** Where to draw the pieces while they walk to where the game says they are. */
+export function useLudoWalk(pieces: number[][]): { shown: number[][]; walking: boolean } {
+  const key = JSON.stringify(pieces);
+  const [walk, setWalk] = useState<Walk>(() => ({ key, target: pieces, shown: pieces, queue: [], cue: null }));
+
+  // Adjusted during render, so there is never a frame where the piece has already jumped.
+  let now = walk;
+  if (walk.key !== key) {
+    const frames = plan(walk.target, pieces);
+    now = frames && motionAllowed()
+      ? { key, target: pieces, shown: walk.target, queue: frames, cue: null }
+      : { key, target: pieces, shown: pieces, queue: [], cue: frames?.[frames.length - 1]!.cue ?? null };
+    setWalk(now);
+  }
+
+  useEffect(() => { if (walk.cue) playCue(walk.cue); }, [walk.key, walk.cue]);
+
+  useEffect(() => {
+    const frame = walk.queue[0];
+    if (!frame) return;
+    const id = setTimeout(() => {
+      playCue(frame.cue);
+      setWalk((w) => ({ ...w, shown: frame.pieces, queue: w.queue.slice(1) }));
+    }, frame.cue === 'jail' ? CAPTURE_MS : HOP_MS);
+    return () => clearTimeout(id);
+  }, [walk]);
+
+  return { shown: now.shown, walking: now.queue.length > 0 };
+}

@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import LudoGame from '@/components/LudoGame';
 import { loadLudo } from '@/lib/ludo-session';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.localStorage.clear(); });
+// Reduced motion: pieces jump, so these tests can act straight after a move. Walking has its own tests.
+beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true })); });
+afterEach(() => { vi.unstubAllGlobals(); cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.localStorage.clear(); });
 
 const start = () => { render(<LudoGame />); fireEvent.click(screen.getByRole('button', { name: 'Start game' })); };
 const status = () => document.querySelector('.lg-status')!.textContent;

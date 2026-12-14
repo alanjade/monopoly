@@ -435,3 +435,10 @@ body:has(.picker) { background: #111318; }
 .ludo-theme { --ink: #1B1E3C; --cream: #F4F5FB; --forest: #22264A; --moss: #343A72; --green: #3B47B5; --orange: #FFD23F; --sage: #C3C7EA; --mist: #E2E4F5; --line: #D8DBF0; --muted: #575C80; }
 body:has(.ludo-theme) { background: #15183A; }
 .ludo-theme .lg-board-wrap { box-shadow: 0 8px 0 #15183A; }
+
+.lg-tools { display: flex; gap: 8px; }
+.lg-tools .lg-levels { flex: 1; }
+.lg-tools .lg-sound { flex: none; padding: 8px 12px; font-size: 13px; background: var(--moss); color: var(--cream); }
+.lg-tools .lg-sound[aria-pressed='true'] { background: var(--cream); color: var(--ink); }
+.lg-tools .lg-sound[aria-pressed='false'] { text-decoration: line-through; }
+.lg-board-wrap.walking .lg-piece { transition-duration: .12s; }

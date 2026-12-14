@@ -1,7 +1,7 @@
 import type { GameState } from '@lagos/engine';
 import { loadSettings } from './settings';
 
-export type Cue = 'roll' | 'buy' | 'pay' | 'cash' | 'card' | 'jail' | 'build' | 'bankrupt' | 'win';
+export type Cue = 'roll' | 'buy' | 'pay' | 'cash' | 'card' | 'jail' | 'build' | 'bankrupt' | 'win' | 'hop';
 
 /** Which sound the newest log lines call for, most important first. Works for bots as well as humans. */
 export function cueFor(prev: GameState, next: GameState): Cue | null {
@@ -23,6 +23,7 @@ export function cueFor(prev: GameState, next: GameState): Cue | null {
 type Note = { f: number; t: number; d: number; type?: OscillatorType; v?: number };
 
 const SOUNDS: Record<Cue, Note[]> = {
+  hop: [{ f: 520, t: 0, d: 0.05, type: 'triangle', v: 0.1 }],
   roll: [140, 190, 160, 230, 200].map((f, k) => ({ f, t: k * 0.05, d: 0.04, type: 'square' as const, v: 0.12 })),
   buy: [{ f: 660, t: 0, d: 0.1 }, { f: 880, t: 0.09, d: 0.18 }],
   pay: [{ f: 440, t: 0, d: 0.1 }, { f: 330, t: 0.1, d: 0.2 }],
