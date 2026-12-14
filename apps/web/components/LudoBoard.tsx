@@ -16,30 +16,65 @@ function star(cx: number, cy: number, r: number): string {
 
 const isStart = (idx: number) => SEATS.findIndex((s) => s.start === idx);
 
+/** One drawn piece: all of one colour's pieces that stand in the same spot, and where in the cell it is drawn. */
+export interface Token {
+  seat: number; pieces: number[]; x: number; y: number;
+  /** Cell key; tokens with the same key share a cell. */
+  key: string;
+  slot: readonly [number, number]; radius: number;
+  can: (isMovable: (p: Pick) => boolean) => boolean;
+}
+
+const FAN: readonly (readonly [number, number])[] = [[-0.21, -0.21], [0.21, -0.21], [-0.21, 0.21], [0.21, 0.21]];
+
+/**
+ * Group the pieces on the board into tokens. Yard and home spots are one piece each. On the track and the home columns,
+ * a colour's pieces on one cell become a single token (a pair protects itself, and either piece moves the same way),
+ * and when several colours share a cell their tokens take a corner each.
+ */
+export function stackTokens(pieces: number[][], seats: number[]): Token[] {
+  const found: Omit<Token, 'slot' | 'radius' | 'can'>[] = [];
+  for (const seat of seats) {
+    const here = new Map<string, Omit<Token, 'slot' | 'radius' | 'can'>>();
+    pieces[seat]!.forEach((pos, piece) => {
+      const [x, y] = pieceSpot(seat, piece, pos);
+      const key = `${x},${y}`;
+      if (pos === YARD || pos === HOME) { found.push({ seat, pieces: [piece], x, y, key: `${key}:${seat}:${piece}` }); return; }
+      const tk = here.get(key);
+      if (tk) tk.pieces.push(piece);
+      else here.set(key, { seat, pieces: [piece], x, y, key });
+    });
+    found.push(...here.values());
+  }
+  const perCell = new Map<string, number>();
+  return found.map((tk) => {
+    const n = found.filter((o) => o.key === tk.key).length;
+    const idx = perCell.get(tk.key) ?? 0; perCell.set(tk.key, idx + 1);
+    const pos = pieces[tk.seat]![tk.pieces[0]!]!;
+    const radius = n > 1 ? 0.27 : pos === HOME ? 0.2 : 0.36;
+    return { ...tk, slot: n > 1 ? FAN[idx % 4]! : [0, 0] as const, radius, can: (isMovable) => tk.pieces.some((i) => isMovable({ seat: tk.seat, piece: i })) };
+  });
+}
+
 /**
  * The Ludo board as one SVG, 15 x 15 cells. Pieces are drawn on top and slide between cells.
  * `movable` are the pieces the player may tap right now; they glow and take focus with the keyboard.
  */
-export function LudoBoard({ pieces, seats, movable = [], onPick, label, colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
+export function LudoBoard({ pieces, seats, movable = [], onPick, onChoose, label, colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
   pieces: number[][];
   seats: number[];
   movable?: Pick[];
   onPick?: (p: Pick) => void;
+  /** A tap on a cell where more than one movable piece stands: which one is meant is for the player to say. Without it the tapped piece moves. */
+  onChoose?: (options: Pick[]) => void;
   label: string;
   colorOf?: (seat: number) => string;
   nameOf?: (seat: number) => string;
 }) {
-  // Pieces sharing a cell are drawn smaller and fanned out so none is hidden.
-  const groups = new Map<string, Pick[]>();
-  for (const seat of seats) {
-    pieces[seat]!.forEach((pos, piece) => {
-      if (pos === YARD || pos === HOME) return;
-      const [x, y] = pieceSpot(seat, piece, pos);
-      const key = `${x},${y}`;
-      groups.set(key, [...(groups.get(key) ?? []), { seat, piece }]);
-    });
-  }
-  const FAN: readonly (readonly [number, number])[] = [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]];
+  // Pieces of one colour on one cell are the same piece for every rule, so they are drawn as one token with a count.
+  // Tokens of different colours sharing a cell are fanned out in a small grid so none is hidden.
+  const tokens = stackTokens(pieces, seats);
+  const isMovable = (p: Pick) => movable.some((m) => m.seat === p.seat && m.piece === p.piece);
 
   const cells: { cell: Cell; fill: string; safe: boolean }[] = [
     ...TRACK.map((cell, idx) => ({ cell, fill: isStart(idx) >= 0 ? colorOf(isStart(idx)) : '#FFFBF0', safe: SAFE.has(idx) })),
@@ -80,33 +115,45 @@ export function LudoBoard({ pieces, seats, movable = [], onPick, label, colorOf 
         return <polygon key={i} points={pts} fill={colorOf(i)} stroke="#FFFBF0" strokeWidth="0.06" opacity={seats.includes(i) ? 1 : 0.35} />;
       })}
 
-      {/* Pieces */}
-      {seats.flatMap((seat) => pieces[seat]!.map((pos, piece) => {
-        const [x, y] = pieceSpot(seat, piece, pos);
-        const group = groups.get(`${x},${y}`);
-        const slot = group ? group.findIndex((g) => g.seat === seat && g.piece === piece) : -1;
-        const shared = group && group.length > 1;
-        const [fx, fy] = shared ? FAN[slot % 4]! : [0, 0];
-        const r = shared ? 0.24 : pos === HOME ? 0.2 : 0.36;
-        const can = movable.some((m) => m.seat === seat && m.piece === piece);
-        const act = () => onPick?.({ seat, piece });
+      {/* Pieces: the ones that cannot move go underneath and let taps through; the ones that can are on top with a roomier target. */}
+      {[...tokens].sort((a, b) => Number(a.can(isMovable)) - Number(b.can(isMovable))).map((tk) => {
+        const can = tk.can(isMovable);
+        const pick = tk.pieces.find((i) => isMovable({ seat: tk.seat, piece: i })) ?? tk.pieces[0]!;
+        const act = () => onPick?.({ seat: tk.seat, piece: pick });
+        const rivals = can && onChoose ? tokens.filter((o) => o.key === tk.key && o.can(isMovable)) : [];
+        const tap = () => {
+          if (rivals.length > 1) onChoose!(rivals.map((o) => ({ seat: o.seat, piece: o.pieces.find((i) => isMovable({ seat: o.seat, piece: i }))! })));
+          else act();
+        };
+        const [fx, fy] = tk.slot;
+        const r = tk.radius;
+        const who = nameOf(tk.seat);
         return (
           <g
-            key={`${seat}-${piece}`}
+            key={`${tk.seat}-${tk.pieces[0]}`}
             className={`lg-piece${can ? ' can' : ''}`}
-            style={{ transform: `translate(${x + fx}px, ${y + fy}px)` }}
+            style={{ transform: `translate(${tk.x + fx}px, ${tk.y + fy}px)` }}
             {...(can ? {
-              role: 'button', tabIndex: 0, 'aria-label': `${nameOf(seat)} piece ${piece + 1}`,
-              onClick: act, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } },
-            } : { 'aria-hidden': true })}
+              role: 'button', tabIndex: 0,
+              'aria-label': tk.pieces.length > 1 ? `${who} pieces ${tk.pieces.map((i) => i + 1).join(' and ')}` : `${who} piece ${tk.pieces[0]! + 1}`,
+              onClick: tap, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } },
+            } : { 'aria-hidden': true, pointerEvents: 'none' as const })}
           >
+            {can && <circle className="lg-hit" r={Math.max(r + 0.14, 0.5)} fill="transparent" />}
             {can && <circle className="lg-ring" r={r + 0.18} fill="none" stroke="#FFFBF0" strokeWidth="0.1" />}
-            <circle r={r} fill={colorOf(seat)} stroke="#FFFBF0" strokeWidth="0.09" />
+            {tk.pieces.length > 1 && <circle cx={0.07} cy={0.07} r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" opacity="0.7" />}
+            <circle r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" />
             <circle r={r * 0.5} fill="none" stroke="#FFFBF0" strokeOpacity="0.55" strokeWidth="0.05" />
             <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.18} fill="#fff" opacity="0.7" />
+            {tk.pieces.length > 1 && (
+              <g className="lg-count" aria-hidden="true">
+                <circle cx={r * 0.8} cy={r * 0.8} r={0.2} fill="#15183A" stroke="#FFFBF0" strokeWidth="0.05" />
+                <text x={r * 0.8} y={r * 0.8} fontSize="0.3" fontWeight="700" fill="#FFFBF0" textAnchor="middle" dominantBaseline="central">{tk.pieces.length}</text>
+              </g>
+            )}
           </g>
         );
-      }))}
+      })}
     </svg>
   );
 }

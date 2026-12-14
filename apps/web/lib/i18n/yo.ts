@@ -583,4 +583,9 @@ export const yo: Dict = {
   "ludo.savedNote": "A fi pamọ́ sórí fóònù yìí",
   "ludo.nameOf": "Orúkọ ẹni {n}",
   "ludo.noHuman": "Yan èèyàn kan o kere ju",
+  "ludo.changePlayer": "Yí {name} padà",
+  "ludo.botAs": "Bọ́ọ̀tì: {level}",
+  "ludo.chooseTitle": "Ère wo?",
+  "ludo.toGo": "{n} ló kù",
+  "pause.botLevel": "Ipele bọ́ọ̀tì",
 };

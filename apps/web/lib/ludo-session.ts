@@ -2,10 +2,15 @@ import type { BotLevel } from '@lagos/engine';
 import { SEATS } from './ludo';
 import type { Ludo } from './ludo';
 
-export interface LudoSeatConfig { name: string; bot: boolean }
+/** `level`: this bot's own level; without it the bot plays at the game's level. */
+export interface LudoSeatConfig { name: string; bot: boolean; level?: BotLevel }
 export interface LudoSession { g: Ludo; cfg: LudoSeatConfig[]; level: BotLevel; savedAt: number }
 
 const KEY = 'lagos-tycoon:ludo';
+export const BOT_LEVELS: readonly BotLevel[] = ['cautious', 'balanced', 'aggressive'];
+
+/** The level a bot at `seat` plays at: its own, else the game's. */
+export const levelOf = (cfg: LudoSeatConfig[], seat: number, fallback: BotLevel): BotLevel => cfg[seat]?.level ?? fallback;
 export const DEFAULT_NAMES = ['You', 'Bisi', 'Emeka', 'Zainab'];
 
 /** Seat 0 is a person, the rest bots, until the player changes them. */
@@ -45,7 +50,7 @@ export function loadLudo(): LudoSession | null {
     s.g = upgrade(s.g) as Ludo;
     if (s.g && !s.g.hands && s.g.seats?.length === 4) s.g.hands = [[0], [1], [2], [3]];
     if (!isGame(s.g) || s.g.winner !== null || !Array.isArray(s.cfg) || s.cfg.length !== 4) return null;
-    if (!s.cfg.every((c) => typeof c.name === 'string' && typeof c.bot === 'boolean')) return null;
+    if (!s.cfg.every((c) => typeof c.name === 'string' && typeof c.bot === 'boolean' && (c.level === undefined || BOT_LEVELS.includes(c.level)))) return null;
     return s;
   } catch { return null; }
 }

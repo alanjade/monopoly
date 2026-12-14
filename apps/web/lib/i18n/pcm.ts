@@ -583,4 +583,9 @@ export const pcm: Dict = {
   "ludo.savedNote": "Dey save for this phone",
   "ludo.nameOf": "Name of player {n}",
   "ludo.noHuman": "Pick at least one person",
+  "ludo.changePlayer": "Change {name}",
+  "ludo.botAs": "Bot: {level}",
+  "ludo.chooseTitle": "Which piece?",
+  "ludo.toGo": "{n} remain",
+  "pause.botLevel": "Bot level",
 };

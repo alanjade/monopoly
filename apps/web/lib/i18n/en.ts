@@ -581,6 +581,11 @@ export const en = {
   "ludo.savedNote": "Saved on this phone",
   "ludo.nameOf": "Name of player {n}",
   "ludo.noHuman": "Pick at least one person",
+  "ludo.changePlayer": "Change {name}",
+  "ludo.botAs": "Bot: {level}",
+  "ludo.chooseTitle": "Which piece?",
+  "ludo.toGo": "{n} to go",
+  "pause.botLevel": "Bot level",
 } as const;
 
 export type Key = keyof typeof en;

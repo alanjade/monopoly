@@ -583,4 +583,9 @@ export const ha: Dict = {
   "ludo.savedNote": "An ajiye a wannan waya",
   "ludo.nameOf": "Sunan ɗan wasa {n}",
   "ludo.noHuman": "Zaɓi mutum ɗaya aƙalla",
+  "ludo.changePlayer": "Canja {name}",
+  "ludo.botAs": "Bot: {level}",
+  "ludo.chooseTitle": "Wane guda?",
+  "ludo.toGo": "{n} ya rage",
+  "pause.botLevel": "Matakin bot",
 };

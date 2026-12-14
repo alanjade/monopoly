@@ -6,6 +6,9 @@
 - [x] "Go-slow on Third Mainland" card: pay ₦50 or miss a move
 - [x] 60 second trade timer and 12 second auction timer (browser)
 - [x] Counter-offers: the invited player can counter (up to 4 times per negotiation), bots haggle twice, and the offer screens show the round, what changed, a face-value balance and colour-set warnings
+- [x] Ludo: tap a player to make them a person or a bot at any level in the middle of a game (levels are per bot and saved); pieces of one colour on one cell draw as one token with a count; several movable pieces on a cell open a "Which piece?" chooser; pieces that cannot move no longer block taps
+- [x] Lagos Tycoon: bot levels can be changed from the pause menu (games on this phone)
+- [ ] Ludo and pause-menu translations added in this round (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [ ] Counter-offer translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [x] Bot stalemate fixed: bots with ₦2,000 or more build past their house cap, so games finish
 

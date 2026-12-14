@@ -583,4 +583,9 @@ export const ig: Dict = {
   "ludo.savedNote": "Echekwara na ekwentị a",
   "ludo.nameOf": "Aha onye {n}",
   "ludo.noHuman": "Họrọ ma ọ dịkarịa ala otu onye",
+  "ludo.changePlayer": "Gbanwee {name}",
+  "ludo.botAs": "Bọt: {level}",
+  "ludo.chooseTitle": "Kedu ọkpụkpụ?",
+  "ludo.toGo": "{n} fọdụrụ",
+  "pause.botLevel": "Ọkwa bọt",
 };

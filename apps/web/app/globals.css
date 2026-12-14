@@ -443,3 +443,23 @@ body:has(.ludo-theme) { background: #15183A; }
 .lg-tools .lg-sound[aria-pressed='true'] { background: var(--cream); color: var(--ink); }
 .lg-tools .lg-sound[aria-pressed='false'] { text-decoration: line-through; }
 .lg-board-wrap.walking .lg-piece { transition-duration: .12s; }
+
+/* Ludo: change a player mid-game, pick between stacked pieces */
+button.lg-player { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lg-player:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.lg-label { align-self: center; font-size: 12px; font-weight: 600; opacity: .85; white-space: nowrap; }
+.lg-tools { align-items: stretch; }
+.lg-piece .lg-hit { pointer-events: all; }
+.lg-count text { pointer-events: none; user-select: none; }
+.lg-sheet { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; }
+.lg-sheet .btn { min-height: 52px; font-size: 16px; }
+.lg-opt { display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; }
+.lg-opt .dot { width: 22px; height: 22px; border: 3px solid #FFFBF0; flex: none; }
+.lg-opt small { display: block; font-size: 12px; font-weight: 400; opacity: .8; }
+
+/* Pause menu: bot levels */
+.botlevels { display: flex; flex-direction: column; gap: 10px; }
+.botlevels .row { flex-wrap: wrap; }
+.botlevels .chips-level { display: flex; gap: 6px; width: 100%; }
+.botlevels .chips-level .chip { padding: 8px 0; font-size: 13px; background: var(--moss); color: var(--cream); }
+.botlevels .chips-level .chip[aria-pressed='true'] { background: var(--cream); color: var(--ink); }
