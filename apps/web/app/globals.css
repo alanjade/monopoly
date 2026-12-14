@@ -281,11 +281,16 @@ html[data-reduce-motion='on'] .drawn { animation: none; }
   .game .die { width: 72px; height: 72px; padding: 12px; }
   .game .die i { width: 12px; height: 12px; }
   .game .board-center .mark { font-size: 24px; }
-  .game .deck { font-size: 14px; }
-  .game .drawn { padding: 18px 18px 20px; gap: 8px; }
-  .game .drawn small { font-size: 12px; }
-  .game .drawn b { font-size: 22px; }
-  .game .drawn span { font-size: 17px; }
+  /* Desktop and large screens: smaller card stacks in the corners, and a smaller card turned over in the middle. */
+  .game .deck { width: 20%; height: 11.5%; border-radius: 5px; font-size: 11px; padding: 0 3px; text-wrap: balance; }
+  .game .deck.owambe { left: 15.5%; top: 18.5%; box-shadow: 1px 1px 0 #93305F, 3px 3px 0 #F6F1E4, 4px 4px 0 #93305F, 6px 6px 0 #F6F1E4, 7px 7px 0 #93305F; }
+  .game .deck.goslow { right: 15.5%; bottom: 18.5%; box-shadow: 1px 1px 0 #B8921F, 3px 3px 0 #F6F1E4, 4px 4px 0 #B8921F, 6px 6px 0 #F6F1E4, 7px 7px 0 #B8921F; }
+  .game .drawn { width: 44%; padding: 12px 14px 14px; gap: 5px; border-radius: 8px; box-shadow: 0 4px 0 #B8921F, 0 10px 18px #0007; }
+  .game .drawn.owambe { box-shadow: 0 4px 0 #93305F, 0 10px 18px #0007; }
+  .game .drawn.keep { box-shadow: 0 4px 0 #4C8CA3, 0 10px 18px #0007; }
+  .game .drawn small { font-size: 10px; }
+  .game .drawn b { font-size: 17px; }
+  .game .drawn span { font-size: 13px; }
 }
 
 /* Small and short phones: tighten the board screen so the buttons are reachable. */
