@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import type { BotLevel } from '@lagos/engine';
 import { HOME, SEATS, botPick, move, movable, newGame, pass, roll, stuck } from '@/lib/ludo';
 import type { Ludo } from '@/lib/ludo';
 import { useT } from '@/lib/use-t';
 import { Die } from './Dice';
 import { LudoBoard } from './LudoBoard';
 
-/** UI prototype: seat 0 is you, the others are simple bots. Rules live in lib/ludo.ts until they move to the engine. */
+/** Seat 0 is you, the others are bots at the chosen level. The rules and bots are in the engine. */
+const LEVELS: BotLevel[] = ['cautious', 'balanced', 'aggressive'];
 const NAMES = ['You', 'Bisi', 'Emeka', 'Zainab'];
 const BOT_MS = 750;
 const STUCK_MS = 1100;
@@ -29,6 +31,7 @@ function Player({ seat, g, you, t }: { seat: number; g: Ludo; you: string; t: Re
 export default function LudoGame() {
   const t = useT();
   const [players, setPlayers] = useState(4);
+  const [level, setLevel] = useState<BotLevel>('balanced');
   const [g, setG] = useState<Ludo>(() => newGame(4));
   const [rollKey, setRollKey] = useState(0);
   const [shown, setShown] = useState(1);
@@ -47,10 +50,10 @@ export default function LudoGame() {
     if (stuck(g)) { const id = setTimeout(() => setG((cur) => pass(cur)), STUCK_MS); return () => clearTimeout(id); }
     if (g.turn === 0) return;
     const id = setTimeout(() => {
-      if (g.dice === null) doRoll(); else setG((cur) => move(cur, botPick(cur)));
+      if (g.dice === null) doRoll(); else setG((cur) => move(cur, botPick(cur, level)));
     }, BOT_MS);
     return () => clearTimeout(id);
-  }, [g]);
+  }, [g, level]);
 
   const name = (s: number) => (s === 0 ? t('ludo.you') : NAMES[s]!);
   let status: string;
@@ -70,6 +73,10 @@ export default function LudoGame() {
         <h1>{t('ludo.title')}</h1>
         <button className="btn ghost small" onClick={() => restart()}>{t('ludo.new')}</button>
       </header>
+
+      <div className="lg-levels" role="group" aria-label={t('ludo.botLevel')}>
+        {LEVELS.map((l) => <button key={l} className="chip" aria-pressed={level === l} onClick={() => setLevel(l)}>{t(`setup.${l}` as const)}</button>)}
+      </div>
 
       <div className="lg-row">{g.seats.filter((s) => s === 1 || s === 2).map((s) => <Player key={s} seat={s} g={g} you={t('ludo.you')} t={t} />)}</div>
 

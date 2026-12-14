@@ -567,4 +567,5 @@ export const ig: Dict = {
   "ludo.dieAria": "Dice na-egosi {n}",
   "ludo.boardAria": "Bọọdụ Ludo",
   "ludo.thinking": "{name} na-eche echiche…",
+  "ludo.botLevel": "Ọkwa bọt",
 };

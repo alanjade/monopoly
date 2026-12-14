@@ -567,4 +567,5 @@ export const yo: Dict = {
   "ludo.dieAria": "Dísì fi {n} hàn",
   "ludo.boardAria": "Pátákó Ludo",
   "ludo.thinking": "{name} ń ronú…",
+  "ludo.botLevel": "Ipele bọ́ọ̀tì",
 };

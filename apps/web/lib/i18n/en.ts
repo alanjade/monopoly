@@ -565,6 +565,7 @@ export const en = {
   "ludo.dieAria": "Die showing {n}",
   "ludo.boardAria": "Ludo board",
   "ludo.thinking": "{name} is thinking…",
+  "ludo.botLevel": "Bot level",
 } as const;
 
 export type Key = keyof typeof en;

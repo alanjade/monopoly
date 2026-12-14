@@ -567,4 +567,5 @@ export const pcm: Dict = {
   "ludo.dieAria": "Die show {n}",
   "ludo.boardAria": "Ludo board",
   "ludo.thinking": "{name} dey think…",
+  "ludo.botLevel": "Bot level",
 };

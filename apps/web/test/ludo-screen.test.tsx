@@ -41,4 +41,13 @@ describe('Ludo screen', () => {
     expect(screen.getByRole('status').textContent).toContain('Bisi');
     expect((screen.getByRole('button', { name: 'Roll' }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it('lets you pick the bot level', () => {
+    render(<LudoGame />);
+    const balanced = screen.getByRole('button', { name: 'Balanced' });
+    expect(balanced.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Aggressive' }));
+    expect(screen.getByRole('button', { name: 'Aggressive' }).getAttribute('aria-pressed')).toBe('true');
+    expect(balanced.getAttribute('aria-pressed')).toBe('false');
+  });
 });

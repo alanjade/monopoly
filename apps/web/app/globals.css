@@ -393,6 +393,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .lg-piece:focus-visible { outline: none; }
 .lg-piece:focus-visible .lg-ring { stroke: var(--gold); stroke-width: .18; }
 @keyframes lg-pulse { 50% { transform: scale(1.25); opacity: .55; } }
+.lg-levels { display: flex; gap: 8px; }
+.lg-levels .chip { background: var(--moss); color: var(--cream); padding: 8px 0; font-size: 13px; }
+.lg-levels .chip[aria-pressed='true'] { background: var(--cream); color: var(--ink); }
 .lg-row { display: flex; justify-content: space-between; gap: 10px; min-height: 52px; }
 .lg-player { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 30px; background: var(--moss); min-width: 0; }
 .lg-player.active { background: var(--cream); color: var(--ink); box-shadow: 0 0 0 3px var(--seat); }

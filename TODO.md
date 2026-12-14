@@ -67,5 +67,6 @@
 
 ## Ludo
 - [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.
-- [ ] The rules in `apps/web/lib/ludo.ts` are a prototype (bots only, one phone, no saved state). Move them into `packages/engine` with bot levels, then pass and play with several people, online rooms, saved games
+- [x] Ludo rules, board geometry and bots (cautious, balanced, aggressive) are in `packages/engine/src/ludo.ts` with a seeded die (`ludo.rollRandom`), tested; the screen picks the bot level
+- [ ] Ludo next: pass and play with several people on one phone, online rooms (a `RoomCore` game type), saved games, rematch
 - [ ] Ludo extras: step-by-step piece animation, sounds, tutorial and rules screens, tune house rules (bonus roll on capture or home is on; blocks are not)

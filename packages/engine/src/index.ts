@@ -12,3 +12,4 @@ export * from './supabase-gate';
 export * from './lobby';
 export type * from './protocol';
 export * from './room';
+export * as ludo from './ludo';

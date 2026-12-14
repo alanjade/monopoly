@@ -567,4 +567,5 @@ export const ha: Dict = {
   "ludo.dieAria": "Dice yana nuna {n}",
   "ludo.boardAria": "Allon Ludo",
   "ludo.thinking": "{name} yana tunani…",
+  "ludo.botLevel": "Matakin bot",
 };
