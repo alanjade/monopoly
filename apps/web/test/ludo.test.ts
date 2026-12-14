@@ -189,6 +189,28 @@ describe('ludo modes', () => {
       expect(mv(home, 1, 2).turn).toBe(1);
       expect(mv(mv(roll(game('naija', 4), 6, 6), 0, 6), 0, 6).turn).toBe(0);
     });
+    it('a capture never lets a die go unused: whatever is left of the roll can still be played', () => {
+      // Naija rule 3: a piece is not captured if the remaining outcome cannot be used. A piece that captures stands on the
+      // track, where it can take any die, so the second die is always playable after a capture with the first. Checked over
+      // many random positions rather than one hand-made board.
+      let seed = 7;
+      const next = (n: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+      let captures = 0;
+      for (let t = 0; t < 4000; t++) {
+        const players = 2 + (t % 3);
+        let g = newGame(players, t + 1, 'naija');
+        g = { ...g, pieces: g.pieces.map((row, s) => (g.seats.includes(s) ? row.map(() => Math.min(HOME, next(60) - 3)) : row)).map((row) => row.map((p) => (p < 0 ? YARD : p))) };
+        const rolled = roll(g, 1 + next(6), 1 + next(6));
+        for (const step of options(rolled)) {
+          const after = move(rolled, step);
+          if (after.event.kind !== 'capture' || rolled.left.length < 2 || after.winner !== null) continue;
+          captures++;
+          expect(after.left, 'the other die is still owed').toHaveLength(1);
+          expect(options(after).length, 'and it can be played').toBeGreaterThan(0);
+        }
+      }
+      expect(captures).toBeGreaterThan(100);
+    });
     it('needs every piece home, both colours with two players', () => {
       const g = put(game('naija', 4), 0, [HOME, HOME, HOME, 55]);
       expect(mv(roll(g, 1, 4), 3, 1).winner).toBe(0);
