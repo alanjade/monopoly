@@ -1,6 +1,7 @@
 'use client';
 
-import { HOME, SAFE, SEATS, TRACK, YARD, pieceSpot } from '@/lib/ludo';
+import { HOME, SEATS, TRACK, YARD, isSafe, pieceSpot } from '@/lib/ludo';
+import type { Mode } from '@/lib/ludo';
 import type { Cell } from '@/lib/ludo';
 
 export interface Pick { seat: number; piece: number }
@@ -29,7 +30,7 @@ const FAN: readonly (readonly [number, number])[] = [[-0.21, -0.21], [0.21, -0.2
 
 /**
  * Group the pieces on the board into tokens. Yard and home spots are one piece each. On the track and the home columns,
- * a colour's pieces on one cell become a single token (a pair protects itself, and either piece moves the same way),
+ * a colour's pieces on one cell become a single token (either piece moves the same way),
  * and when several colours share a cell their tokens take a corner each.
  */
 export function stackTokens(pieces: number[][], seats: number[]): Token[] {
@@ -60,7 +61,7 @@ export function stackTokens(pieces: number[][], seats: number[]): Token[] {
  * The Ludo board as one SVG, 15 x 15 cells. Pieces are drawn on top and slide between cells.
  * `movable` are the pieces the player may tap right now; they glow and take focus with the keyboard.
  */
-export function LudoBoard({ pieces, seats, movable = [], onPick, onChoose, label, colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
+export function LudoBoard({ pieces, seats, movable = [], onPick, onChoose, label, mode = 'flex', colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
   pieces: number[][];
   seats: number[];
   movable?: Pick[];
@@ -68,6 +69,8 @@ export function LudoBoard({ pieces, seats, movable = [], onPick, onChoose, label
   /** A tap on a cell where more than one movable piece stands: which one is meant is for the player to say. Without it the tapped piece moves. */
   onChoose?: (options: Pick[]) => void;
   label: string;
+  /** Decides whether safe cells (stars) are drawn: Naija has none. */
+  mode?: Mode;
   colorOf?: (seat: number) => string;
   nameOf?: (seat: number) => string;
 }) {
@@ -77,7 +80,7 @@ export function LudoBoard({ pieces, seats, movable = [], onPick, onChoose, label
   const isMovable = (p: Pick) => movable.some((m) => m.seat === p.seat && m.piece === p.piece);
 
   const cells: { cell: Cell; fill: string; safe: boolean }[] = [
-    ...TRACK.map((cell, idx) => ({ cell, fill: isStart(idx) >= 0 ? colorOf(isStart(idx)) : '#FFFBF0', safe: SAFE.has(idx) })),
+    ...TRACK.map((cell, idx) => ({ cell, fill: isStart(idx) >= 0 ? colorOf(isStart(idx)) : '#FFFBF0', safe: isSafe(mode, idx) })),
     ...SEATS.flatMap((s, i) => s.column.map((cell) => ({ cell, fill: colorOf(i), safe: false }))),
   ];
 

@@ -605,6 +605,7 @@ export const yo: Dict = {
   "ludo.r.pieces4": "Ẹlẹ́ṣeré kọ̀ọ̀kan ń darí ère mẹ́rin.",
   "ludo.r.exit": "Ère kan máa jáde kúrò ní ilé rẹ̀ nígbà tí dísì bá fi 6 hàn nìkan.",
   "ludo.r.capture": "Ère tí ìrìn rẹ̀ bá parí lórí ère alátakò kan ṣoṣo máa mú un, ère alátakò náà sì padà sí ilé rẹ̀. A kò lè mú ère tó wà lórí ààbò, tàbí ère méjì tó wà papọ̀.",
+  "ludo.r.captureNoSafe": "Ère tí ìrìn rẹ̀ bá parí lórí ère alátakò máa mú un, ère náà sì padà sí ilé rẹ̀. Kò sí ibi ààbò kankan, àwọn ère tó wà papọ̀ kò sì dáàbò bo ara wọn: tí méjì bá wà lórí ojú kan náà, ọ̀kan nínú wọn ni a máa dá padà.",
   "ludo.r.againNaija": "Tún ju nígbà tí dísì méjèèjì bá fi 6 hàn.",
   "ludo.r.againFlex": "Tún ju nígbà tí o bá ju 6, tí ère kan bá dé ilé, tàbí tí o bá mú ère kan.",
   "ludo.r.againFast": "Tún ju nígbà tí o bá ju 6 tàbí tí o bá mú ère kan.",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, LAST_TRACK, MODES, RULES, SAFE, SEATS, STALL_LIMIT, TRACK, YARD, botPick, handsFor, move, movable, newGame, onlyMove, options, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, SAFE, isSafe, SEATS, STALL_LIMIT, TRACK, YARD, botPick, handsFor, move, movable, newGame, onlyMove, options, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
 import type { Ludo } from '@/lib/ludo';
 
@@ -96,14 +96,54 @@ describe('ludo rules', () => {
     expect(g.turn).toBe(1); // only a double six earns another roll in Naija
     expect(g.dice).toBeNull();
   });
-  it('never captures on a safe cell, or a pair', () => {
+  it('has no safe cells and no protection for pairs: a lone piece is captured even on a star, and one of two is sent back', () => {
+    expect(RULES.naija.safeCells).toBe(false);
+    expect(isSafe('naija', 47)).toBe(false);
     let g = put(newGame(4), 0, [5, YARD, YARD, YARD]);
     g = put(g, 1, [47, YARD, YARD, YARD]);
-    expect(SAFE.has(47)).toBe(true);
-    expect(mv(roll(g, 3, 1), 0, 3).pieces[1]![0]).toBe(47);
+    expect(SAFE.has(47)).toBe(true); // a star cell on the board...
+    const hit = mv(roll(g, 3, 1), 0, 3);
+    expect(hit.pieces[1]![0]).toBe(YARD); // ...but not a safe one in Naija
+    expect(hit.event).toMatchObject({ kind: 'capture', other: 1 });
     let pair = put(newGame(4), 0, [3, YARD, YARD, YARD]);
     pair = put(pair, 1, [45, 45, YARD, YARD]);
-    expect(mv(roll(pair, 3, 1), 0, 3).pieces[1]).toEqual([45, 45, YARD, YARD]);
+    const one = mv(roll(pair, 3, 1), 0, 3);
+    expect(one.pieces[1]).toEqual([YARD, 45, YARD, YARD]); // exactly one of the two goes back
+    expect(one.caps[0]).toBe(1);
+    let four = put(newGame(4), 0, [3, YARD, YARD, YARD]);
+    four = put(four, 1, [45, 45, 45, 45]);
+    expect(mv(roll(four, 3, 1), 0, 3).pieces[1]!.filter((p) => p === YARD)).toHaveLength(1); // still just one
+  });
+  it('sends back one piece in all, when two colours of one player share the cell (two players, Naija)', () => {
+    // Two players: player 1 owns red (seat 1) and blue (seat 3). One of each stands on cell 8 of green's track.
+    let g = put(newGame(2, 1, 'naija'), 0, [5, YARD, YARD, YARD]);
+    g = put(g, 1, [YARD, YARD, YARD, YARD]);
+    g = put(g, 1, [47, YARD, YARD, YARD]);
+    g = put(g, 3, [21, YARD, YARD, YARD]); // seat 3 starts at 39, so 21 steps on is cell (39+21)%52 = 8
+    expect(trackIndex(1, 47)).toBe(trackIndex(0, 8)); // both opposing pieces really are on the cell green lands on
+    expect(trackIndex(3, 21)).toBe(trackIndex(0, 8));
+    const out = mv(roll(g, 3, 1), 0, 3);
+    const back = (out.pieces[1]![0] === YARD ? 1 : 0) + (out.pieces[3]![0] === YARD ? 1 : 0);
+    expect(back).toBe(1);
+  });
+  it('keeps pairs protected in Flex and Fasttrack', () => {
+    for (const mode of ['flex', 'fasttrack'] as const) {
+      expect(RULES[mode].pairsProtect).toBe(true);
+      let pair = put(newGame(4, 1, mode), 0, [3, YARD, YARD, YARD]);
+      pair = put(pair, 1, [45, 45, YARD, YARD]);
+      expect(mv(roll(pair, 3, 1), 0, 3).pieces[1]).toEqual([45, 45, YARD, YARD]);
+      let lone = put(newGame(4, 1, mode), 0, [3, YARD, YARD, YARD]);
+      lone = put(lone, 1, [45, YARD, YARD, YARD]);
+      expect(mv(roll(lone, 3, 1), 0, 3).pieces[1]![0]).toBe(YARD);
+    }
+  });
+  it('keeps safe cells in Flex and Fasttrack: a lone piece on one is not captured', () => {
+    for (const mode of ['flex', 'fasttrack'] as const) {
+      expect(isSafe(mode, 47)).toBe(true);
+      let g = put(newGame(4, 1, mode), 0, [5, YARD, YARD, YARD]);
+      g = put(g, 1, [47, YARD, YARD, YARD]);
+      expect(mv(roll(g, 3, 1), 0, 3).pieces[1]![0]).toBe(47);
+    }
   });
   it('wins as soon as the last piece is home, with a die to spare', () => {
     const g = put(newGame(4), 0, [HOME, HOME, HOME, 55]);

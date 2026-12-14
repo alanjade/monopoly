@@ -53,7 +53,11 @@ export const HOME = 56;
 /** Yard slots as offsets from the yard's top-left cell, in cell units (the centre of each parked piece). */
 export const YARD_SLOTS: readonly (readonly [number, number])[] = [[2, 2], [4, 2], [2, 4], [4, 4]];
 /** Safe cells: every start cell and the star cell eight steps after it. They cannot be captured on. */
+/** The cells that are safe in modes with safe cells (see `isSafe`). */
 export const SAFE: ReadonlySet<number> = new Set(SEATS.flatMap((s) => [s.start, (s.start + 8) % 52]));
+
+/** Is this track cell safe for a piece in this mode? Never in Naija. */
+export const isSafe = (mode: Mode, idx: number): boolean => RULES[mode].safeCells && SAFE.has(idx);
 
 /** Centre of the cell a piece stands on, in cell units; yard and home pieces get a parking spot. */
 export function pieceSpot(seat: number, piece: number, pos: number): readonly [number, number] {
@@ -96,12 +100,16 @@ export interface ModeRules {
   barrier: boolean;
   /** With two players each holds two colours (8 pieces). */
   pairColours: boolean;
+  /** The start cells and the starred cells are safe: a piece standing on one cannot be captured. Naija has none. */
+  safeCells: boolean;
+  /** Two pieces of one colour on a cell protect each other. Without it a capture there sends back one of them (Naija). */
+  pairsProtect: boolean;
 }
 
 export const RULES: Record<Mode, ModeRules> = {
-  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true },
-  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false },
-  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false },
+  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true,  safeCells: false, pairsProtect: false },
+  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false, safeCells: true, pairsProtect: true },
+  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false, safeCells: true, pairsProtect: true },
 };
 
 /**
@@ -185,12 +193,16 @@ function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; eve
 
   let event: Ludo['event'] = { kind: 'none', seat: me };
   const idx = trackIndex(seat, to);
-  if (idx !== null && !SAFE.has(idx)) {
+  if (idx !== null && !isSafe(g.mode, idx)) {
     for (const s of g.seats) {
       if (mine.includes(s)) continue;
       const hit = pieces[s]!.map((p, i) => (trackIndex(s, p) === idx ? i : -1)).filter((i) => i >= 0);
-      // Two pieces of one colour on a cell protect each other: only a lone piece is captured.
-      if (hit.length === 1) { pieces[s]![hit[0]!] = YARD; event = { kind: 'capture', seat: me, other: handOf(g, s)[0]! }; }
+      // Where pairs protect each other only a lone piece is captured. Where they do not (Naija) a landing sends back
+      // one piece, whatever else stands on the cell.
+      if (RULES[g.mode].pairsProtect ? hit.length === 1 : hit.length >= 1) {
+        pieces[s]![hit[0]!] = YARD; event = { kind: 'capture', seat: me, other: handOf(g, s)[0]! };
+        if (!RULES[g.mode].pairsProtect) break;
+      }
     }
   }
   if (to === HOME) event = { kind: 'home', seat: me };
@@ -303,7 +315,7 @@ export function move(g: Ludo, { seat, piece, die }: Step): Ludo {
 
 /** Could an opponent reach this track cell with their next roll (up to both dice on one piece)? */
 function threatened(g: Ludo, idx: number): number {
-  if (SAFE.has(idx)) return 0;
+  if (isSafe(g.mode, idx)) return 0;
   let risk = 0;
   for (const s of g.seats) {
     if (handOf(g, g.turn).includes(s)) continue;
@@ -338,7 +350,7 @@ export function botPick(g: Ludo, level: BotLevel = 'balanced'): Step {
       if (pos === YARD) return sum;
       if (pos === HOME) return sum + w.home;
       const idx = trackIndex(seat, pos);
-      const cover = idx === null || SAFE.has(idx) ? w.safe : -w.danger * threatened(end, idx);
+      const cover = idx === null || isSafe(g.mode, idx) ? w.safe : -w.danger * threatened(end, idx);
       return sum + w.exit + pos + (w.lead * pos * pos) / HOME + cover;
     }, (yards(end.pieces) - before) * w.capture);
   };

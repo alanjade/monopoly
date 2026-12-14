@@ -605,6 +605,7 @@ export const ha: Dict = {
   "ludo.r.pieces4": "Kowane ɗan wasa yana sarrafa guda huɗu.",
   "ludo.r.exit": "Guda tana fita daga gidanta ne kawai idan dice ya nuna 6.",
   "ludo.r.capture": "Guda da motsinta ya ƙare a kan guda ɗaya ta abokin hamayya tana kama ta, guda ta abokin hamayyar kuma ta koma gidanta. Ba a iya kama guda da ke wurin tsaro, ko guda biyu tare.",
+  "ludo.r.captureNoSafe": "Guda da motsinta ya ƙare a kan guda ta abokin hamayya tana kama ta, kuma guda ɗin ta koma gidanta. Babu wurin tsaro, guda da ke tare kuma ba sa kare juna: idan biyu suna wuri ɗaya, ɗaya daga cikinsu ya koma gida.",
   "ludo.r.againNaija": "Sake jefawa idan dice biyun duka sun nuna 6.",
   "ludo.r.againFlex": "Sake jefawa idan ka jefa 6, guda ta isa gida, ko ka kama guda.",
   "ludo.r.againFast": "Sake jefawa idan ka jefa 6 ko ka kama guda.",

@@ -605,6 +605,7 @@ export const pcm: Dict = {
   "ludo.r.pieces4": "Each player control 4 pieces.",
   "ludo.r.exit": "Piece fit comot from im house only when die show 6.",
   "ludo.r.capture": "If your piece finish im move for where one opponent piece dey alone, e capture am and di opponent piece go back to im house. Piece wey dey safe cell, or two pieces wey dey together, dem no fit capture.",
+  "ludo.r.captureNoSafe": "If your piece finish im move for where opponent piece dey, e capture am and dat piece go back to im house. No safe cell dey, and pieces wey dey together no dey protect each other: if two dey one cell, one of dem go go back.",
   "ludo.r.againNaija": "Roll again when both dice show 6.",
   "ludo.r.againFlex": "Roll again when you roll 6, when piece reach home or when you capture one piece.",
   "ludo.r.againFast": "Roll again when you roll 6 or when you capture one piece.",
