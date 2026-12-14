@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import LudoGame from '@/components/LudoGame';
-import { loadLudo } from '@/lib/ludo-session';
+import { defaultConfig, loadLudo } from '@/lib/ludo-session';
+import { newGame } from '@/lib/ludo';
+import type { Ludo } from '@/lib/ludo';
 
 // Reduced motion: pieces jump, so these tests can act straight after a move. Walking has its own tests.
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true })); });
@@ -83,11 +85,15 @@ describe('Ludo game', () => {
     expect(loadLudo()?.g.pieces[0]![0]).toBe(10);
   });
 
-  it('lets you pick the bot level', () => {
-    start();
+  it('lets you pick the bot level before the game starts, and not after', () => {
+    render(<LudoGame />);
     expect(screen.getByRole('button', { name: 'Balanced' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Aggressive' }));
     expect(screen.getByRole('button', { name: 'Aggressive' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(screen.queryByRole('group', { name: 'Bot level' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cautious' })).toBeNull();
+    expect(loadLudo()!.level).toBe('aggressive');
   });
 });
 
@@ -127,5 +133,83 @@ describe('Ludo pass and play, saving', () => {
     window.localStorage.setItem('lagos-tycoon:ludo', '{"g":{"pieces":[1]},"cfg":[]}');
     render(<LudoGame />);
     expect(screen.getByRole('heading', { name: 'Set up Ludo' })).toBeTruthy();
+  });
+});
+
+const KEY = 'lagos-tycoon:ludo';
+/** Continue a saved game: the person (green) to move, with the given pieces and dice already on the table. */
+const resumeAt = (over: Partial<Ludo>, moveSeconds = 30) => {
+  const g = { ...newGame(4, 1, 'naija'), ...over };
+  window.localStorage.setItem(KEY, JSON.stringify({ g, cfg: defaultConfig(), level: 'balanced', moveSeconds, savedAt: 1 }));
+  render(<LudoGame />);
+  fireEvent.click(screen.getByRole('button', { name: 'Continue game' }));
+};
+const pieces = () => loadLudo()!.g.pieces[0]!;
+const withPieces = (green: number[]): number[][] => [green, [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]];
+
+describe('Ludo plays the only move for you', () => {
+  it('brings the first piece out by itself on a six, with no tap', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.999); // two sixes
+    start();
+    fireEvent.click(rollBtn());
+    expect(pieces()).toEqual([-1, -1, -1, -1]);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(pieces()).toEqual([0, -1, -1, -1]); // the first six was played for the player
+    expect(loadLudo()!.g.left).toEqual([6]); // the second six is a real choice (a new piece, or run the first), so it waits
+  });
+
+  it('leaves a real choice to the player', () => {
+    vi.useFakeTimers();
+    resumeAt({ pieces: withPieces([5, 10, -1, -1]), dice: [3, 2], left: [3, 2] });
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(pieces()).toEqual([5, 10, -1, -1]);
+    expect(status()).toBe('Tap a die, then a glowing piece');
+  });
+});
+
+describe('Ludo move clock', () => {
+  const clock = () => screen.queryByRole('timer');
+
+  it('is set up before the game (30 seconds unless changed) and runs while a person is to move', () => {
+    render(<LudoGame />);
+    expect(screen.getByRole('button', { name: '30s' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: '45s' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(clock()!.textContent).toBe('You: 0:45 left');
+    expect(loadLudo()!.moveSeconds).toBe(45);
+  });
+
+  it('counts down, and rolls for the player when the time is up', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0); // a 1 and a 1: nothing to move
+    start();
+    act(() => { vi.advanceTimersByTime(10_000); });
+    expect(clock()!.textContent).toBe('You: 0:20 left');
+    act(() => { vi.advanceTimersByTime(20_500); });
+    expect(status()).toBe('Time’s up, so a move was played for You');
+    expect(loadLudo()!.g.event.kind).toBe('noMove'); // the roll was made for them
+  });
+
+  it('plays a move for the player when the time runs out with the dice on the table, then restarts', () => {
+    vi.useFakeTimers();
+    resumeAt({ pieces: withPieces([5, 10, -1, -1]), dice: [3, 2], left: [3, 2] });
+    expect(clock()!.textContent).toBe('You: 0:30 left');
+    act(() => { vi.advanceTimersByTime(30_500); });
+    expect(loadLudo()!.g.left).toHaveLength(1); // one die was used for them
+    expect(pieces()).not.toEqual([5, 10, -1, -1]);
+    expect(clock()!.textContent).toBe('You: 0:30 left'); // a fresh clock for the other die
+  });
+
+  it('does not run for bots, and is off when set to Off', () => {
+    vi.useFakeTimers();
+    resumeAt({ turn: 1 }); // Bisi, a bot, to move
+    expect(clock()).toBeNull();
+    cleanup();
+    window.localStorage.clear();
+    resumeAt({}, 0);
+    act(() => { vi.advanceTimersByTime(120_000); });
+    expect(clock()).toBeNull();
+    expect(loadLudo()!.g.dice).toBeNull(); // nobody rolled for the player
   });
 });

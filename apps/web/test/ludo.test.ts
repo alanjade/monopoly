@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, LAST_TRACK, MODES, RULES, SAFE, SEATS, STALL_LIMIT, TRACK, YARD, botPick, handsFor, move, movable, newGame, options, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, SAFE, SEATS, STALL_LIMIT, TRACK, YARD, botPick, handsFor, move, movable, newGame, onlyMove, options, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
 import type { Ludo } from '@/lib/ludo';
 
@@ -314,5 +314,37 @@ describe('ludo modes', () => {
       while (s.winner === null && n++ < 60000) s = botTurn(s);
       expect(s.winner, `${mode} game ${game_}`).not.toBeNull();
     }
+  });
+});
+
+describe('onlyMove: no choice, no tap', () => {
+  const rolled = (g: Ludo, a: number, b: number) => roll(g, a, b);
+
+  it('is the one way to use the roll when every piece is still in the yard', () => {
+    const g = rolled(newGame(4, 1, 'naija'), 6, 6);
+    expect(onlyMove(g)).toMatchObject({ seat: 0, die: 6 }); // the four yard pieces are the same move
+  });
+
+  it('is null when there is a choice of piece, or of die', () => {
+    const two = rolled(put(newGame(4, 1, 'flex'), 0, [5, 10, YARD, YARD]), 3, 3);
+    expect(onlyMove(two)).toBeNull(); // two pieces could move
+    const dice = rolled(put(newGame(4, 1, 'naija'), 0, [5, YARD, YARD, YARD]), 3, 4);
+    expect(onlyMove(dice)).toBeNull(); // one piece, but either die first
+  });
+
+  it('treats pieces standing together as one choice', () => {
+    const g = rolled(put(newGame(4, 1, 'flex'), 0, [10, 10, YARD, YARD]), 2, 2);
+    expect(onlyMove(g)).toMatchObject({ seat: 0, die: 2 });
+  });
+
+  it('is the last die when only one piece and one die are left', () => {
+    let g = rolled(put(newGame(4, 1, 'naija'), 0, [5, YARD, YARD, YARD]), 3, 4);
+    g = mv(g, 0, 3);
+    expect(onlyMove(g)).toMatchObject({ seat: 0, piece: 0, die: 4 });
+  });
+
+  it('is null when nothing can move, before the roll, and after a win', () => {
+    expect(onlyMove(newGame(4, 1, 'naija'))).toBeNull();
+    expect(onlyMove(rolled(newGame(4, 1, 'flex'), 3, 3))).toBeNull(); // no six: nothing to bring out
   });
 });

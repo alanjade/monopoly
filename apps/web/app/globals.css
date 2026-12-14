@@ -469,3 +469,52 @@ button.lg-player { border: 0; font: inherit; color: inherit; text-align: left; c
 .botlevels .chips-level { display: flex; gap: 6px; width: 100%; }
 .botlevels .chips-level .chip { padding: 8px 0; font-size: 13px; background: var(--moss); color: var(--cream); }
 .botlevels .chips-level .chip[aria-pressed='true'] { background: var(--cream); color: var(--ink); }
+
+/* ---- Ludo layout ----
+   Portrait: the board takes the height that is left (--chrome is everything else), never wider than the column.
+   Landscape and wide screens: board on the left, the controls stacked beside it, so nothing needs scrolling. */
+.ludo-screen { --chrome: 410px; --board: min(100%, max(240px, calc(100dvh - var(--chrome)))); max-width: min(100%, 720px); }
+.ludo-screen .lg-board-wrap { width: var(--board); max-width: none; aspect-ratio: 1; }
+.lg-clock p { margin: 0 0 4px; font-size: 13px; text-align: center; opacity: .9; }
+.lg-clock.low p { color: var(--orange); font-weight: 700; opacity: 1; }
+.ludo-theme .clockbar { background: rgba(255, 255, 255, .16); }
+.ludo-theme .clockbar span { background: var(--orange); }
+.ludo-theme .lg-clock.low .clockbar span { background: #FF6B4A; }
+.lg-row .lg-player { flex: 0 1 auto; max-width: 50%; }
+
+/* A short phone held upright: less padding and smaller pills, so the dice and the Roll button stay on screen. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .ludo-screen { --chrome: 330px; padding: 8px 16px 12px; gap: 6px; }
+  .ludo-screen .lg-top h1 { font-size: 20px; }
+  .ludo-screen .lg-top .btn.small { min-height: 34px; padding: 0 12px; }
+  .ludo-screen .lg-tools { gap: 6px; }
+  .ludo-screen .lg-tools .chip { padding-top: 4px; padding-bottom: 4px; }
+  .ludo-screen .lg-row { min-height: 0; }
+  .ludo-screen .lg-player { padding: 4px 10px 4px 4px; }
+  .ludo-screen .lg-avatar { width: 30px; height: 30px; }
+  .ludo-screen .lg-dock { padding-top: 0; }
+}
+
+/* Wider than tall (a phone on its side, a tablet or a desktop window): board left, controls right. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .ludo-screen {
+    --board: max(200px, min(calc(100dvh - 32px), calc(100vw - 416px), 780px));
+    max-width: none; display: grid; grid-template-columns: var(--board) minmax(240px, 340px); grid-template-rows: repeat(7, auto);
+    justify-content: center; align-content: center; align-items: center; column-gap: 28px; row-gap: 10px; padding: 16px 24px;
+  }
+  .ludo-screen .lg-board-wrap { grid-column: 1; grid-row: 1 / span 7; }
+  .ludo-screen .lg-top { grid-column: 2; grid-row: 1; }
+  .ludo-screen .lg-tools { grid-column: 2; grid-row: 2; }
+  .ludo-screen .lg-rowa { grid-column: 2; grid-row: 3; }
+  .ludo-screen .lg-rowb { grid-column: 2; grid-row: 4; }
+  .ludo-screen .lg-dock { grid-column: 2; grid-row: 5; margin-top: 0; padding-top: 0; }
+  .ludo-screen .lg-clock { grid-column: 2; grid-row: 6; }
+  .ludo-screen .lg-status { grid-column: 2; grid-row: 7; }
+  .ludo-screen .lg-row .lg-player { flex: 1 1 0; max-width: none; }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .ludo-screen { row-gap: 6px; padding-top: 12px; padding-bottom: 12px; --board: max(200px, min(calc(100dvh - 24px), calc(100vw - 416px), 780px)); }
+  .ludo-screen .lg-avatar { width: 30px; height: 30px; }
+  .ludo-screen .lg-player { padding: 4px 10px 4px 4px; }
+  .ludo-screen .lg-row { min-height: 0; }
+}

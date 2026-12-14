@@ -573,6 +573,8 @@ export const yo: Dict = {
   "ludo.boardAria": "Pátákó Ludo",
   "ludo.thinking": "{name} ń ronú…",
   "ludo.botLevel": "Ipele bọ́ọ̀tì",
+  "ludo.clock": "{name}: {time} ló kù",
+  "ludo.timeUp": "Àkókò parí, nítorí náà a gbé ìgbésẹ̀ fún {name}",
   "ludo.setupTitle": "Ṣètò Ludo",
   "ludo.playersN": "Àwọn ẹlẹ́ṣin {n}",
   "ludo.human": "Èèyàn",

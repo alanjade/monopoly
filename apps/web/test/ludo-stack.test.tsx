@@ -113,46 +113,38 @@ describe('choosing between stacked pieces in a game', () => {
 
 describe('changing a player during a Ludo game', () => {
   const start = () => { render(<LudoGame />); fireEvent.click(screen.getByRole('button', { name: 'Start game' })); };
-  const levelButton = (name: string) => within(screen.getByRole('group', { name: 'Bot level' })).getByRole('button', { name });
-
-  it('tapping a player changes that bot only, and the choice is saved', () => {
+  it('has no bot level controls once the game is on, and the sheet only hands a seat to a person or a bot', () => {
     start();
-    expect(levelButton('Balanced').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('group', { name: 'Bot level' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Change Bisi' }));
     const sheet = screen.getByRole('dialog', { name: 'Change Bisi' });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Bot: Cautious' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(loadLudo()!.cfg[1]).toMatchObject({ bot: true, level: 'cautious' });
-    expect(loadLudo()!.cfg[2]!.level).toBeUndefined();
-    expect(screen.getByRole('button', { name: 'Change Bisi' }).textContent).toContain('Cautious');
-    // The three bots are no longer all at one level, so none of the shared buttons claims to be on.
-    for (const l of ['Cautious', 'Balanced', 'Aggressive']) expect(levelButton(l).getAttribute('aria-pressed')).toBe('false');
+    expect(within(sheet).getAllByRole('button').map((b) => b.textContent)).toEqual(['Person', 'Bot', 'Back']);
   });
 
-  it('the shared buttons put every bot on one level again', () => {
+  it('handing a bot to a person and back does not change its level', () => {
     start();
-    fireEvent.click(screen.getByRole('button', { name: 'Change Bisi' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bot: Cautious' }));
-    fireEvent.click(levelButton('Aggressive'));
-    expect(levelButton('Aggressive').getAttribute('aria-pressed')).toBe('true');
-    expect(loadLudo()!.cfg.every((c) => c.level === undefined)).toBe(true);
-    expect(loadLudo()!.level).toBe('aggressive');
-    for (const n of ['Bisi', 'Emeka', 'Zainab']) expect(screen.getByRole('button', { name: `Change ${n}` }).textContent).toContain('Aggressive');
-  });
-
-  it('a bot can be handed to a person and back, and a bot level survives Continue', () => {
-    start();
+    const before = loadLudo()!;
     fireEvent.click(screen.getByRole('button', { name: 'Change Bisi' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Person' }));
     expect(loadLudo()!.cfg[1]).toMatchObject({ bot: false });
     expect(screen.getByRole('button', { name: 'Change Bisi' }).textContent).not.toMatch(/Balanced|Cautious|Aggressive/);
-    fireEvent.click(screen.getByRole('button', { name: 'Change Emeka' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Bot: Aggressive' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change Bisi' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Bot' }));
+    expect(loadLudo()!.cfg[1]).toMatchObject({ bot: true });
+    expect(loadLudo()!.cfg[1]!.level).toBeUndefined();
+    expect(loadLudo()!.level).toBe(before.level);
+    expect(screen.getByRole('button', { name: 'Change Bisi' }).textContent).toContain('Balanced');
+  });
+
+  it('the level chosen at setup is the one every bot plays at, also after Continue', () => {
+    render(<LudoGame />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aggressive' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    for (const n of ['Bisi', 'Emeka', 'Zainab']) expect(screen.getByRole('button', { name: `Change ${n}` }).textContent).toContain('Aggressive');
     cleanup();
     render(<LudoGame />);
     fireEvent.click(screen.getByRole('button', { name: 'Continue game' }));
     expect(screen.getByRole('button', { name: 'Change Emeka' }).textContent).toContain('Aggressive');
-    expect(screen.getByRole('button', { name: 'Change Bisi' }).textContent).not.toMatch(/Aggressive|Balanced|Cautious/);
   });
 
   it('Back closes the sheet without changing anything', () => {

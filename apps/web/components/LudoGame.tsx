@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, movable, newGame, options, pass, roll, stuck } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, movable, newGame, onlyMove, options, pass, roll, stuck } from '@/lib/ludo';
 import type { Ludo, Mode } from '@/lib/ludo';
-import { BOT_LEVELS, clearLudo, defaultConfig, levelOf, loadLudo, saveLudo } from '@/lib/ludo-session';
+import { BOT_LEVELS, DEFAULT_MOVE_SECONDS, MOVE_CHOICES, clearLudo, defaultConfig, levelOf, loadLudo, saveLudo } from '@/lib/ludo-session';
+import { clockText, useCountdown } from '@/lib/countdown';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
@@ -18,6 +19,8 @@ import type { Pick } from './LudoBoard';
 const LEVELS = BOT_LEVELS;
 const BOT_MS = 750;
 const STUCK_MS = 1100;
+/** A pause before the only possible move is played, so the player sees the dice first. */
+const AUTO_MS = 600;
 type T = ReturnType<typeof useT>;
 const RULE_LINES: Record<Mode, readonly Parameters<T>[0][]> = {
   naija: ['ludo.r.dice2', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againNaija'],
@@ -48,15 +51,15 @@ const LevelPicker = ({ level, onPick, t }: { level: BotLevel | null; onPick: (l:
   </div>
 );
 
-/** Change one player in the middle of a game: a person, or a bot at any level. */
-function PlayerSheet({ name, bot, onSet, onClose, t }: { name: string; bot: BotLevel | null; onSet: (bot: BotLevel | null) => void; onClose: () => void; t: T }) {
+/** Hand one player over to a bot, or back to a person, in the middle of a game. A bot keeps the level the game was set up with. */
+function PlayerSheet({ name, bot, onSet, onClose, t }: { name: string; bot: boolean; onSet: (bot: boolean) => void; onClose: () => void; t: T }) {
   return (
     <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={t('ludo.changePlayer', { name })} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
       <div className="inner">
         <h1>{name}</h1>
         <div className="lg-sheet">
-          <button className="btn choice" aria-pressed={bot === null} autoFocus onClick={() => onSet(null)}>{t('ludo.human')}</button>
-          {LEVELS.map((l) => <button key={l} className="btn choice" aria-pressed={bot === l} onClick={() => onSet(l)}>{t('ludo.botAs', { level: t(`setup.${l}` as const) })}</button>)}
+          <button className="btn choice" aria-pressed={!bot} autoFocus onClick={() => onSet(false)}>{t('ludo.human')}</button>
+          <button className="btn choice" aria-pressed={bot} onClick={() => onSet(true)}>{t('ludo.bot')}</button>
         </div>
         <button className="btn ghost" onClick={onClose}>{t('common.back')}</button>
       </div>
@@ -87,9 +90,10 @@ function PieceChooser({ options, g, nameOf, onPick, onClose, t }: { options: Pic
 /** Two or four players, so the four colours always share out evenly (two each, or one each). Three is not offered. */
 const PLAYER_COUNTS = [2, 4] as const;
 
-function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, onStart, t }: {
+function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, moveSeconds, setMoveSeconds, onStart, t }: {
   cfg: LudoSeatConfig[]; setCfg: (c: LudoSeatConfig[]) => void; count: number; setCount: (n: number) => void;
-  mode: Mode; setMode: (m: Mode) => void; level: BotLevel; setLevel: (l: BotLevel) => void; onStart: () => void; t: T;
+  mode: Mode; setMode: (m: Mode) => void; level: BotLevel; setLevel: (l: BotLevel) => void;
+  moveSeconds: number; setMoveSeconds: (s: number) => void; onStart: () => void; t: T;
 }) {
   const hands = handsFor(mode, count);
   const seats = hands.map((h) => h[0]!);
@@ -122,6 +126,12 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, o
       </div>
       {count === 2 && RULES[mode].pairColours && <p>{t('ludo.twoColours')}</p>}
       <div className="light-levels"><b style={{ fontSize: 14 }}>{t('ludo.botLevel')}</b><LevelPicker level={level} onPick={setLevel} t={t} /></div>
+      <div className="light-levels">
+        <b style={{ fontSize: 14 }}>{t('opt.turnTime')}</b>
+        <div className="lg-levels" role="group" aria-label={t('opt.turnTime')}>
+          {MOVE_CHOICES.map((s) => <button key={s} className="chip" aria-pressed={moveSeconds === s} onClick={() => setMoveSeconds(s)}>{s ? `${s}s` : t('opt.off')}</button>)}
+        </div>
+      </div>
       {!anyHuman && <div className="toast" role="alert">{t('ludo.noHuman')}</div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={!anyHuman} onClick={onStart}>{t('ludo.start')}</button>
@@ -140,6 +150,10 @@ export default function LudoGame() {
   const [mode, setMode] = useState<Mode>('naija');
   const [cfg, setCfg] = useState<LudoSeatConfig[]>(() => defaultConfig());
   const [level, setLevel] = useState<BotLevel>('balanced');
+  /** Seconds a person has for each move before one is played for them; 0 for no limit. */
+  const [moveSeconds, setMoveSeconds] = useState(DEFAULT_MOVE_SECONDS);
+  /** Shown for a few seconds after a move was played for a player whose time ran out. */
+  const [timeUp, setTimeUp] = useState<string | null>(null);
   const [g, setG] = useState<Ludo>(() => newGame(4));
   const [rollKey, setRollKey] = useState(0);
   const [shown, setShown] = useState<number[]>([1, 1]);
@@ -165,24 +179,22 @@ export default function LudoGame() {
   const die = choices.some((c) => c.die === picked) ? picked! : (choices[0]?.die ?? null);
   const name = (s: number) => cfg[s]!.name.trim() || SEATS[s]!.name;
   const botOf = (seat: number): BotLevel | null => (cfg[seat]!.bot ? levelOf(cfg, seat, level) : null);
-  // The level every bot is at, or null when they differ (so none of the three buttons claims to be on).
-  const levels = g.hands.map((h) => botOf(h[0]!)).filter((l): l is BotLevel => l !== null);
-  const sameLevel = levels.length > 0 && levels.every((l) => l === levels[0]) ? levels[0]! : null;
-  const setAllBots = (l: BotLevel) => { setLevel(l); setCfg(cfg.map(({ level: _own, ...c }) => c)); };
-  const setPlayer = (seat: number, bot: BotLevel | null) => setCfg(cfg.map((c, i) => (i === seat ? { ...c, bot: bot !== null, level: bot ?? undefined } : c)));
+  // A bot's level is chosen when the game is set up and stays for the whole game; only who plays a seat can change.
+  const setPlayer = (seat: number, bot: boolean) => setCfg(cfg.map((c, i) => (i === seat ? { ...c, bot } : c)));
   const nameOnBoard = (s: number) => (g.hands.some((h) => h.length > 1) ? `${name(handOf(g, s)[0]!)} ${SEATS[s]!.name}` : name(s));
-  const move1 = (p: Pick) => { if (die !== null) setG((cur) => (human(cur.turn) ? move(cur, { seat: p.seat, piece: p.piece, die }) : cur)); };
+  const move1 = (p: Pick) => { if (die !== null) setTimeUp(null); if (die !== null) setG((cur) => (human(cur.turn) ? move(cur, { seat: p.seat, piece: p.piece, die }) : cur)); };
 
   const start = (n = count) => {
     const game = newGame(n, 1, mode);
     setCount(n); setG(game); setShown([1, 1]); setPicked(null); setScreen('play');
-    saveLudo({ g: game, cfg, level });
+    saveLudo({ g: game, cfg, level, moveSeconds });
   };
-  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setCount(s.g.hands.length); setMode(s.g.mode); setG(s.g); setShown(s.g.dice ?? [1, 1]); setScreen('play'); };
+  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setMoveSeconds(s.moveSeconds ?? DEFAULT_MOVE_SECONDS); setCount(s.g.hands.length); setMode(s.g.mode); setG(s.g); setShown(s.g.dice ?? [1, 1]); setScreen('play'); };
 
-  useEffect(() => { if (screen === 'play') saveLudo({ g, cfg, level }); }, [g, cfg, level, screen]);
+  useEffect(() => { if (screen === 'play') saveLudo({ g, cfg, level, moveSeconds }); }, [g, cfg, level, moveSeconds, screen]);
 
-  const doRoll = () => {
+  const doRoll = (auto = false) => {
+    if (!auto) setTimeUp(null);
     const d = () => 1 + Math.floor(Math.random() * 6);
     const [a, b] = [d(), d()];
     playCue('roll');
@@ -194,13 +206,28 @@ export default function LudoGame() {
   useEffect(() => {
     if (screen !== 'play' || walking || g.winner !== null) return;
     if (stuck(g)) { const id = setTimeout(() => setG((cur) => pass(cur)), STUCK_MS); return () => clearTimeout(id); }
-    if (human(g.turn)) return;
+    if (human(g.turn)) {
+      // A person with only one legal move does not have to tap it.
+      if (!onlyMove(g)) return;
+      const only = setTimeout(() => setG((cur) => { const step = human(cur.turn) ? onlyMove(cur) : null; return step ? move(cur, step) : cur; }), AUTO_MS);
+      return () => clearTimeout(only);
+    }
     const id = setTimeout(() => {
       if (g.dice === null) doRoll();
       else setG((cur) => { const step = botPick(cur, levelOf(cfg, cur.turn, level)); return move(cur, step); });
     }, BOT_MS);
     return () => clearTimeout(id);
   }, [g, cfg, level, screen, walking]);
+
+  // The clock on a person's move. Out of time, the roll or the move is played for them (the way a balanced bot would).
+  const timed = moveSeconds > 0 && mine && !(g.dice !== null && choices.length === 0);
+  const clock = useCountdown(moveSeconds, `${g.turn}:${g.dice?.join('') ?? '-'}:${g.left.join('')}`, timed, () => {
+    setChoose(null); setPicked(null);
+    setTimeUp(t('ludo.timeUp', { name: name(g.turn) }));
+    setTimeout(() => setTimeUp(null), 4000);
+    if (g.dice === null) doRoll(true);
+    else setG((cur) => (human(cur.turn) && cur.dice !== null && options(cur).length > 0 ? move(cur, botPick(cur, 'balanced')) : cur));
+  });
 
   // A chooser belongs to one roll: drop it when the turn or the dice move on.
   useEffect(() => { if (choose && !(mine && g.dice !== null)) setChoose(null); }, [choose, mine, g.dice]);
@@ -221,7 +248,7 @@ export default function LudoGame() {
   }
 
   if (screen === 'setup') {
-    return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} mode={mode} setMode={setMode} level={level} setLevel={setLevel} onStart={() => start()} t={t} />;
+    return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} mode={mode} setMode={setMode} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={() => start()} t={t} />;
   }
 
   const shownName = name(g.turn);
@@ -247,12 +274,10 @@ export default function LudoGame() {
 
       <div className="lg-tools">
         <span className="lg-label" aria-label={t('ludo.mode')}>{t(`ludo.mode.${g.mode}` as const)}</span>
-        <span className="lg-label">{t('ludo.botLevel')}</span>
-        <LevelPicker level={sameLevel} onPick={setAllBots} t={t} />
         <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>
       </div>
 
-      <div className="lg-row">{g.hands.filter((h) => h[0] === 1 || h[0] === 2).map((h) => <Player key={h[0]} hand={h} g={g} name={name(h[0]!)} bot={botOf(h[0]!)} onTap={() => setEditing(h[0]!)} t={t} />)}</div>
+      <div className="lg-row lg-rowa">{g.hands.filter((h) => h[0] === 1 || h[0] === 2).map((h) => <Player key={h[0]} hand={h} g={g} name={name(h[0]!)} bot={botOf(h[0]!)} onTap={() => setEditing(h[0]!)} t={t} />)}</div>
 
       <div className={`lg-board-wrap${walking ? ' walking' : ''}`}>
         <LudoBoard
@@ -266,7 +291,7 @@ export default function LudoGame() {
         />
       </div>
 
-      <div className="lg-row">{g.hands.filter((h) => h[0] === 0 || h[0] === 3).map((h) => <Player key={h[0]} hand={h} g={g} name={name(h[0]!)} bot={botOf(h[0]!)} onTap={() => setEditing(h[0]!)} t={t} />)}</div>
+      <div className="lg-row lg-rowb">{g.hands.filter((h) => h[0] === 0 || h[0] === 3).map((h) => <Player key={h[0]} hand={h} g={g} name={name(h[0]!)} bot={botOf(h[0]!)} onTap={() => setEditing(h[0]!)} t={t} />)}</div>
 
       <div className="lg-dock">
         <div className="lg-dice" key={rollKey}>
@@ -285,12 +310,18 @@ export default function LudoGame() {
             );
           })}
         </div>
-        <button className="btn orange lg-roll" disabled={!mine || g.dice !== null} onClick={doRoll}>{t('ludo.roll')}</button>
+        <button className="btn orange lg-roll" disabled={!mine || g.dice !== null} onClick={() => doRoll()}>{t('ludo.roll')}</button>
       </div>
-      <p className="lg-status" role="status" aria-live="polite">{status}</p>
+      {timed && (
+        <div className={`lg-clock${clock <= 5 ? ' low' : ''}`}>
+          <p role="timer" aria-label={t('ludo.clock', { name: shownName, time: clockText(clock) })}>{t('ludo.clock', { name: shownName, time: clockText(clock) })}</p>
+          <div className="clockbar" aria-hidden="true"><span style={{ width: `${(clock / moveSeconds) * 100}%` }} /></div>
+        </div>
+      )}
+      <p className="lg-status" role="status" aria-live="polite">{timeUp ?? status}</p>
 
       {choose && <PieceChooser options={choose} g={g} nameOf={nameOnBoard} onPick={(p) => { setChoose(null); move1(p); }} onClose={() => setChoose(null)} t={t} />}
-      {editing !== null && <PlayerSheet name={name(editing)} bot={botOf(editing)} onSet={(b) => { setPlayer(editing, b); setEditing(null); }} onClose={() => setEditing(null)} t={t} />}
+      {editing !== null && <PlayerSheet name={name(editing)} bot={cfg[editing]!.bot} onSet={(b) => { setPlayer(editing, b); setEditing(null); }} onClose={() => setEditing(null)} t={t} />}
 
       {g.winner !== null && !walking && (
         <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={status}>

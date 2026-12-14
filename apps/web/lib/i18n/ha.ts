@@ -573,6 +573,8 @@ export const ha: Dict = {
   "ludo.boardAria": "Allon Ludo",
   "ludo.thinking": "{name} yana tunani…",
   "ludo.botLevel": "Matakin bot",
+  "ludo.clock": "{name}: saura {time}",
+  "ludo.timeUp": "Lokaci ya kare, an yi motsi ga {name}",
   "ludo.setupTitle": "Saita Ludo",
   "ludo.playersN": "Ƴan wasa {n}",
   "ludo.human": "Mutum",

@@ -573,6 +573,8 @@ export const pcm: Dict = {
   "ludo.boardAria": "Ludo board",
   "ludo.thinking": "{name} dey think…",
   "ludo.botLevel": "Bot level",
+  "ludo.clock": "{name}: {time} remain",
+  "ludo.timeUp": "Time don finish, so we play for {name}",
   "ludo.setupTitle": "Set up Ludo",
   "ludo.playersN": "{n} players",
   "ludo.human": "Person",

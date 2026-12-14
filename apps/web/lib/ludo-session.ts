@@ -4,10 +4,13 @@ import type { Ludo } from './ludo';
 
 /** `level`: this bot's own level; without it the bot plays at the game's level. */
 export interface LudoSeatConfig { name: string; bot: boolean; level?: BotLevel }
-export interface LudoSession { g: Ludo; cfg: LudoSeatConfig[]; level: BotLevel; savedAt: number }
+/** `moveSeconds`: time a person has for each move before one is played for them; 0 is no limit (absent in older saves). */
+export interface LudoSession { g: Ludo; cfg: LudoSeatConfig[]; level: BotLevel; moveSeconds?: number; savedAt: number }
 
 const KEY = 'lagos-tycoon:ludo';
 export const BOT_LEVELS: readonly BotLevel[] = ['cautious', 'balanced', 'aggressive'];
+export const MOVE_CHOICES = [0, 20, 30, 45] as const;
+export const DEFAULT_MOVE_SECONDS = 30;
 
 /** The level a bot at `seat` plays at: its own, else the game's. */
 export const levelOf = (cfg: LudoSeatConfig[], seat: number, fallback: BotLevel): BotLevel => cfg[seat]?.level ?? fallback;
@@ -63,6 +66,7 @@ export function loadLudo(): LudoSession | null {
     if (s.g && !s.g.hands && s.g.seats?.length === 4) s.g.hands = [[0], [1], [2], [3]];
     if (!isGame(s.g) || s.g.winner !== null || !Array.isArray(s.cfg) || s.cfg.length !== 4) return null;
     if (!s.cfg.every((c) => typeof c.name === 'string' && typeof c.bot === 'boolean' && (c.level === undefined || BOT_LEVELS.includes(c.level)))) return null;
+    s.moveSeconds = (MOVE_CHOICES as readonly unknown[]).includes(s.moveSeconds) ? s.moveSeconds : DEFAULT_MOVE_SECONDS;
     return s;
   } catch { return null; }
 }

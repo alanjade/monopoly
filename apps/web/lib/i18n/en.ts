@@ -571,6 +571,8 @@ export const en = {
   "ludo.boardAria": "Ludo board",
   "ludo.thinking": "{name} is thinking…",
   "ludo.botLevel": "Bot level",
+  "ludo.clock": "{name}: {time} left",
+  "ludo.timeUp": "Time’s up, so a move was played for {name}",
   "ludo.setupTitle": "Set up Ludo",
   "ludo.playersN": "{n} players",
   "ludo.human": "Person",

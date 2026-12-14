@@ -573,6 +573,8 @@ export const ig: Dict = {
   "ludo.boardAria": "Bọọdụ Ludo",
   "ludo.thinking": "{name} na-eche echiche…",
   "ludo.botLevel": "Ọkwa bọt",
+  "ludo.clock": "{name}: {time} fọdụrụ",
+  "ludo.timeUp": "Oge agwụla, yabụ anyị mere ije maka {name}",
   "ludo.setupTitle": "Doo Ludo",
   "ludo.playersN": "Ndị egwuregwu {n}",
   "ludo.human": "Mmadụ",

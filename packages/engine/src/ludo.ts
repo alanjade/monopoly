@@ -230,6 +230,17 @@ export function options(g: Ludo): Step[] {
   });
 }
 
+/**
+ * The move to play for the player, when they have no choice: every legal step uses the same die on pieces standing
+ * in the same place (one piece, or pieces together, or all still in the yard). Null when there is a choice or no move.
+ */
+export function onlyMove(g: Ludo): Step | null {
+  const [first, ...rest] = options(g);
+  if (!first) return null;
+  const at = (s: Step) => g.pieces[s.seat]![s.piece];
+  return rest.every((o) => o.seat === first.seat && o.die === first.die && at(o) === at(first)) ? first : null;
+}
+
 /** Pieces that may move now, with one particular die or with any. */
 export function movable(g: Ludo, die?: number): { seat: number; piece: number }[] {
   const found = new Map<string, { seat: number; piece: number }>();
