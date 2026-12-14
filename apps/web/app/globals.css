@@ -411,3 +411,6 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 @media (prefers-reduced-motion: reduce) { .lg-piece { transition: none; } .lg-piece.can .lg-ring, .lg-die .die { animation: none; } }
 html[data-reduce-motion='on'] .lg-piece { transition: none; }
 html[data-reduce-motion='on'] .lg-piece.can .lg-ring, html[data-reduce-motion='on'] .lg-die .die { animation: none; }
+.light-levels { display: flex; flex-direction: column; gap: 8px; }
+.light .lg-levels .chip { background: var(--mist); color: var(--ink); }
+.light .lg-levels .chip[aria-pressed='true'] { background: var(--ink); color: #fff; }

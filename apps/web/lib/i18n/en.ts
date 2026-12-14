@@ -566,6 +566,16 @@ export const en = {
   "ludo.boardAria": "Ludo board",
   "ludo.thinking": "{name} is thinking…",
   "ludo.botLevel": "Bot level",
+  "ludo.setupTitle": "Set up Ludo",
+  "ludo.playersN": "{n} players",
+  "ludo.human": "Person",
+  "ludo.bot": "Bot",
+  "ludo.start": "Start game",
+  "ludo.turnRoll": "{name}: roll the die",
+  "ludo.continue": "Continue game",
+  "ludo.savedNote": "Saved on this phone",
+  "ludo.nameOf": "Name of player {n}",
+  "ludo.noHuman": "Pick at least one person",
 } as const;
 
 export type Key = keyof typeof en;

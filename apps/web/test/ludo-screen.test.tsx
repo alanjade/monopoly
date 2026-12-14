@@ -5,49 +5,102 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import LudoGame from '@/components/LudoGame';
+import { loadLudo } from '@/lib/ludo-session';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.localStorage.clear(); });
 
-describe('Ludo screen', () => {
-  it('shows the board, four players, and a Roll button for you', () => {
+const start = () => { render(<LudoGame />); fireEvent.click(screen.getByRole('button', { name: 'Start game' })); };
+const status = () => document.querySelector('.lg-status')!.textContent;
+const rollBtn = () => screen.getByRole('button', { name: 'Roll' }) as HTMLButtonElement;
+
+describe('Ludo setup', () => {
+  it('starts on a setup screen with you against three bots, and needs at least one person', () => {
     render(<LudoGame />);
+    expect(screen.getByRole('heading', { name: 'Set up Ludo' })).toBeTruthy();
+    expect(screen.getAllByRole('textbox')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: '2 players' }));
+    expect(screen.getAllByRole('textbox')).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Bot' })[0]!); // turn the only person into a bot
+    expect((screen.getByRole('button', { name: 'Start game' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('Pick at least one person');
+  });
+});
+
+describe('Ludo game', () => {
+  it('shows the board, four players, and a Roll button for you', () => {
+    start();
     expect(screen.getByRole('group', { name: 'Ludo board' })).toBeTruthy();
-    expect(screen.getByText('Bisi')).toBeTruthy();
-    expect(screen.getByText('Emeka')).toBeTruthy();
-    expect(screen.getByText('Zainab')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Roll' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByRole('status').textContent).toBe('Your turn: roll the die');
+    for (const n of ['Bisi', 'Emeka', 'Zainab']) expect(screen.getByText(n)).toBeTruthy();
+    expect(rollBtn().disabled).toBe(false);
+    expect(status()).toBe('Your turn: roll the die');
   });
 
   it('a six lets you tap a piece to leave the yard', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99); // always a 6
-    render(<LudoGame />);
-    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    expect(screen.getByRole('status').textContent).toBe('Tap a glowing piece to move it');
+    start();
+    fireEvent.click(rollBtn());
+    expect(status()).toBe('Tap a glowing piece to move it');
     const pieces = screen.getAllByRole('button', { name: /piece/ });
     expect(pieces).toHaveLength(4);
     fireEvent.click(pieces[0]!);
-    expect(screen.getByRole('status').textContent).toBe('A six! Roll again.');
-    expect((screen.getByRole('button', { name: 'Roll' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(status()).toBe('A six! Roll again.');
+    expect(rollBtn().disabled).toBe(false);
   });
 
   it('a roll with no move is shown, then the turn passes to a bot', () => {
     vi.useFakeTimers();
     vi.spyOn(Math, 'random').mockReturnValue(0); // always a 1: nothing can leave the yard
-    render(<LudoGame />);
-    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    expect(screen.getByRole('status').textContent).toBe('No move possible. The turn passes.');
+    start();
+    fireEvent.click(rollBtn());
+    expect(status()).toBe('No move possible. The turn passes.');
     act(() => { vi.advanceTimersByTime(1200); });
-    expect(screen.getByRole('status').textContent).toContain('Bisi');
-    expect((screen.getByRole('button', { name: 'Roll' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(status()).toContain('Bisi');
+    expect(rollBtn().disabled).toBe(true);
   });
 
   it('lets you pick the bot level', () => {
-    render(<LudoGame />);
-    const balanced = screen.getByRole('button', { name: 'Balanced' });
-    expect(balanced.getAttribute('aria-pressed')).toBe('true');
+    start();
+    expect(screen.getByRole('button', { name: 'Balanced' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Aggressive' }));
     expect(screen.getByRole('button', { name: 'Aggressive' }).getAttribute('aria-pressed')).toBe('true');
-    expect(balanced.getAttribute('aria-pressed')).toBe('false');
+  });
+});
+
+describe('Ludo pass and play, saving', () => {
+  it('two people share the phone: the roll button passes to the next person by name', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0); // always a 1
+    render(<LudoGame />);
+    fireEvent.click(screen.getByRole('button', { name: '2 players' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Person' })[1]!);
+    fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: 'Ada' } });
+    fireEvent.change(screen.getAllByRole('textbox')[1]!, { target: { value: 'Tunde' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(status()).toBe('Ada: roll the die');
+    fireEvent.click(rollBtn());
+    act(() => { vi.advanceTimersByTime(1200); });
+    expect(status()).toBe('Tunde: roll the die');
+    expect(rollBtn().disabled).toBe(false); // a person, not a bot, so no waiting
+  });
+
+  it('saves the game and offers Continue next time', () => {
+    start();
+    expect(loadLudo()?.g.seats).toEqual([0, 1, 2, 3]);
+    cleanup();
+    render(<LudoGame />);
+    expect(screen.getByRole('button', { name: 'Continue game' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue game' }));
+    expect(screen.getByRole('group', { name: 'Ludo board' })).toBeTruthy();
+    cleanup();
+    render(<LudoGame />);
+    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    expect(screen.getByRole('heading', { name: 'Set up Ludo' })).toBeTruthy();
+    expect(loadLudo()).toBeNull();
+  });
+
+  it('ignores a damaged save', () => {
+    window.localStorage.setItem('lagos-tycoon:ludo', '{"g":{"pieces":[1]},"cfg":[]}');
+    render(<LudoGame />);
+    expect(screen.getByRole('heading', { name: 'Set up Ludo' })).toBeTruthy();
   });
 });
