@@ -139,6 +139,84 @@ describe('bot decisions', () => {
     expect(botAction(back, 0, 'balanced')).toEqual({ type: 'ROLL' });       // already asked this round
   });
 
+  describe('negotiating', () => {
+    const LEVELS: BotLevel[] = ['cautious', 'balanced', 'aggressive'];
+    const RANGE: Record<BotLevel, [number, number]> = { cautious: [2.5, 3.4], balanced: [2.9, 3.7], aggressive: [3.2, 3.9] };
+    // Seat 0 holds Brown 1; seat 1 holds Brown 3 (₦60), the square that completes the set.
+    const asking = (): GameState => { const s = two(); give(s, 0, 1); give(s, 1, 3); s.players[0]!.cash = 5000; s.round = 5; return s; };
+    const price = BOARD[3]!.price!;
+
+    it('opens at a different amount each time, inside its own level\u2019s range, and the same state always gives the same offer', () => {
+      for (const level of LEVELS) {
+        const amounts = new Set<number>();
+        for (let rng = 1; rng <= 60; rng++) {
+          const s = asking(); s.rng = rng * 7919;
+          const a = botAction(s, 0, level);
+          expect(a).toMatchObject({ type: 'PROPOSE_TRADE', to: 1, get: { squares: [3] } });
+          const cash = (a as Extract<typeof a, { type: 'PROPOSE_TRADE' }>).give.cash;
+          expect(cash % 10).toBe(0);
+          expect(cash).toBeGreaterThanOrEqual(Math.floor(price * RANGE[level][0]));
+          expect(cash).toBeLessThanOrEqual(Math.ceil((price * RANGE[level][1]) / 10) * 10);
+          expect(botAction(s, 0, level)).toEqual(a);           // asking again changes nothing
+          amounts.add(cash);
+        }
+        expect(amounts.size, level).toBeGreaterThanOrEqual(4);
+      }
+    });
+
+    it('cautious bots open lower than aggressive ones on average', () => {
+      const mean = (level: BotLevel) => { let sum = 0; for (let rng = 1; rng <= 80; rng++) { const s = asking(); s.rng = rng * 104729; sum += (botAction(s, 0, level) as { give: { cash: number } }).give.cash; } return sum / 80; };
+      expect(mean('cautious')).toBeLessThan(mean('balanced'));
+      expect(mean('balanced')).toBeLessThan(mean('aggressive'));
+    });
+
+    // Seat 0 is asked to give Brown 14 (completes seat 1's set), so it wants 3 x price for it.
+    const OFFER = 250;                                   // a real gap to haggle over (the bot wants about 420)
+    const lowball = (counters?: number, rng = 1): GameState => {
+      const s = two(); give(s, 0, 14); give(s, 1, 11, 13); s.phase = 'trade'; s.rng = rng;
+      s.trade = { from: 1, to: 0, give: { cash: OFFER, squares: [], jailCards: 0 }, get: { cash: 0, squares: [14], jailCards: 0 }, resume: 'roll', ...(counters === undefined ? {} : { counters }) };
+      return s;
+    };
+    const wanted = Math.ceil((3 * BOARD[14]!.price!) / 10) * 10;
+    const askOf = (s: GameState) => { const a = botAction(s, 0, 'balanced'); expect(a).toMatchObject({ type: 'COUNTER_TRADE' }); return (a as Extract<typeof a, { type: 'COUNTER_TRADE' }>).get.cash; };
+
+    it('the first counter asks for more than the bare minimum, by a different amount each time, and never more than 50% of the gap on top', () => {
+      const asks = new Set<number>();
+      for (let rng = 1; rng <= 60; rng++) {
+        const ask = askOf(lowball(undefined, rng * 31337));
+        expect(ask).toBeGreaterThanOrEqual(wanted);
+        expect(ask).toBeLessThanOrEqual(OFFER + Math.ceil(((wanted - OFFER) * 1.5) / 10) * 10);
+        asks.add(ask);
+      }
+      expect(asks.size).toBeGreaterThanOrEqual(4);
+      expect([...asks].some((a) => a > wanted)).toBe(true);
+    });
+
+    it('the next counter asks for exactly what is missing, so two bots settle', () => {
+      for (let rng = 1; rng <= 20; rng++) expect(askOf(lowball(1, rng * 31337))).toBe(wanted);
+    });
+
+    it('a bot that has made an offer will pay up to the top of its range when countered, and not beyond', () => {
+      const s = two(); give(s, 0, 1); give(s, 1, 3); s.phase = 'trade';
+      const counter = (cash: number) => { s.trade = { from: 1, to: 0, give: { cash: 0, squares: [3], jailCards: 0 }, get: { cash, squares: [], jailCards: 0 }, resume: 'roll' }; return botAction(s, 0, 'balanced'); };
+      expect(counter(Math.floor((price * 3.9) / 10) * 10)).toEqual({ type: 'ACCEPT_TRADE' });
+      expect(counter(Math.ceil((price * 4.4) / 10) * 10)?.type).not.toBe('ACCEPT_TRADE');
+    });
+
+    it('bots of every level settle with each other: a set-completing proposal ends in a deal far more often than not', () => {
+      let deals = 0, tries = 0;
+      for (const a of LEVELS) for (const b of LEVELS) for (let rng = 1; rng <= 25; rng++) {
+        let s = two(); give(s, 0, 1); give(s, 1, 3); s.players[0]!.cash = 5000; s.round = 5; s.rng = rng * 6007;
+        const levels = [a, b];
+        const before = s.holdings[3]!.owner;
+        s = reduce(s, botAction(s, 0, a)!);
+        for (let n = 0; n < 6 && s.phase === 'trade'; n++) s = reduce(s, botAction(s, waitingFor(s), levels[waitingFor(s)]!)!);
+        tries++; if (s.holdings[3]!.owner !== before) deals++;
+      }
+      expect(deals / tries).toBeGreaterThan(0.8);
+    });
+  });
+
   it('a bankrupt player on their own turn just ends it', () => {
     const s = two(); s.players[0]!.bankrupt = true; s.phase = 'end';
     expect(botAction(s, 0, 'balanced')).toEqual({ type: 'END_TURN' });

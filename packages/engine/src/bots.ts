@@ -1,5 +1,6 @@
 import { BOARD, HOUSE_COST, INCOME_TAX_INDEX, MAX_HOUSES, incomeTaxShare, groupMembers, unmortgageCost } from './board';
 import { MAX_COUNTERS, actingPlayer, reduce, stuckFee } from './engine';
+import { nextRandom } from './rng';
 import type { Action, GameState, Trade, TradeSide } from './types';
 
 /** The three levels offered on the Bot difficulty screen. */
@@ -13,12 +14,14 @@ interface Style {
   unmortgageReserve: number;
   payJailAbove: number | null; // pay the fee to leave jail when cash is above this (null = always roll)
   tradeThreshold: number;  // accept when value received >= value given * threshold
+  setOpen: readonly [number, number]; // opening offer for a square that completes its set, as a multiple of the price (somewhere in this range)
+  setReach: number;        // the most it will pay for such a square, as a multiple of the price. Every level keeps this above what the strictest bot (cautious: 3 x 1.2 = 3.6) asks for such a square, so two bots can always close a deal
 }
 
 const STYLES: Record<BotLevel, Style> = {
-  cautious:   { buyReserve: 300, bidFactor: 0.8, buildReserve: 600, houseCap: 3,   unmortgageReserve: 400, payJailAbove: null, tradeThreshold: 1.2 },
-  balanced:   { buyReserve: 150, bidFactor: 1.0, buildReserve: 300, houseCap: 10,  unmortgageReserve: 300, payJailAbove: 600,  tradeThreshold: 1.0 },
-  aggressive: { buyReserve: 0,   bidFactor: 1.4, buildReserve: 100, houseCap: 100, unmortgageReserve: 200, payJailAbove: 300,  tradeThreshold: 0.9 },
+  cautious:   { buyReserve: 300, bidFactor: 0.8, buildReserve: 600, houseCap: 3,   unmortgageReserve: 400, payJailAbove: null, tradeThreshold: 1.2, setOpen: [2.5, 3.4], setReach: 3.8 },
+  balanced:   { buyReserve: 150, bidFactor: 1.0, buildReserve: 300, houseCap: 10,  unmortgageReserve: 300, payJailAbove: 600,  tradeThreshold: 1.0, setOpen: [2.9, 3.7], setReach: 3.9 },
+  aggressive: { buyReserve: 0,   bidFactor: 1.4, buildReserve: 100, houseCap: 100, unmortgageReserve: 200, payJailAbove: 300,  tradeThreshold: 0.9, setOpen: [3.2, 3.9], setReach: 4.0 },
 };
 
 /** Above this much cash a bot ignores its house cap, or rich bots would hoard forever and the game never end. */
@@ -28,6 +31,17 @@ const BUILD_ORDER = ['orange', 'red', 'pink', 'yellow', 'lblue', 'green', 'blue'
 
 const price = (sq: number): number => BOARD[sq]!.price ?? 0;
 const owner = (s: GameState, sq: number): number | undefined => s.holdings[sq]?.owner;
+
+/**
+ * A repeatable pseudo-random number in [0, 1) for this moment of the game, so bots do not make the same offer every time.
+ * It depends only on the game state and the keys, so asking twice gives the same answer and a phone, the room server and a
+ * replay all agree.
+ */
+function jitter(s: GameState, ...keys: number[]): number {
+  let h = s.rng | 0;
+  for (const k of keys) h = Math.imul(h ^ (k | 0), 0x9e3779b1) ^ (h >>> 15);
+  return nextRandom(h)[0];
+}
 
 /** Would owning `sq` give `seat` the whole colour set? */
 function completesSet(s: GameState, seat: number, sq: number): boolean {
@@ -52,9 +66,13 @@ function worth(s: GameState, seat: number, sq: number): number {
   return v;
 }
 
-/** Value of what a bot receives (`side` goes to `seat`). */
-function valueIn(s: GameState, seat: number, side: TradeSide): number {
-  return side.cash + side.jailCards * 50 + side.squares.reduce((a, sq) => a + worth(s, seat, sq), 0);
+/**
+ * Value of what a bot receives (`side` goes to `seat`). A square that completes one of its own sets is worth up to its
+ * `setReach` times the price in cash, the same ceiling its own offers stay under, so it can be haggled with.
+ */
+function valueIn(s: GameState, seat: number, side: TradeSide, st: Style): number {
+  const square = (sq: number): number => (completesSet(s, seat, sq) ? Math.max(worth(s, seat, sq), price(sq) * st.setReach * st.tradeThreshold) : worth(s, seat, sq));
+  return side.cash + side.jailCards * 50 + side.squares.reduce((a, sq) => a + square(sq), 0);
 }
 
 /** Value of what a bot gives up. Handing the other player a full set is very costly. */
@@ -74,7 +92,7 @@ const BOT_COUNTERS = 2;
 const COUNTER_FLOOR = 0.5;
 
 function respondToTrade(s: GameState, seat: number, t: Trade, st: Style): Action {
-  const gain = valueIn(s, seat, t.give);              // what the proposer gives the bot
+  const gain = valueIn(s, seat, t.give, st);              // what the proposer gives the bot
   const loss = valueOut(s, seat, t.from, t.get);      // what the bot gives the proposer
   const need = loss * st.tradeThreshold;
   if (gain >= need && gain > 0) return { type: 'ACCEPT_TRADE' };
@@ -84,15 +102,22 @@ function respondToTrade(s: GameState, seat: number, t: Trade, st: Style): Action
 /**
  * Haggle instead of walking away when the offer is close: ask the proposer for the missing cash, or take back some
  * of the cash the bot was going to hand over. Cash counts one for one, so the new offer clears the bot's own bar.
+ * The first counter asks for more than the bare minimum (15 to 50% on top of the gap, a different amount each time);
+ * the one after it asks for exactly what is missing and no more, like someone who has made their point, so two bots
+ * always settle instead of passing the same demand back and forth.
  */
 function counterTrade(s: GameState, seat: number, t: Trade, gain: number, need: number): Action | null {
-  if ((t.counters ?? 0) >= BOT_COUNTERS || (t.counters ?? 0) >= MAX_COUNTERS) return null;
+  const used = t.counters ?? 0;
+  if (used >= BOT_COUNTERS || used >= MAX_COUNTERS) return null;
   if (gain < need * COUNTER_FLOOR) return null;
-  const short = Math.ceil((need - gain) / 10) * 10;
-  if (short <= 0) return null;
-  if (t.get.cash >= short) return { type: 'COUNTER_TRADE', give: { ...t.get, cash: t.get.cash - short }, get: t.give };
+  const gap = need - gain;
+  if (gap <= 0) return null;
+  const min = Math.ceil(gap / 10) * 10;
+  const room = used === 0 ? 0.15 + 0.35 * jitter(s, s.round, seat, t.from, 1) : 0;
+  const ask = Math.ceil((gap * (1 + room)) / 10) * 10;
+  if (t.get.cash >= min) return { type: 'COUNTER_TRADE', give: { ...t.get, cash: t.get.cash - Math.min(ask, t.get.cash) }, get: t.give };
   const spare = s.players[t.from]!.cash - t.give.cash;
-  if (spare >= short) return { type: 'COUNTER_TRADE', give: t.get, get: { ...t.give, cash: t.give.cash + short } };
+  if (spare >= min) return { type: 'COUNTER_TRADE', give: t.get, get: { ...t.give, cash: t.give.cash + Math.min(ask, spare) } };
   return null;
 }
 
@@ -147,7 +172,8 @@ function bid(s: GameState, seat: number, st: Style): Action {
 
 /**
  * Offer cash for a square that would complete one of the bot's colour sets. Only one offer per round, and only
- * after the opening buy-up. Other bots value the completing square at about 3x price, so the offer is 3.7x.
+ * after the opening buy-up. The offer is a different share of the price each time, inside the bot's own range
+ * (`setOpen`), so it leaves room to haggle up to `setReach`: cautious bots open low, aggressive ones open high.
  */
 function proposeTrade(s: GameState, seat: number, st: Style): Action | null {
   const me = s.players[seat]!;
@@ -159,8 +185,11 @@ function proposeTrade(s: GameState, seat: number, st: Style): Action | null {
     })
     .sort((a, b) => price(a) - price(b))[0];
   if (wanted === undefined) return null;
-  const cash = Math.ceil((price(wanted) * 3.7) / 10) * 10;
-  if (me.cash - cash < st.buyReserve) return null;
+  const [lo, hi] = st.setOpen;
+  const share = lo + (hi - lo) * jitter(s, s.round, seat, wanted);
+  const afford = Math.floor((me.cash - st.buyReserve) / 10) * 10;
+  const cash = Math.min(Math.ceil((price(wanted) * share) / 10) * 10, afford);
+  if (cash < Math.ceil((price(wanted) * lo) / 10) * 10) return null;
   return { type: 'PROPOSE_TRADE', to: s.holdings[wanted]!.owner, give: { cash, squares: [], jailCards: 0 }, get: { cash: 0, squares: [wanted], jailCards: 0 } };
 }
 
