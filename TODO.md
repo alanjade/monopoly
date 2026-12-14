@@ -42,7 +42,8 @@
 - [x] In-game chat: "Table talk" with quick replies only (from the design), online games, last 30 kept for rejoiners (`npm run e2e:chat -w @lagos/rooms`)
 - [x] Profile (`/profile`, from Home): name, token colour, games, wins and win rate, saved on this phone; the name and colour start new games and online seats; a finished game is counted once (a resignation online counts as a game lost)
 - [x] Sign in (`/signin`, from Profile): email one-time code through Supabase Auth, "Play as guest" skips it; the profile (name, colour, games, wins) is saved in a `profiles` table with row level security (`docs/supabase.sql`). Off until `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set. Tested against a mocked server only, not a live project
-- [ ] Sign in: try it on a real Supabase project (email template with `{{ .Token }}`, the SQL, delivery to Nigerian providers); phone/SMS sign-in is not built; the rooms server does not check sign-in yet
+- [x] Sign in set up and tried on a real Supabase project (per Dev; the SQL in `docs/supabase.sql` was adjusted while doing it)
+- [ ] Sign in, still open: delivery of the email code to Nigerian providers (custom SMTP if needed); phone/SMS sign-in is not built; the rooms server does not check sign-in yet
 - [x] Leave room mid-game: Resign and leave on the pause menu (engine `resign`, room message `resign`)
 
 ## Room server
@@ -63,3 +64,8 @@
 - [ ] Limit: try it on the real Supabase project and a real Worker (the tests use a fake Supabase); set the `SUPABASE_SERVICE_KEY` secret; decide the guest limit
 - [ ] Limit: a real rewarded ad (AdMob in the Android app, checked on the server) and a paid no-limits option (Paystack or Flutterwave). Until then the ad button says ads are not available
 - [ ] Limit: sponsored squares and branded cards for Lagos brands (the idea with the most upside)
+
+## Ludo
+- [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.
+- [ ] The rules in `apps/web/lib/ludo.ts` are a prototype (bots only, one phone, no saved state). Move them into `packages/engine` with bot levels, then pass and play with several people, online rooms, saved games
+- [ ] Ludo extras: step-by-step piece animation, sounds, tutorial and rules screens, tune house rules (bonus roll on capture or home is on; blocks are not)
