@@ -48,11 +48,11 @@ describe('Ludo setup: modes', () => {
     expect(screen.getByText(/cannot pass the barrier/)).toBeTruthy();
   });
 
-  it('offers two, three and four players, and says "two colours each" only where it is true', () => {
+  it('offers two or four players only, so the colours share out evenly, and says "two colours each" only where it is true', () => {
     render(<LudoGame />);
     expect(screen.getAllByRole('textbox')).toHaveLength(4);
-    fireEvent.click(chip('3 players'));
-    expect(screen.getAllByRole('textbox')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: '3 players' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^\d players$/ }).map((b) => b.textContent)).toEqual(['2 players', '4 players']);
     fireEvent.click(chip('2 players'));
     expect(screen.getAllByRole('textbox')).toHaveLength(2);
     expect(screen.getByText('Each player gets two colours')).toBeTruthy();
@@ -105,7 +105,7 @@ describe('Ludo modes in play', () => {
   });
 
   it('keeps the mode in a saved game, and reads an old save without one as Naija', () => {
-    startMode('Flex', '3 players');
+    startMode('Flex', '2 players');
     expect(loadLudo()!.g.mode).toBe('flex');
     cleanup();
     render(<LudoGame />);

@@ -597,7 +597,7 @@ export const en = {
   "ludo.r.dice1": "One die is rolled each turn.",
   "ludo.r.winAll": "Win by moving all your pieces home before your opponents.",
   "ludo.r.winOne": "Win by moving one piece home before your opponents.",
-  "ludo.r.pieces8": "With two players, each controls 8 pieces (two colours). With three or four players, each controls 4 pieces.",
+  "ludo.r.pieces8": "With two players, each controls 8 pieces (two colours). With four players, each controls 4 pieces.",
   "ludo.r.pieces4": "Each player controls 4 pieces.",
   "ludo.r.exit": "A piece leaves its house only when a die shows 6.",
   "ludo.r.capture": "A piece that ends its move on a lone opponent’s piece captures it, and the opponent’s piece goes back to its house. A piece on a safe cell, or two pieces together, cannot be captured.",

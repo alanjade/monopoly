@@ -599,7 +599,7 @@ export const ha: Dict = {
   "ludo.r.dice1": "Ana jefa dice ɗaya a kowane juyi.",
   "ludo.r.winAll": "Ka ci ta hanyar kai dukan gudajenka gida kafin abokan hamayyarka.",
   "ludo.r.winOne": "Ka ci ta hanyar kai guda ɗaya gida kafin abokan hamayyarka.",
-  "ludo.r.pieces8": "Idan ’yan wasa biyu ne, kowanne yana sarrafa guda takwas (launuka biyu). Idan uku ko huɗu ne, kowanne yana sarrafa guda huɗu.",
+  "ludo.r.pieces8": "Idan ’yan wasa biyu ne, kowanne yana sarrafa guda takwas (launuka biyu). Idan huɗu ne, kowanne yana sarrafa guda huɗu.",
   "ludo.r.pieces4": "Kowane ɗan wasa yana sarrafa guda huɗu.",
   "ludo.r.exit": "Guda tana fita daga gidanta ne kawai idan dice ya nuna 6.",
   "ludo.r.capture": "Guda da motsinta ya ƙare a kan guda ɗaya ta abokin hamayya tana kama ta, guda ta abokin hamayyar kuma ta koma gidanta. Ba a iya kama guda da ke wurin tsaro, ko guda biyu tare.",

@@ -599,7 +599,7 @@ export const pcm: Dict = {
   "ludo.r.dice1": "Dem dey roll one die every turn.",
   "ludo.r.winAll": "Win by moving all your pieces reach home before your opponents.",
   "ludo.r.winOne": "Win by moving one piece reach home before your opponents.",
-  "ludo.r.pieces8": "For two players, each person control 8 pieces (two colours). For three or four players, each person control 4 pieces.",
+  "ludo.r.pieces8": "For two players, each person control 8 pieces (two colours). For four players, each person control 4 pieces.",
   "ludo.r.pieces4": "Each player control 4 pieces.",
   "ludo.r.exit": "Piece fit comot from im house only when die show 6.",
   "ludo.r.capture": "If your piece finish im move for where one opponent piece dey alone, e capture am and di opponent piece go back to im house. Piece wey dey safe cell, or two pieces wey dey together, dem no fit capture.",

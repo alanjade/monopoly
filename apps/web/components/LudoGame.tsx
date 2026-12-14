@@ -84,6 +84,9 @@ function PieceChooser({ options, g, nameOf, onPick, onClose, t }: { options: Pic
   );
 }
 
+/** Two or four players, so the four colours always share out evenly (two each, or one each). Three is not offered. */
+const PLAYER_COUNTS = [2, 4] as const;
+
 function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, onStart, t }: {
   cfg: LudoSeatConfig[]; setCfg: (c: LudoSeatConfig[]) => void; count: number; setCount: (n: number) => void;
   mode: Mode; setMode: (m: Mode) => void; level: BotLevel; setLevel: (l: BotLevel) => void; onStart: () => void; t: T;
@@ -103,7 +106,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, o
         <ul className="lg-rules">{RULE_LINES[mode].map((k) => <li key={k}>{t(k)}</li>)}</ul>
       </div>
       <div className="btns" role="group" aria-label={t('ludo.playersN', { n: count })}>
-        {[2, 3, 4].map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
+        {PLAYER_COUNTS.map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
       </div>
       <div className="card">
         {seats.map((s, i) => (

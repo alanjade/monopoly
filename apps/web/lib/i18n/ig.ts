@@ -599,7 +599,7 @@ export const ig: Dict = {
   "ludo.r.dice1": "A na-atụba otu dice n’oge ọ bụla.",
   "ludo.r.winAll": "Merie site n’iburu ọkpụkpụ gị niile ruo n’ụlọ tupu ndị mmegide gị.",
   "ludo.r.winOne": "Merie site n’iburu otu ọkpụkpụ ruo n’ụlọ tupu ndị mmegide gị.",
-  "ludo.r.pieces8": "Ọ bụrụ ndị egwuregwu abụọ, onye ọ bụla na-achịkwa ọkpụkpụ asatọ (agba abụọ). Ọ bụrụ atọ ma ọ bụ anọ, onye ọ bụla na-achịkwa ọkpụkpụ anọ.",
+  "ludo.r.pieces8": "Ọ bụrụ ndị egwuregwu abụọ, onye ọ bụla na-achịkwa ọkpụkpụ asatọ (agba abụọ). Ọ bụrụ anọ, onye ọ bụla na-achịkwa ọkpụkpụ anọ.",
   "ludo.r.pieces4": "Onye egwuregwu ọ bụla na-achịkwa ọkpụkpụ anọ.",
   "ludo.r.exit": "Ọkpụkpụ na-apụ n’ụlọ ya naanị mgbe dice gosiri 6.",
   "ludo.r.capture": "Ọkpụkpụ nke mmegharị ya kwụsịrị n’elu ọkpụkpụ onye mmegide naanị ya na-ejide ya, ọkpụkpụ onye mmegide ahụ alaghachi n’ụlọ ya. A pụghị ijide ọkpụkpụ dị n’ebe nchebe, ma ọ bụ ọkpụkpụ abụọ ọnụ.",

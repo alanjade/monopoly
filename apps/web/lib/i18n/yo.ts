@@ -599,7 +599,7 @@ export const yo: Dict = {
   "ludo.r.dice1": "A ń ju dísì kan ní ìgbà kọ̀ọ̀kan.",
   "ludo.r.winAll": "Borí nípa gbígbé gbogbo ère rẹ dé ilé ṣáájú àwọn alátakò rẹ.",
   "ludo.r.winOne": "Borí nípa gbígbé ère kan dé ilé ṣáájú àwọn alátakò rẹ.",
-  "ludo.r.pieces8": "Pẹ̀lú ẹlẹ́ṣeré méjì, ẹnì kọ̀ọ̀kan ń darí ère mẹ́jọ (àwọ̀ méjì). Pẹ̀lú ẹlẹ́ṣeré mẹ́ta tàbí mẹ́rin, ẹnì kọ̀ọ̀kan ń darí ère mẹ́rin.",
+  "ludo.r.pieces8": "Pẹ̀lú ẹlẹ́ṣeré méjì, ẹnì kọ̀ọ̀kan ń darí ère mẹ́jọ (àwọ̀ méjì). Pẹ̀lú ẹlẹ́ṣeré mẹ́rin, ẹnì kọ̀ọ̀kan ń darí ère mẹ́rin.",
   "ludo.r.pieces4": "Ẹlẹ́ṣeré kọ̀ọ̀kan ń darí ère mẹ́rin.",
   "ludo.r.exit": "Ère kan máa jáde kúrò ní ilé rẹ̀ nígbà tí dísì bá fi 6 hàn nìkan.",
   "ludo.r.capture": "Ère tí ìrìn rẹ̀ bá parí lórí ère alátakò kan ṣoṣo máa mú un, ère alátakò náà sì padà sí ilé rẹ̀. A kò lè mú ère tó wà lórí ààbò, tàbí ère méjì tó wà papọ̀.",
