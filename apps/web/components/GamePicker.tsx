@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { GROUP_COLOR } from '@/lib/geo';
-import { SEAT_SETS, newGame } from '@/lib/ludo';
+import { newGame } from '@/lib/ludo';
 import { loadLudo } from '@/lib/ludo-session';
 import { loadSession } from '@/lib/session';
 import { useT } from '@/lib/use-t';
@@ -31,7 +31,7 @@ export default function GamePicker() {
       </Link>
 
       <Link href="/ludo" className="game-tile ludo">
-        <span className="tile-board" aria-hidden="true"><LudoBoard pieces={newGame(4).pieces} seats={[...SEAT_SETS[4]!]} label="" /></span>
+        <span className="tile-board" aria-hidden="true"><LudoBoard pieces={newGame(4).pieces} seats={newGame(4).seats} label="" /></span>
         <b>{t('ludo.title')}</b>
         <span>{t('home.ludoNote')}</span>
         {saved.ludo && <em>{t('picker.saved')}</em>}

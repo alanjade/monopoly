@@ -75,8 +75,11 @@ export const trackIndex = (seat: number, pos: number): number | null => (pos >= 
 export interface Ludo {
   /** pieces[seat][piece] = pos */
   pieces: number[][];
-  /** The seats in play, in turn order. */
+  /** The colours in play. */
   seats: number[];
+  /** The colours each player owns, in turn order. A player is known by the first of them. */
+  hands: number[][];
+  /** The first colour of the player to move. */
   turn: number;
   /** The two dice on the table; null until the player rolls. */
   dice: [number, number] | null;
@@ -94,49 +97,53 @@ export interface Ludo {
 }
 
 /** One use of one die. */
-export interface Step { piece: number; die: number }
+export interface Step { seat: number; piece: number; die: number }
 
-/** Seats used for 2, 3 and 4 players: opposite corners first so two players face each other. */
-export const SEAT_SETS: Record<number, readonly number[]> = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
+/** Four colours shared equally: one each for four players, two opposite colours each for two. */
+export const HANDS: Record<2 | 4, readonly (readonly number[])[]> = { 2: [[0, 2], [1, 3]], 4: [[0], [1], [2], [3]] };
 
 export function newGame(players = 4, seed = 1): Ludo {
-  const seats = SEAT_SETS[players] ?? SEAT_SETS[4]!;
+  const hands = HANDS[players === 2 ? 2 : 4].map((h) => [...h]);
   return {
-    pieces: SEATS.map((_, s) => (seats.includes(s) ? [YARD, YARD, YARD, YARD] : [])),
-    seats: [...seats], turn: seats[0]!, dice: null, left: [], bonus: false, doubles: 0, winner: null, rng: seed | 0, event: { kind: 'none', seat: seats[0]! },
+    pieces: SEATS.map(() => [YARD, YARD, YARD, YARD]),
+    seats: SEATS.map((_, s) => s), hands, turn: hands[0]![0]!, dice: null, left: [], bonus: false, doubles: 0, winner: null, rng: seed | 0, event: { kind: 'none', seat: hands[0]![0]! },
   };
 }
 
+/** All the colours belonging to whoever owns `seat`. */
+export const handOf = (g: Ludo, seat: number): number[] => g.hands.find((h) => h.includes(seat))!;
+
 const fits = (pos: number, die: number): boolean => (pos === HOME ? false : pos === YARD ? die === 6 : pos + die <= HOME);
 
-/** Move a piece of the player to move by one die, capturing if it lands on a lone opponent. No turn logic. */
-function advance(g: Ludo, { piece, die }: Step): { pieces: number[][]; event: Ludo['event'] } {
-  const seat = g.turn;
+/** Move one of the player's pieces by one die, capturing if it lands on a lone opponent. No turn logic. */
+function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; event: Ludo['event'] } {
   const pieces = g.pieces.map((r) => r.slice());
   const from = pieces[seat]![piece]!;
   const to = from === YARD ? 0 : from + die;
   pieces[seat]![piece] = to;
+  const mine = handOf(g, seat);
+  const me = mine[0]!;
 
-  let event: Ludo['event'] = { kind: 'none', seat };
+  let event: Ludo['event'] = { kind: 'none', seat: me };
   const idx = trackIndex(seat, to);
   if (idx !== null && !SAFE.has(idx)) {
     for (const s of g.seats) {
-      if (s === seat) continue;
+      if (mine.includes(s)) continue;
       const hit = pieces[s]!.map((p, i) => (trackIndex(s, p) === idx ? i : -1)).filter((i) => i >= 0);
       // Two pieces of one colour on a cell protect each other: only a lone piece is captured.
-      if (hit.length === 1) { pieces[s]![hit[0]!] = YARD; event = { kind: 'capture', seat, other: s }; }
+      if (hit.length === 1) { pieces[s]![hit[0]!] = YARD; event = { kind: 'capture', seat: me, other: handOf(g, s)[0]! }; }
     }
   }
-  if (to === HOME) event = { kind: 'home', seat };
+  if (to === HOME) event = { kind: 'home', seat: me };
   return { pieces, event };
 }
 
-const finished = (pieces: number[][], seat: number): boolean => pieces[seat]!.every((p) => p === HOME);
+const finished = (g: Ludo, pieces: number[][]): boolean => handOf(g, g.turn).every((s) => pieces[s]!.every((p) => p === HOME));
 const without = (dice: number[], die: number): number[] => { const i = dice.indexOf(die); return dice.filter((_, n) => n !== i); };
 
 /** Every way to use one of the unused dice, ignoring whether it wastes the other. */
 function singles(g: Ludo): Step[] {
-  return [...new Set(g.left)].flatMap((die) => g.pieces[g.turn]!.flatMap((pos, piece) => (fits(pos, die) ? [{ piece, die }] : [])));
+  return [...new Set(g.left)].flatMap((die) => handOf(g, g.turn).flatMap((seat) => g.pieces[seat]!.flatMap((pos, piece) => (fits(pos, die) ? [{ seat, piece, die }] : []))));
 }
 
 /** The most dice that can still be used from here. Winning counts as using them all. */
@@ -144,27 +151,31 @@ function usable(g: Ludo): number {
   let best = 0;
   for (const step of singles(g)) {
     const { pieces } = advance(g, step);
-    if (finished(pieces, g.turn)) return g.left.length;
+    if (finished(g, pieces)) return g.left.length;
     best = Math.max(best, 1 + usable({ ...g, pieces, left: without(g.left, step.die) }));
     if (best === g.left.length) break;
   }
   return best;
 }
 
-/** The legal (piece, die) choices. A player must use as many dice as the board allows. */
+/** The legal (colour, piece, die) choices. A player must use as many dice as the board allows. */
 export function options(g: Ludo): Step[] {
   if (g.dice === null || g.winner !== null || g.doubles >= 3) return [];
   const most = usable(g);
   return singles(g).filter((step) => {
     const { pieces } = advance(g, step);
-    return finished(pieces, g.turn) || 1 + usable({ ...g, pieces, left: without(g.left, step.die) }) === most;
+    return finished(g, pieces) || 1 + usable({ ...g, pieces, left: without(g.left, step.die) }) === most;
   });
 }
 
 /** Pieces that may move now, with one particular die or with any. */
-export const movable = (g: Ludo, die?: number): number[] => [...new Set(options(g).filter((o) => die === undefined || o.die === die).map((o) => o.piece))].sort();
+export function movable(g: Ludo, die?: number): { seat: number; piece: number }[] {
+  const found = new Map<string, { seat: number; piece: number }>();
+  for (const o of options(g)) if (die === undefined || o.die === die) found.set(`${o.seat}-${o.piece}`, { seat: o.seat, piece: o.piece });
+  return [...found.values()];
+}
 
-const nextSeat = (g: Ludo): number => g.seats[(g.seats.indexOf(g.turn) + 1) % g.seats.length]!;
+const nextSeat = (g: Ludo): number => g.hands[(g.hands.indexOf(handOf(g, g.turn)) + 1) % g.hands.length]![0]!;
 
 /** Put two dice on the table. With nothing to move, or a third double six, `pass` ends the roll. */
 export function roll(g: Ludo, a: number, b: number): Ludo {
@@ -192,11 +203,10 @@ export function pass(g: Ludo): Ludo {
 }
 
 /** Use one die on one piece. A capture or reaching home earns another roll after both dice. */
-export function move(g: Ludo, piece: number, die: number): Ludo {
-  if (!options(g).some((o) => o.piece === piece && o.die === die)) return g;
-  const seat = g.turn;
-  const { pieces, event } = advance(g, { piece, die });
-  if (finished(pieces, seat)) return { ...g, pieces, dice: null, left: [], bonus: false, doubles: 0, winner: seat, event: { kind: 'win', seat } };
+export function move(g: Ludo, { seat, piece, die }: Step): Ludo {
+  if (!options(g).some((o) => o.seat === seat && o.piece === piece && o.die === die)) return g;
+  const { pieces, event } = advance(g, { seat, piece, die });
+  if (finished(g, pieces)) return { ...g, pieces, dice: null, left: [], bonus: false, doubles: 0, winner: g.turn, event: { kind: 'win', seat: g.turn } };
   const left = without(g.left, die);
   const bonus = g.bonus || event.kind === 'capture' || event.kind === 'home';
   const next: Ludo = { ...g, pieces, left, bonus, event };
@@ -207,11 +217,11 @@ export function move(g: Ludo, piece: number, die: number): Ludo {
 }
 
 /** Could an opponent reach this track cell with their next roll (up to both dice on one piece)? */
-function threatened(g: Ludo, seat: number, idx: number): number {
+function threatened(g: Ludo, idx: number): number {
   if (SAFE.has(idx)) return 0;
   let risk = 0;
   for (const s of g.seats) {
-    if (s === seat) continue;
+    if (handOf(g, g.turn).includes(s)) continue;
     for (const p of g.pieces[s]!) {
       const j = trackIndex(s, p);
       if (j === null) continue;
@@ -234,16 +244,16 @@ const BOT_WEIGHTS: Record<BotLevel, { home: number; capture: number; exit: numbe
  */
 export function botPick(g: Ludo, level: BotLevel = 'balanced'): Step {
   const w = BOT_WEIGHTS[level];
-  const seat = g.turn;
-  const yards = (pieces: number[][]) => g.seats.reduce((n, s) => (s === seat ? n : n + pieces[s]!.filter((p) => p === YARD).length), 0);
+  const mine = handOf(g, g.turn);
+  const yards = (pieces: number[][]) => g.seats.reduce((n, s) => (mine.includes(s) ? n : n + pieces[s]!.filter((p) => p === YARD).length), 0);
   const before = yards(g.pieces);
   const value = (end: Ludo): number => {
-    if (finished(end.pieces, seat)) return Infinity;
-    return end.pieces[seat]!.reduce((sum, pos) => {
+    if (finished(g, end.pieces)) return Infinity;
+    return mine.flatMap((seat) => end.pieces[seat]!.map((pos) => [seat, pos] as const)).reduce((sum, [seat, pos]) => {
       if (pos === YARD) return sum;
       if (pos === HOME) return sum + w.home;
       const idx = trackIndex(seat, pos);
-      const cover = idx === null || SAFE.has(idx) ? w.safe : -w.danger * threatened(end, seat, idx);
+      const cover = idx === null || SAFE.has(idx) ? w.safe : -w.danger * threatened(end, idx);
       return sum + w.exit + pos + (w.lead * pos * pos) / HOME + cover;
     }, (yards(end.pieces) - before) * w.capture);
   };

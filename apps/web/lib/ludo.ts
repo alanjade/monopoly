@@ -5,4 +5,4 @@ export type Cell = ludo.Cell;
 export type Seat = ludo.Seat;
 export type Ludo = ludo.Ludo;
 export type Step = ludo.Step;
-export const { TRACK, SEATS, YARD, LAST_TRACK, HOME, YARD_SLOTS, SAFE, SEAT_SETS, pieceSpot, trackIndex, newGame, options, movable, roll, rollRandom, stuck, pass, move, botPick } = ludo;
+export const { TRACK, SEATS, YARD, LAST_TRACK, HOME, YARD_SLOTS, SAFE, HANDS, handOf, pieceSpot, trackIndex, newGame, options, movable, roll, rollRandom, stuck, pass, move, botPick } = ludo;

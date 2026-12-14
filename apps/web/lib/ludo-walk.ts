@@ -16,7 +16,7 @@ const CAPTURE_MS = 260;
  * The beats of one move: the mover hops a square at a time, then anything it captured goes back to the yard.
  * Null when `next` is not one move on from `prev` (a new or resumed game), so the board should just jump.
  */
-export function plan(prev: number[][], next: number[][]): Frame[] | null {
+export function plan(prev: number[][], next: number[][], hands: number[][] = []): Frame[] | null {
   const changed = next.flatMap((row, s) => row.flatMap((to, i) => {
     const from = prev[s]?.[i];
     return from === undefined || from === to ? [] : [{ s, i, from, to }];
@@ -33,7 +33,7 @@ export function plan(prev: number[][], next: number[][]): Frame[] | null {
     pieces: prev.map((row, s) => (s === mover.s ? row.map((p, i) => (i === mover.i ? pos : p)) : row)),
     cue: 'hop',
   }));
-  if (mover.to === HOME) frames[frames.length - 1]!.cue = next[mover.s]!.every((p) => p === HOME) ? 'win' : 'cash';
+  if (mover.to === HOME) frames[frames.length - 1]!.cue = (hands.find((h) => h.includes(mover.s)) ?? [mover.s]).every((s) => next[s]!.every((p) => p === HOME)) ? 'win' : 'cash';
   if (captured.length) frames.push({ pieces: next, cue: 'jail' });
   return frames;
 }
@@ -41,14 +41,14 @@ export function plan(prev: number[][], next: number[][]): Frame[] | null {
 interface Walk { key: string; target: number[][]; shown: number[][]; queue: Frame[]; /** Sound owed for a move that was not animated. */ cue: Cue | null }
 
 /** Where to draw the pieces while they walk to where the game says they are. */
-export function useLudoWalk(pieces: number[][]): { shown: number[][]; walking: boolean } {
+export function useLudoWalk(pieces: number[][], hands: number[][]): { shown: number[][]; walking: boolean } {
   const key = JSON.stringify(pieces);
   const [walk, setWalk] = useState<Walk>(() => ({ key, target: pieces, shown: pieces, queue: [], cue: null }));
 
   // Adjusted during render, so there is never a frame where the piece has already jumped.
   let now = walk;
   if (walk.key !== key) {
-    const frames = plan(walk.target, pieces);
+    const frames = plan(walk.target, pieces, hands);
     now = frames && motionAllowed()
       ? { key, target: pieces, shown: walk.target, queue: frames, cue: null }
       : { key, target: pieces, shown: pieces, queue: [], cue: frames?.[frames.length - 1]!.cue ?? null };

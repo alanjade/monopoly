@@ -389,10 +389,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .ludo-board { display: block; width: 100%; height: auto; touch-action: manipulation; }
 .lg-piece { transition: transform .35s cubic-bezier(.3, .7, .3, 1); }
 .lg-piece.can { cursor: pointer; }
-.lg-piece.can .lg-ring { animation: lg-pulse 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+/* Fade only: scaling these tiny SVG circles can make some GPUs draw one many times too large. */
+.lg-piece.can .lg-ring { animation: lg-pulse 1s ease-in-out infinite; }
 .lg-piece:focus-visible { outline: none; }
 .lg-piece:focus-visible .lg-ring { stroke: var(--gold); stroke-width: .18; }
-@keyframes lg-pulse { 50% { transform: scale(1.25); opacity: .55; } }
+@keyframes lg-pulse { 50% { opacity: .2; } }
 .lg-levels { display: flex; gap: 8px; }
 .lg-levels .chip { background: var(--moss); color: var(--cream); padding: 8px 0; font-size: 13px; }
 .lg-levels .chip[aria-pressed='true'] { background: var(--cream); color: var(--ink); }

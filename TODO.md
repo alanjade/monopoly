@@ -70,6 +70,7 @@
 - [x] Ludo rules, board geometry and bots (cautious, balanced, aggressive) are in `packages/engine/src/ludo.ts` with a seeded die (`ludo.rollRandom`), tested; the screen picks the bot level
 - [x] Ludo setup screen (2 to 4 players, each a person or a bot, names, bot level), pass and play on one phone, saved game with Continue, Play again
 - [x] Ludo plays with two dice: each die is one move, a 6 on either leaves the yard, both must be used when possible, double six (or a capture, or reaching home) rolls again, a third double six is lost
+- [x] Ludo is for 2 or 4 players: with 2, each has two opposite colours and spends the dice on either
 - [ ] Ludo online rooms (a `RoomCore` game type, QR join, reconnect, clocks)
 - [x] Ludo pieces hop square by square, with sounds for dice, moves, captures, home and win, and a Sound button on the board
 - [ ] Ludo extras: tutorial and rules screens, tune house rules (bonus roll on capture or home is on; blocks are not; one player holding two colours in a 2-player game is not)

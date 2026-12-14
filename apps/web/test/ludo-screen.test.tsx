@@ -64,7 +64,7 @@ describe('Ludo game', () => {
 
   it('tapping a die changes which pieces can move by it', () => {
     window.localStorage.setItem('lagos-tycoon:ludo', JSON.stringify({
-      g: { pieces: [[10, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]], seats: [0, 1, 2, 3], turn: 0, dice: [2, 6], left: [2, 6], bonus: false, doubles: 0, winner: null, rng: 1, event: { kind: 'none', seat: 0 } },
+      g: { pieces: [[10, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]], seats: [0, 1, 2, 3], hands: [[0], [1], [2], [3]], turn: 0, dice: [2, 6], left: [2, 6], bonus: false, doubles: 0, winner: null, rng: 1, event: { kind: 'none', seat: 0 } },
       cfg: ['You', 'Bisi', 'Emeka', 'Zainab'].map((name, i) => ({ name, bot: i > 0 })), level: 'balanced', savedAt: 1,
     }));
     render(<LudoGame />);
