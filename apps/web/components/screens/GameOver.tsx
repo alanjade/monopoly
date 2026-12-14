@@ -40,7 +40,7 @@ export function GameOverScreen({ state, colors, bots }: { state: GameState; colo
         </div>
       )}
       <Link href="/setup" className="btn orange spacer">{t('over.again')}</Link>
-      <Link href="/" className="btn ghost">{t('over.home')}</Link>
+      <Link href="/tycoon" className="btn ghost">{t('over.home')}</Link>
     </Screen>
   );
 }

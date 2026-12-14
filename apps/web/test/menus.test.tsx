@@ -58,7 +58,7 @@ describe('pause and log', () => {
     render(<Game />);
     fireEvent.click(screen.getByText('Menu'));
     fireEvent.click(screen.getByText('Leave game'));
-    expect(push).toHaveBeenCalledWith('/');
+    expect(push).toHaveBeenCalledWith('/tycoon');
     expect(window.localStorage.getItem(SKEY)).not.toBeNull();
   });
 });
@@ -176,11 +176,11 @@ describe('tutorial, rules and bot picker', () => {
     for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText('Next'));
     expect(screen.getByText('Last one standing')).toBeTruthy();
     fireEvent.click(screen.getByText('Let’s play'));
-    expect(push).toHaveBeenCalledWith('/');
+    expect(push).toHaveBeenCalledWith('/tycoon');
     cleanup(); push.mockClear();
     render(<TutorialPage />);
     fireEvent.click(screen.getByText('Skip'));
-    expect(push).toHaveBeenCalledWith('/');
+    expect(push).toHaveBeenCalledWith('/tycoon');
   });
 
   it('Rules shows this game’s jackpot setting and engine figures', () => {

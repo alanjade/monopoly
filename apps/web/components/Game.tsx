@@ -291,7 +291,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     return <PauseScreen state={state} seat={seat} canManage={mine}
       onResume={() => setMenu(null)} onLog={() => setMenu('log')} onDeck={() => setMenu('deck')}
       onManage={() => { setMenu(null); setPanel({ kind: 'portfolio' }); }}
-      onLeave={() => router.push('/')}
+      onLeave={() => router.push('/tycoon')}
       onResign={remote?.onResign} />;
   }
   if (menu === 'chat' && remote?.onChat) {

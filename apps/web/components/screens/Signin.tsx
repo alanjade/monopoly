@@ -60,7 +60,7 @@ export function SigninScreen() {
               <button className="btn orange" disabled={busy || code.length < 6} onClick={() => void confirm()}>{busy ? t('signin.checking') : t('signin.signIn')}</button>
               <button className="btn ghost" disabled={busy} onClick={() => { setStep('email'); setCode(''); setProblem(null); }}>{t('signin.otherEmail')}</button>
             </>}
-        <Link href="/" className="btn ghost">{t('signin.guest')}</Link>
+        <Link href="/tycoon" className="btn ghost">{t('signin.guest')}</Link>
       </div>
     </main>
   );

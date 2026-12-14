@@ -64,7 +64,7 @@ export function OnlineScreen() {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" onClick={create}>{t('online.create')}</button>
         <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.joinCode')}</Link>
-        <Link href="/" className="link">{t('common.back')}</Link>
+        <Link href="/tycoon" className="link">{t('common.back')}</Link>
       </div>
     </main>
   );
@@ -290,7 +290,7 @@ export function LimitScreen({ limit }: { limit?: LimitInfo }) {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={busy} onClick={() => void watch()}>{busy ? t('limit.adBusy') : t('limit.ad')}</button>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <Link href="/" className="link">{t('common.back')}</Link>
+        <Link href="/tycoon" className="link">{t('common.back')}</Link>
       </div>
     </main>
   );
@@ -306,7 +306,7 @@ export function GuestLimitScreen() {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <Link href="/" className="link">{t('common.back')}</Link>
+        <Link href="/tycoon" className="link">{t('common.back')}</Link>
       </div>
     </main>
   );

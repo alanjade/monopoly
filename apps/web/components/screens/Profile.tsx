@@ -83,7 +83,7 @@ export function ProfileScreen() {
 
       {editing === null ? (
         <div className="btns spacer">
-          <Link href="/" className="btn ghost">{t('common.back')}</Link>
+          <Link href="/tycoon" className="btn ghost">{t('common.back')}</Link>
           <button className="btn orange" onClick={() => setEditing(name)}>{t('profile.editName')}</button>
         </div>
       ) : (

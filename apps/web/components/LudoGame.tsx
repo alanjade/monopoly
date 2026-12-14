@@ -41,7 +41,7 @@ function Setup({ cfg, setCfg, count, setCount, level, setLevel, onStart, t }: {
   const anyHuman = seats.some((s) => !cfg[s]!.bot);
   const set = (s: number, patch: Partial<LudoSeatConfig>) => setCfg(cfg.map((c, i) => (i === s ? { ...c, ...patch } : c)));
   return (
-    <main className="screen light" style={{ paddingTop: 28 }} aria-label={t('ludo.setupTitle')}>
+    <main className="screen light ludo-theme" style={{ paddingTop: 28 }} aria-label={t('ludo.setupTitle')}>
       <h1>{t('ludo.setupTitle')}</h1>
       <div className="btns" role="group" aria-label={t('ludo.playersN', { n: count })}>
         {[2, 3, 4].map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
@@ -122,11 +122,11 @@ export default function LudoGame() {
     return () => clearTimeout(id);
   }, [g, level, screen]);
 
-  if (screen === 'loading') return <main className="screen dark ludo-screen" aria-busy="true" />;
+  if (screen === 'loading') return <main className="screen dark ludo-theme ludo-screen" aria-busy="true" />;
 
   if (screen === 'resume' && saved) {
     return (
-      <main className="screen dark" style={{ paddingTop: 44 }} aria-label={t('ludo.title')}>
+      <main className="screen dark ludo-theme" style={{ paddingTop: 44 }} aria-label={t('ludo.title')}>
         <h1>{t('ludo.title')}</h1>
         <p>{t('ludo.savedNote')}</p>
         <div className="spacer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -151,7 +151,7 @@ export default function LudoGame() {
   else status = g.event.kind === 'six' && g.dice === null ? t('ludo.six') : t('ludo.thinking', { name: shownName });
 
   return (
-    <main className="screen dark ludo-screen" aria-label={t('ludo.title')}>
+    <main className="screen dark ludo-theme ludo-screen" aria-label={t('ludo.title')}>
       <header className="lg-top">
         <Link href="/" className="btn ghost small">{t('common.back')}</Link>
         <h1>{t('ludo.title')}</h1>
@@ -197,7 +197,7 @@ export default function LudoGame() {
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
 
       {g.winner !== null && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label={status}>
+        <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
             <button className="btn orange" onClick={() => start(g.seats.length)}>{t('ludo.again')}</button>

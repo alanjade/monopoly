@@ -154,7 +154,7 @@ export function EventCard({ event, state, onClose }: { event: GameEvent; state: 
       <p className="center">{v.eyebrow}</p>
       <div className="event-body">{v.body}</div>
       <button className="btn orange" autoFocus onClick={onClose}>{v.button}</button>
-      {event.kind === 'bankrupt' && <Link href="/" className="btn ghost">{t('pause.leave')}</Link>}
+      {event.kind === 'bankrupt' && <Link href="/tycoon" className="btn ghost">{t('pause.leave')}</Link>}
     </main>
   );
 }

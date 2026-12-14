@@ -1,5 +1,7 @@
-import HomeScreen from '@/components/screens/Home';
+import GamePicker from '@/components/GamePicker';
 
-export default function Home() {
-  return <HomeScreen />;
+export const metadata = { title: 'Board games', description: 'Choose Lagos Tycoon or Ludo.' };
+
+export default function Landing() {
+  return <GamePicker />;
 }

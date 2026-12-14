@@ -407,7 +407,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .lg-dock .lg-roll { width: auto; min-width: 140px; }
 .lg-dice { display: flex; gap: 12px; }
 .lg-die { background: none; border: 0; padding: 0; border-radius: 14px; cursor: pointer; }
-.lg-die:disabled { cursor: default; }
+.lg-die:disabled { cursor: default; opacity: 1; }
 .lg-die.on .die { box-shadow: 0 6px 0 #C9C1AB, 0 0 0 4px var(--gold); }
 .lg-die.used { opacity: .35; }
 .lg-die .die { animation: tumble .5s ease-in-out; }
@@ -418,3 +418,20 @@ html[data-reduce-motion='on'] .lg-piece.can .lg-ring, html[data-reduce-motion='o
 .light-levels { display: flex; flex-direction: column; gap: 8px; }
 .light .lg-levels .chip { background: var(--mist); color: var(--ink); }
 .light .lg-levels .chip[aria-pressed='true'] { background: var(--ink); color: #fff; }
+
+/* Game picker. Neutral ground, so neither game's colours own the front door. */
+.picker { background: #111318; color: #F7F7FB; padding-top: 44px; }
+body:has(.picker) { background: #111318; }
+.game-tile { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 20px; text-decoration: none; }
+.game-tile b { font-family: var(--display); font-size: 28px; line-height: 1.1; }
+.game-tile > span { font-size: 14px; }
+.game-tile > .bands { margin: 0 0 40px; }
+.game-tile em { align-self: flex-start; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; background: #fff; color: #14201A; }
+.game-tile.tycoon { background: #0F2A1F; color: #F6F1E4; }
+.game-tile.ludo { background: #2B3066; color: #F7F7FB; }
+.tile-board { display: block; width: 150px; margin-bottom: 8px; }
+
+/* Ludo has its own colours. Overriding the tokens here keeps every shared button and chip in step. */
+.ludo-theme { --ink: #1B1E3C; --cream: #F4F5FB; --forest: #22264A; --moss: #343A72; --green: #3B47B5; --orange: #FFD23F; --sage: #C3C7EA; --mist: #E2E4F5; --line: #D8DBF0; --muted: #575C80; }
+body:has(.ludo-theme) { background: #15183A; }
+.ludo-theme .lg-board-wrap { box-shadow: 0 8px 0 #15183A; }

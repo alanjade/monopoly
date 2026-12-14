@@ -136,7 +136,7 @@ describe('sign-in screen', () => {
   });
   it('Play as guest goes home', () => {
     render(<SigninScreen />);
-    expect(screen.getByText('Play as guest').getAttribute('href')).toBe('/');
+    expect(screen.getByText('Play as guest').getAttribute('href')).toBe('/tycoon');
   });
 });
 

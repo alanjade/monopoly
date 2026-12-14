@@ -81,6 +81,7 @@ export default function HomeScreen() {
 
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
+      <Link href="/" className="link">{t('picker.allGames')}</Link>
       <div className="bands" aria-hidden="true">
         {Object.values(GROUP_COLOR).map((c) => <span key={c} style={{ background: c }} />)}
       </div>
@@ -94,9 +95,6 @@ export default function HomeScreen() {
       )}
       <Link href="/setup" className="btn stack" style={{ textDecoration: 'none' }}>
         {t('home.pass')}<small>{t('home.passNote')}</small>
-      </Link>
-      <Link href="/ludo" className="btn stack" style={{ textDecoration: 'none' }}>
-        {t('home.ludo')}<small>{t('home.ludoNote')}</small>
       </Link>
       <Link href="/join" className="btn stack" style={{ textDecoration: 'none' }}>
         {t('home.joinQr')}<small>{t('home.joinQrNote')}</small>

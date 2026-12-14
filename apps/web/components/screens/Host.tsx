@@ -42,7 +42,7 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
       {kind === 'lan' && (
         <>
           <div className="card" style={{ textAlign: 'center' }}>
-            <QR text={origin} size={170} label={t('wifi.addrAria', { origin })} />
+            <QR text={`${origin}/tycoon`} size={170} label={t('wifi.addrAria', { origin })} />
             <p style={{ marginTop: 10 }}>{t('wifi.scan')}</p>
             <b style={{ wordBreak: 'break-all' }}>{origin}</b>
           </div>
@@ -79,7 +79,7 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
         </div>
       )}
 
-      <div className="btns spacer"><Link href="/" className="link">{t('common.back')}</Link></div>
+      <div className="btns spacer"><Link href="/tycoon" className="link">{t('common.back')}</Link></div>
     </main>
   );
 }

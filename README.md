@@ -6,7 +6,7 @@ Monopoly-style, Lagos-themed board game. See `docs/deployment-plan.md` for archi
 
 - `packages/engine`: pure TypeScript game rules (deterministic reducer). Runs on the server, offline in the app, and for bots.
 - `apps/rooms`: Cloudflare Worker + Durable Object (one per room, WebSocket hibernation).
-- `apps/web`: Next.js app. Pass and play with bots works offline in the browser (state saved in `localStorage`). Screens built so far: Splash, Home, Resume, Setup (with Bot difficulty), Board, Roll, Pause, Game log, Card deck, Free Parking, Rules, Settings, Language, Accessibility, Tutorial, plus the decision screens below. Online play: Online, Join (QR scan or code) and the room Lobby. Host on Wi-Fi or hotspot works from a laptop or PC (`npm run host`, below); a phone cannot host yet.
+- `apps/web`: Next.js app. `/` picks a game, `/tycoon` is Lagos Tycoon and `/ludo` is Ludo (its own colours, scoped by `.ludo-theme`). Pass and play with bots works offline in the browser (state saved in `localStorage`). Screens built so far: Splash, Home, Resume, Setup (with Bot difficulty), Board, Roll, Pause, Game log, Card deck, Free Parking, Rules, Settings, Language, Accessibility, Tutorial, plus the decision screens below. Online play: Online, Join (QR scan or code) and the room Lobby. Host on Wi-Fi or hotspot works from a laptop or PC (`npm run host`, below); a phone cannot host yet.
 
 ## Run
 

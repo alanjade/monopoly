@@ -18,7 +18,7 @@ export function TutorialPage() {
   const [n, setN] = useState(0);
   const step = STEPS[n]!;
   const last = n === STEPS.length - 1;
-  const done = () => router.push('/');
+  const done = () => router.push('/tycoon');
   return (
     <main className="screen dark" style={{ paddingTop: 44 }}>
       <p>{t('tut.quick', { n: n + 1, total: STEPS.length })}</p>
