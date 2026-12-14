@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, SAFE, SEATS, TRACK, YARD, botPick, move, movable, newGame, options, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, SAFE, SEATS, STALL_LIMIT, TRACK, YARD, botPick, handsFor, move, movable, newGame, options, pass, pieceSpot, roll, stuck, trackIndex } from '@/lib/ludo';
+import type { Mode } from '@/lib/ludo';
 import type { Ludo } from '@/lib/ludo';
 
 const key = (c: readonly [number, number]) => `${c[0]},${c[1]}`;
@@ -84,7 +85,7 @@ describe('ludo rules', () => {
     expect(pass(g).turn).toBe(1);
     expect(pass(g).doubles).toBe(0);
   });
-  it('a capture with the first die still leaves the second, then rolls again', () => {
+  it('a capture with the first die still leaves the second, and in Naija earns no extra roll', () => {
     let g = put(newGame(4), 0, [3, YARD, YARD, YARD]);
     g = put(g, 1, [45, YARD, YARD, YARD]);
     g = mv(roll(g, 3, 4), 0, 3);
@@ -92,7 +93,7 @@ describe('ludo rules', () => {
     expect(g.event.kind).toBe('capture');
     expect(g.left).toEqual([4]);
     g = mv(g, 0, 4);
-    expect(g.turn).toBe(0);
+    expect(g.turn).toBe(1); // only a double six earns another roll in Naija
     expect(g.dice).toBeNull();
   });
   it('never captures on a safe cell, or a pair', () => {
@@ -143,6 +144,153 @@ describe('ludo rules', () => {
       let s = newGame(game % 2 ? 2 : 4), n = 0;
       while (s.winner === null && n++ < 20000) s = botTurn(s);
       expect(s.winner).not.toBeNull();
+    }
+  });
+});
+
+const game = (mode: Mode, players = 2) => newGame(players, 1, mode);
+
+describe('ludo modes', () => {
+  it('has the three modes with their dice, winning piece count and rolls', () => {
+    expect(MODES).toEqual(['naija', 'flex', 'fasttrack']);
+    expect(MODES.map((m) => RULES[m].dice)).toEqual([2, 1, 1]);
+    expect(MODES.map((m) => RULES[m].oneHome)).toEqual([false, false, true]);
+    expect(MODES.map((m) => RULES[m].barrier)).toEqual([false, false, true]);
+  });
+
+  it('seats the players: Naija pairs the colours for two (8 pieces each), Flex and Fasttrack give each 4', () => {
+    expect(handsFor('naija', 2)).toEqual([[0, 2], [1, 3]]);
+    expect(handsFor('flex', 2)).toEqual([[0], [2]]);
+    expect(handsFor('fasttrack', 2)).toEqual([[0], [2]]);
+    for (const m of MODES) {
+      expect(handsFor(m, 3)).toEqual([[0], [1], [2]]);
+      expect(handsFor(m, 4)).toEqual([[0], [1], [2], [3]]);
+    }
+    expect(game('flex').seats).toEqual([0, 2]);
+    expect(game('naija').seats).toEqual([0, 1, 2, 3]);
+    expect(game('naija', 3).seats).toEqual([0, 1, 2]);
+    expect(newGame().mode).toBe('naija');
+  });
+
+  it('rolls two dice in Naija and one in Flex and Fasttrack', () => {
+    expect(roll(game('naija'), 3, 4).dice).toEqual([3, 4]);
+    expect(roll(game('flex'), 3, 4).dice).toEqual([3]);
+    expect(roll(game('fasttrack'), 3, 4).left).toEqual([3]);
+  });
+
+  describe('Naija', () => {
+    it('gives another roll only for a double six: not for a capture or reaching home', () => {
+      let g = put(game('naija', 4), 0, [3, YARD, YARD, YARD]);
+      g = put(g, 1, [45, YARD, YARD, YARD]);
+      g = mv(mv(roll(g, 3, 4), 0, 3), 0, 4);
+      expect(g.turn).toBe(1);
+      const home = mv(roll(put(game('naija', 4), 0, [55, 10, YARD, YARD]), 1, 2), 0, 1);
+      expect(home.event.kind).toBe('home');
+      expect(mv(home, 1, 2).turn).toBe(1);
+      expect(mv(mv(roll(game('naija', 4), 6, 6), 0, 6), 0, 6).turn).toBe(0);
+    });
+    it('needs every piece home, both colours with two players', () => {
+      const g = put(game('naija', 4), 0, [HOME, HOME, HOME, 55]);
+      expect(mv(roll(g, 1, 4), 3, 1).winner).toBe(0);
+      const one = put(game('naija', 4), 0, [HOME, 55, YARD, YARD]);
+      expect(mv(roll(one, 1, 2), 1, 1).winner).toBeNull();
+    });
+  });
+
+  describe('Flex', () => {
+    it('brings a piece out on a six and rolls again, three sixes in a row are lost', () => {
+      let g = game('flex');
+      g = mv(roll(g, 6, 1), 0, 6);
+      expect(g.pieces[0]![0]).toBe(0);
+      expect(g.turn).toBe(0);
+      expect(g.dice).toBeNull();
+      g = mv(roll(g, 6, 1), 1, 6);
+      g = roll(g, 6, 1);
+      expect(stuck(g)).toBe(true);
+      expect(pass(g).turn).toBe(2);
+    });
+    it('only a 6 leaves the yard: any other roll with nothing out passes', () => {
+      const g = roll(game('flex'), 5, 1);
+      expect(stuck(g)).toBe(true);
+      expect(pass(g).turn).toBe(2);
+    });
+    it('rolls again after a capture, and after a piece reaches home', () => {
+      let g = put(game('flex'), 0, [3, YARD, YARD, YARD]);
+      // seat 2 starts at track 13, seat 0 at 39: seat 0 step 3 is track 42; put seat 2 on step 29 (13 + 29 = 42)
+      g = put(g, 2, [29, YARD, YARD, YARD]);
+      const hit = mv(roll(put(g, 0, [2, YARD, YARD, YARD]), 1, 1), 0, 1);
+      expect(hit.pieces[2]![0]).toBe(YARD);
+      expect(hit.event.kind).toBe('capture');
+      expect(hit.turn).toBe(0);
+      const home = mv(roll(put(game('flex'), 0, [55, YARD, YARD, YARD]), 1, 1), 0, 1);
+      expect(home.event.kind).toBe('home');
+      expect(home.turn).toBe(0);
+    });
+    it('needs all four pieces home', () => {
+      expect(mv(roll(put(game('flex'), 0, [HOME, HOME, HOME, 55]), 1, 1), 3, 1).winner).toBe(0);
+      expect(mv(roll(put(game('flex'), 0, [HOME, HOME, 50, 55]), 1, 1), 3, 1).winner).toBeNull();
+    });
+    it('has no barrier', () => {
+      const g = roll(put(game('flex'), 0, [48, YARD, YARD, YARD]), 4, 4);
+      expect(options(g)).toContainEqual({ seat: 0, piece: 0, die: 4 });
+    });
+  });
+
+  describe('Fasttrack', () => {
+    it('the first piece home wins', () => {
+      const g = put(game('fasttrack'), 0, [55, YARD, YARD, YARD], { caps: [1, 0, 0, 0] });
+      const done = mv(roll(g, 1, 1), 0, 1);
+      expect(done.winner).toBe(0);
+    });
+    it('rolls again on a six and after a capture', () => {
+      expect(mv(roll(game('fasttrack'), 6, 1), 0, 6).turn).toBe(0);
+      let g = put(game('fasttrack'), 0, [2, YARD, YARD, YARD]);
+      g = put(g, 2, [29, YARD, YARD, YARD]);
+      const hit = mv(roll(g, 1, 1), 0, 1);
+      expect(hit.event.kind).toBe('capture');
+      expect(hit.turn).toBe(0);
+      expect(hit.caps[0]).toBe(1);
+    });
+    it('shuts the way into the home column until the player has captured', () => {
+      const shut = put(game('fasttrack'), 0, [48, YARD, YARD, YARD]);
+      expect(options(roll(shut, 2, 1))).toContainEqual({ seat: 0, piece: 0, die: 2 }); // up to the last track cell is fine
+      expect(options(roll(shut, 3, 1))).toEqual([]);   // one more step would pass the barrier
+      expect(stuck(roll(put(shut, 0, [LAST_TRACK, YARD, YARD, YARD]), 1, 1))).toBe(true);
+      const open = put(shut, 0, [LAST_TRACK, YARD, YARD, YARD], { caps: [1, 0, 0, 0] });
+      expect(options(roll(open, 1, 1))).toContainEqual({ seat: 0, piece: 0, die: 1 });
+    });
+    it('the barrier is for each player: capturing opens it for you only', () => {
+      let g = put(game('fasttrack'), 0, [LAST_TRACK, YARD, YARD, YARD], { caps: [0, 0, 1, 0] }); // seat 2 has captured, seat 0 has not
+      expect(stuck(roll(g, 1, 1))).toBe(true);
+      g = { ...pass(roll(g, 1, 1)) };
+      expect(g.turn).toBe(2);
+      expect(options(roll(put(g, 2, [LAST_TRACK, YARD, YARD, YARD]), 1, 1))).toContainEqual({ seat: 2, piece: 0, die: 1 });
+    });
+    it('lifts the barrier for everyone if nobody can move for a long time, so it cannot stall for good', () => {
+      let g = put(game('fasttrack'), 0, [LAST_TRACK, YARD, YARD, YARD]);
+      for (let i = 0; i < STALL_LIMIT; i++) {
+        expect(g.lifted).toBe(false);
+        g = pass(roll(g, 1, 1));
+        if (g.winner !== null) break;
+      }
+      expect(g.lifted).toBe(true);
+      // the player at the barrier can now go through
+      g = { ...g, turn: 0 };
+      expect(options(roll(g, 3, 1))).toContainEqual({ seat: 0, piece: 0, die: 3 });
+    });
+    it('a roll with no move away from the barrier does not count towards lifting it', () => {
+      let g = game('fasttrack');
+      for (let i = 0; i < STALL_LIMIT * 2; i++) g = pass(roll(g, 1, 1)); // everyone in the yard, nobody at the barrier
+      expect(g.lifted).toBe(false);
+      expect(g.stall).toBe(0);
+    });
+  });
+
+  it.each(MODES)('%s: bots alone always finish a game, with two, three or four players', (mode) => {
+    for (let game_ = 0; game_ < 9; game_++) {
+      let s = newGame(2 + (game_ % 3), game_ + 1, mode), n = 0;
+      while (s.winner === null && n++ < 60000) s = botTurn(s);
+      expect(s.winner, `${mode} game ${game_}`).not.toBeNull();
     }
   });
 });

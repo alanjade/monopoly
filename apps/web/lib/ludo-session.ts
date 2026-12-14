@@ -1,5 +1,5 @@
 import type { BotLevel } from '@lagos/engine';
-import { SEATS } from './ludo';
+import { MODES, RULES, SEATS } from './ludo';
 import type { Ludo } from './ludo';
 
 /** `level`: this bot's own level; without it the bot plays at the game's level. */
@@ -18,19 +18,31 @@ export const defaultConfig = (you = 'You'): LudoSeatConfig[] => DEFAULT_NAMES.ma
 
 const isDie = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6;
 
-/** Games saved by the one-die version keep their pieces and turn; the player just rolls again. */
+/**
+ * Games saved before the game modes were Naija games. Games saved by the first, one-die version keep their pieces and
+ * turn; the player just rolls again.
+ */
 const upgrade = (g: unknown): unknown => {
-  if (!g || typeof g !== 'object' || 'left' in g) return g;
-  const { sixes: _old, ...rest } = g as Record<string, unknown>;
-  return { ...rest, dice: null, left: [], bonus: false, doubles: 0 };
+  if (!g || typeof g !== 'object') return g;
+  let x = g as Record<string, unknown>;
+  if (!('left' in x)) {
+    const { sixes: _old, ...rest } = x;
+    x = { ...rest, dice: null, left: [], bonus: false, doubles: 0 };
+  }
+  return { mode: 'naija', caps: [0, 0, 0, 0], stall: 0, lifted: false, ...x };
 };
 
 const isGame = (g: unknown): g is Ludo => {
   const x = g as Ludo | null;
-  return !!x && Array.isArray(x.pieces) && x.pieces.length === 4 && Array.isArray(x.seats) && x.seats.length >= 2
-    && x.seats.every((s) => Number.isInteger(s) && s >= 0 && s < SEATS.length) && x.seats.includes(x.turn)
-    && (x.dice === null || (Array.isArray(x.dice) && x.dice.length === 2 && x.dice.every(isDie))) && Array.isArray(x.left) && x.left.length <= 2 && x.left.every(isDie)
-    && x.seats.length === 4 && Array.isArray(x.hands) && (x.hands.length === 2 || x.hands.length === 4) && x.hands.flat().length === 4 && new Set(x.hands.flat()).size === 4 && x.hands.every((h) => h.includes(h[0]!) && h.every((s) => x.seats.includes(s)))
+  if (!x || !MODES.includes(x.mode)) return false;
+  const dice = RULES[x.mode].dice;
+  return Array.isArray(x.pieces) && x.pieces.length === 4 && Array.isArray(x.seats) && x.seats.length >= 2 && x.seats.length <= 4
+    && x.seats.every((s) => Number.isInteger(s) && s >= 0 && s < SEATS.length) && new Set(x.seats).size === x.seats.length && x.seats.includes(x.turn)
+    && (x.dice === null || (Array.isArray(x.dice) && x.dice.length === dice && x.dice.every(isDie))) && Array.isArray(x.left) && x.left.length <= dice && x.left.every(isDie)
+    // The hands share out exactly the colours in play.
+    && Array.isArray(x.hands) && x.hands.length >= 2 && x.hands.length <= 4 && x.hands.every((h) => Array.isArray(h) && h.length > 0)
+    && x.hands.flat().length === x.seats.length && new Set(x.hands.flat()).size === x.seats.length && x.hands.every((h) => h.every((s) => x.seats.includes(s)))
+    && Array.isArray(x.caps) && x.caps.length === 4 && x.caps.every((n) => Number.isInteger(n) && n >= 0) && Number.isInteger(x.stall) && typeof x.lifted === 'boolean'
     && x.seats.every((s) => Array.isArray(x.pieces[s]) && x.pieces[s]!.length === 4 && x.pieces[s]!.every((p) => Number.isInteger(p) && p >= -1 && p <= 56));
 };
 

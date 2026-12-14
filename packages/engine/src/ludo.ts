@@ -72,7 +72,47 @@ export function pieceSpot(seat: number, piece: number, pos: number): readonly [n
 /** The track cell a piece is on, or null in the yard, on its home column or home. */
 export const trackIndex = (seat: number, pos: number): number | null => (pos >= 0 && pos <= LAST_TRACK ? (SEATS[seat]!.start + pos) % 52 : null);
 
+/**
+ * The three ways to play. They share the board, the safe cells and the capture rule (landing on a lone opponent sends it
+ * back to its yard); they differ in the dice, the number of pieces, what wins, and what earns another roll.
+ *
+ *  - naija: two dice, each die is one move. A 6 on either die brings a piece out. All pieces home wins. Another roll only
+ *    on a double six. Two players hold two colours each (8 pieces); three or four players hold one colour (4 pieces).
+ *  - flex: one die. A 6 brings a piece out. All 4 pieces home wins. Another roll on a 6, on a capture and when a piece reaches home.
+ *  - fasttrack: one die. A 6 brings a piece out. The first piece home wins. Another roll on a 6 and on a capture.
+ *    Until a player has captured an opponent's piece, their pieces cannot pass the barrier in front of the home column.
+ */
+export type Mode = 'naija' | 'flex' | 'fasttrack';
+export const MODES: readonly Mode[] = ['naija', 'flex', 'fasttrack'];
+
+export interface ModeRules {
+  /** Dice rolled each turn. Each die is one move. */
+  dice: 1 | 2;
+  /** One piece home wins, instead of all of them. */
+  oneHome: boolean;
+  /** Another roll after a capture / after a piece reaches home (a six always has its own rule, see `roll`). */
+  again: { capture: boolean; home: boolean };
+  /** Pieces cannot enter the home column until their player has captured. */
+  barrier: boolean;
+  /** With two players each holds two colours (8 pieces). */
+  pairColours: boolean;
+}
+
+export const RULES: Record<Mode, ModeRules> = {
+  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true },
+  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false },
+  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false },
+};
+
+/**
+ * If this many rolls in a row cannot move because pieces wait at the barrier, nobody can ever capture:
+ * the barrier lifts for everyone so the game cannot stall for good.
+ */
+export const STALL_LIMIT = 30;
+
 export interface Ludo {
+  /** How this game is played. */
+  mode: Mode;
   /** pieces[seat][piece] = pos */
   pieces: number[][];
   /** The colours in play. */
@@ -81,14 +121,20 @@ export interface Ludo {
   hands: number[][];
   /** The first colour of the player to move. */
   turn: number;
-  /** The two dice on the table; null until the player rolls. */
-  dice: [number, number] | null;
+  /** The dice on the table (one or two, by mode); null until the player rolls. */
+  dice: number[] | null;
   /** Values from `dice` not yet used. Each die is one move. */
   left: number[];
   /** The player rolls again once these dice are finished with. */
   bonus: boolean;
-  /** Double sixes rolled in a row. */
+  /** Sixes rolled in a row: double sixes with two dice, single sixes with one. */
   doubles: number;
+  /** Opponent pieces each colour has captured (counted on the first colour of a hand). Fasttrack's barrier opens at 1. */
+  caps: number[];
+  /** Rolls in a row that nobody could use while a piece waited at the barrier. */
+  stall: number;
+  /** The barrier has been lifted for everyone (see STALL_LIMIT). */
+  lifted: boolean;
   winner: number | null;
   /** Seed of the dice generator (see `rollRandom`). */
   rng: number;
@@ -99,24 +145,37 @@ export interface Ludo {
 /** One use of one die. */
 export interface Step { seat: number; piece: number; die: number }
 
-/** Four colours shared equally: one each for four players, two opposite colours each for two. */
-export const HANDS: Record<2 | 4, readonly (readonly number[])[]> = { 2: [[0, 2], [1, 3]], 4: [[0], [1], [2], [3]] };
+/** Naija's hands: one colour each for three or four players, two opposite colours each for two. */
+export const HANDS: Record<2 | 3 | 4, readonly (readonly number[])[]> = { 2: [[0, 2], [1, 3]], 3: [[0], [1], [2]], 4: [[0], [1], [2], [3]] };
 
-export function newGame(players = 4, seed = 1): Ludo {
-  const hands = HANDS[players === 2 ? 2 : 4].map((h) => [...h]);
+/** Who plays which colours: opposite colours for two players, a colour each for three or four. */
+export function handsFor(mode: Mode, players: number): number[][] {
+  if (players >= 4) return HANDS[4].map((h) => [...h]);
+  if (players === 3) return HANDS[3].map((h) => [...h]);
+  return RULES[mode].pairColours ? HANDS[2].map((h) => [...h]) : [[0], [2]];
+}
+
+export function newGame(players = 4, seed = 1, mode: Mode = 'naija'): Ludo {
+  const hands = handsFor(mode, players);
   return {
+    mode,
     pieces: SEATS.map(() => [YARD, YARD, YARD, YARD]),
-    seats: SEATS.map((_, s) => s), hands, turn: hands[0]![0]!, dice: null, left: [], bonus: false, doubles: 0, winner: null, rng: seed | 0, event: { kind: 'none', seat: hands[0]![0]! },
+    seats: hands.flat().sort((a, b) => a - b), hands, turn: hands[0]![0]!, dice: null, left: [], bonus: false, doubles: 0,
+    caps: [0, 0, 0, 0], stall: 0, lifted: false, winner: null, rng: seed | 0, event: { kind: 'none', seat: hands[0]![0]! },
   };
 }
 
 /** All the colours belonging to whoever owns `seat`. */
 export const handOf = (g: Ludo, seat: number): number[] => g.hands.find((h) => h.includes(seat))!;
 
-const fits = (pos: number, die: number): boolean => (pos === HOME ? false : pos === YARD ? die === 6 : pos + die <= HOME);
+/** Fasttrack: this colour's player has captured nothing yet, so the way into the home column is shut. */
+const barred = (g: Ludo, seat: number): boolean => RULES[g.mode].barrier && !g.lifted && g.caps[handOf(g, seat)[0]!] === 0;
+
+const fits = (g: Ludo, seat: number, pos: number, die: number): boolean =>
+  pos === HOME ? false : pos === YARD ? die === 6 : pos + die <= (barred(g, seat) ? LAST_TRACK : HOME);
 
 /** Move one of the player's pieces by one die, capturing if it lands on a lone opponent. No turn logic. */
-function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; event: Ludo['event'] } {
+function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; event: Ludo['event']; caps: number[] } {
   const pieces = g.pieces.map((r) => r.slice());
   const from = pieces[seat]![piece]!;
   const to = from === YARD ? 0 : from + die;
@@ -135,24 +194,27 @@ function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; eve
     }
   }
   if (to === HOME) event = { kind: 'home', seat: me };
-  return { pieces, event };
+  return { pieces, event, caps: event.kind === 'capture' ? g.caps.map((c, i) => (i === me ? c + 1 : c)) : g.caps };
 }
 
-const finished = (g: Ludo, pieces: number[][]): boolean => handOf(g, g.turn).every((s) => pieces[s]!.every((p) => p === HOME));
+const finished = (g: Ludo, pieces: number[][]): boolean => {
+  const hand = handOf(g, g.turn);
+  return RULES[g.mode].oneHome ? hand.some((s) => pieces[s]!.some((p) => p === HOME)) : hand.every((s) => pieces[s]!.every((p) => p === HOME));
+};
 const without = (dice: number[], die: number): number[] => { const i = dice.indexOf(die); return dice.filter((_, n) => n !== i); };
 
 /** Every way to use one of the unused dice, ignoring whether it wastes the other. */
 function singles(g: Ludo): Step[] {
-  return [...new Set(g.left)].flatMap((die) => handOf(g, g.turn).flatMap((seat) => g.pieces[seat]!.flatMap((pos, piece) => (fits(pos, die) ? [{ seat, piece, die }] : []))));
+  return [...new Set(g.left)].flatMap((die) => handOf(g, g.turn).flatMap((seat) => g.pieces[seat]!.flatMap((pos, piece) => (fits(g, seat, pos, die) ? [{ seat, piece, die }] : []))));
 }
 
 /** The most dice that can still be used from here. Winning counts as using them all. */
 function usable(g: Ludo): number {
   let best = 0;
   for (const step of singles(g)) {
-    const { pieces } = advance(g, step);
+    const { pieces, caps } = advance(g, step);
     if (finished(g, pieces)) return g.left.length;
-    best = Math.max(best, 1 + usable({ ...g, pieces, left: without(g.left, step.die) }));
+    best = Math.max(best, 1 + usable({ ...g, pieces, caps, left: without(g.left, step.die) }));
     if (best === g.left.length) break;
   }
   return best;
@@ -163,8 +225,8 @@ export function options(g: Ludo): Step[] {
   if (g.dice === null || g.winner !== null || g.doubles >= 3) return [];
   const most = usable(g);
   return singles(g).filter((step) => {
-    const { pieces } = advance(g, step);
-    return finished(g, pieces) || 1 + usable({ ...g, pieces, left: without(g.left, step.die) }) === most;
+    const { pieces, caps } = advance(g, step);
+    return finished(g, pieces) || 1 + usable({ ...g, pieces, caps, left: without(g.left, step.die) }) === most;
   });
 }
 
@@ -175,14 +237,22 @@ export function movable(g: Ludo, die?: number): { seat: number; piece: number }[
   return [...found.values()];
 }
 
+/** Fasttrack: some piece sits at the end of the track with no capture yet to let it through. */
+const waitingAtBarrier = (g: Ludo): boolean => RULES[g.mode].barrier && !g.lifted && g.hands.some((h) => g.caps[h[0]!] === 0 && h.some((s) => g.pieces[s]!.some((p) => p === LAST_TRACK)));
+
 const nextSeat = (g: Ludo): number => g.hands[(g.hands.indexOf(handOf(g, g.turn)) + 1) % g.hands.length]![0]!;
 
-/** Put two dice on the table. With nothing to move, or a third double six, `pass` ends the roll. */
+/**
+ * Put the dice on the table: two in Naija (`a` and `b`), one in Flex and Fasttrack (`a`; `b` is ignored).
+ * Double six (Naija) or a six (Flex, Fasttrack) earns another roll; a third in a row is lost.
+ * With nothing to move, or a lost third six, `pass` ends the roll.
+ */
 export function roll(g: Ludo, a: number, b: number): Ludo {
   if (g.dice !== null || g.winner !== null) return g;
-  const double = a === 6 && b === 6;
-  const doubles = double ? g.doubles + 1 : 0;
-  const next: Ludo = { ...g, dice: [a, b], left: [a, b], doubles, bonus: double && doubles < 3, event: { kind: double ? 'six' : 'none', seat: g.turn } };
+  const dice = RULES[g.mode].dice === 2 ? [a, b] : [a];
+  const six = dice.every((d) => d === 6);
+  const doubles = six ? g.doubles + 1 : 0;
+  const next: Ludo = { ...g, dice, left: [...dice], doubles, bonus: six && doubles < 3, event: { kind: six ? 'six' : 'none', seat: g.turn } };
   return options(next).length === 0 ? { ...next, event: { kind: 'noMove', seat: g.turn } } : next;
 }
 
@@ -199,17 +269,21 @@ export const stuck = (g: Ludo): boolean => g.dice !== null && g.winner === null 
 /** Clear the dice. The same player rolls again if a bonus is owed, otherwise the turn moves on. */
 export function pass(g: Ludo): Ludo {
   const turn = g.bonus ? g.turn : nextSeat(g);
-  return { ...g, dice: null, left: [], bonus: false, doubles: g.bonus ? g.doubles : 0, turn, event: { kind: g.bonus && g.doubles > 0 ? 'six' : 'none', seat: turn } };
+  // Count rolls nobody could use while a piece waits at the barrier; any real move starts the count again.
+  const stall = g.event.kind === 'noMove' && waitingAtBarrier(g) ? g.stall + 1 : 0;
+  const lifted = g.lifted || stall >= STALL_LIMIT;
+  return { ...g, dice: null, left: [], bonus: false, doubles: g.bonus ? g.doubles : 0, turn, stall, lifted, event: { kind: g.bonus && g.doubles > 0 ? 'six' : 'none', seat: turn } };
 }
 
-/** Use one die on one piece. A capture or reaching home earns another roll after both dice. */
+/** Use one die on one piece. What else earns another roll depends on the mode (see `RULES`). */
 export function move(g: Ludo, { seat, piece, die }: Step): Ludo {
   if (!options(g).some((o) => o.seat === seat && o.piece === piece && o.die === die)) return g;
-  const { pieces, event } = advance(g, { seat, piece, die });
-  if (finished(g, pieces)) return { ...g, pieces, dice: null, left: [], bonus: false, doubles: 0, winner: g.turn, event: { kind: 'win', seat: g.turn } };
+  const { pieces, event, caps } = advance(g, { seat, piece, die });
+  if (finished(g, pieces)) return { ...g, pieces, caps, dice: null, left: [], bonus: false, doubles: 0, winner: g.turn, event: { kind: 'win', seat: g.turn } };
   const left = without(g.left, die);
-  const bonus = g.bonus || event.kind === 'capture' || event.kind === 'home';
-  const next: Ludo = { ...g, pieces, left, bonus, event };
+  const R = RULES[g.mode];
+  const bonus = g.bonus || (R.again.capture && event.kind === 'capture') || (R.again.home && event.kind === 'home');
+  const next: Ludo = { ...g, pieces, caps, left, bonus, event };
   if (left.length > 0) return next;
   const after = pass(next);
   // Keep the capture or home message on screen; otherwise announce a double six.

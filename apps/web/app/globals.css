@@ -394,6 +394,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .lg-piece:focus-visible { outline: none; }
 .lg-piece:focus-visible .lg-ring { stroke: var(--gold); stroke-width: .18; }
 @keyframes lg-pulse { 50% { opacity: .2; } }
+.lg-rules { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; }
 .lg-levels { display: flex; gap: 8px; }
 .lg-levels .chip { background: var(--moss); color: var(--cream); padding: 8px 0; font-size: 13px; }
 .lg-levels .chip[aria-pressed='true'] { background: var(--cream); color: var(--ink); }

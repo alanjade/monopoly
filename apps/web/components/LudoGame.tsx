@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { HOME, HANDS, SEATS, handOf, botPick, move, movable, newGame, options, pass, roll, stuck } from '@/lib/ludo';
-import type { Ludo } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, movable, newGame, options, pass, roll, stuck } from '@/lib/ludo';
+import type { Ludo, Mode } from '@/lib/ludo';
 import { BOT_LEVELS, clearLudo, defaultConfig, levelOf, loadLudo, saveLudo } from '@/lib/ludo-session';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
@@ -19,9 +19,17 @@ const LEVELS = BOT_LEVELS;
 const BOT_MS = 750;
 const STUCK_MS = 1100;
 type T = ReturnType<typeof useT>;
+const RULE_LINES: Record<Mode, readonly Parameters<T>[0][]> = {
+  naija: ['ludo.r.dice2', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againNaija'],
+  flex: ['ludo.r.dice1', 'ludo.r.winAll', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFlex'],
+  fasttrack: ['ludo.r.dice1', 'ludo.r.winOne', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFast', 'ludo.r.barrier'],
+};
 
 function Player({ hand, g, name, bot, onTap, t }: { hand: number[]; g: Ludo; name: string; bot: BotLevel | null; onTap: () => void; t: T }) {
-  const home = hand.reduce((n, s) => n + g.pieces[s]!.filter((p) => p === HOME).length, 0);
+  const homeAll = hand.reduce((n, s) => n + g.pieces[s]!.filter((p) => p === HOME).length, 0);
+  // Fasttrack is won with one piece, so that is the count that matters.
+  const home = RULES[g.mode].oneHome ? Math.min(homeAll, 1) : homeAll;
+  const total = RULES[g.mode].oneHome ? 1 : hand.length * 4;
   const active = g.turn === hand[0] && g.winner === null;
   // A player with two colours gets an avatar split between them.
   const fill = hand.length > 1 ? `linear-gradient(135deg, ${SEATS[hand[0]!]!.color} 50%, ${SEATS[hand[1]!]!.color} 50%)` : SEATS[hand[0]!]!.color;
@@ -29,7 +37,7 @@ function Player({ hand, g, name, bot, onTap, t }: { hand: number[]; g: Ludo; nam
     <button type="button" className={`lg-player${active ? ' active' : ''}`} style={{ ['--seat' as string]: SEATS[hand[0]!]!.color }} aria-current={active ? 'true' : undefined}
       aria-label={t('ludo.changePlayer', { name })} onClick={onTap}>
       <span className="lg-avatar" style={{ background: fill }} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
-      <span className="lg-pname"><b>{name}</b><small>{t('ludo.homeCount', { n: home, total: hand.length * 4 })}{bot && <> · {t(`setup.${bot}` as const)}</>}</small></span>
+      <span className="lg-pname"><b>{name}</b><small>{t('ludo.homeCount', { n: home, total })}{bot && <> · {t(`setup.${bot}` as const)}</>}</small></span>
     </button>
   );
 }
@@ -76,19 +84,26 @@ function PieceChooser({ options, g, nameOf, onPick, onClose, t }: { options: Pic
   );
 }
 
-function Setup({ cfg, setCfg, count, setCount, level, setLevel, onStart, t }: {
+function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, onStart, t }: {
   cfg: LudoSeatConfig[]; setCfg: (c: LudoSeatConfig[]) => void; count: number; setCount: (n: number) => void;
-  level: BotLevel; setLevel: (l: BotLevel) => void; onStart: () => void; t: T;
+  mode: Mode; setMode: (m: Mode) => void; level: BotLevel; setLevel: (l: BotLevel) => void; onStart: () => void; t: T;
 }) {
-  const hands = HANDS[count === 2 ? 2 : 4];
+  const hands = handsFor(mode, count);
   const seats = hands.map((h) => h[0]!);
   const anyHuman = seats.some((s) => !cfg[s]!.bot);
   const set = (s: number, patch: Partial<LudoSeatConfig>) => setCfg(cfg.map((c, i) => (i === s ? { ...c, ...patch } : c)));
   return (
     <main className="screen light ludo-theme" style={{ paddingTop: 28 }} aria-label={t('ludo.setupTitle')}>
       <h1>{t('ludo.setupTitle')}</h1>
+      <div className="btns" role="group" aria-label={t('ludo.mode')}>
+        {MODES.map((m) => <button key={m} className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(`ludo.mode.${m}` as const)}</button>)}
+      </div>
+      <div className="card" aria-label={t('ludo.rulesTitle')}>
+        <b style={{ fontSize: 14 }}>{t('ludo.rulesTitle')}</b>
+        <ul className="lg-rules">{RULE_LINES[mode].map((k) => <li key={k}>{t(k)}</li>)}</ul>
+      </div>
       <div className="btns" role="group" aria-label={t('ludo.playersN', { n: count })}>
-        {[2, 4].map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
+        {[2, 3, 4].map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
       </div>
       <div className="card">
         {seats.map((s, i) => (
@@ -102,7 +117,7 @@ function Setup({ cfg, setCfg, count, setCount, level, setLevel, onStart, t }: {
           </div>
         ))}
       </div>
-      {count === 2 && <p>{t('ludo.twoColours')}</p>}
+      {count === 2 && RULES[mode].pairColours && <p>{t('ludo.twoColours')}</p>}
       <div className="light-levels"><b style={{ fontSize: 14 }}>{t('ludo.botLevel')}</b><LevelPicker level={level} onPick={setLevel} t={t} /></div>
       {!anyHuman && <div className="toast" role="alert">{t('ludo.noHuman')}</div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
@@ -119,11 +134,12 @@ export default function LudoGame() {
   const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'play'>('loading');
   const [saved, setSaved] = useState<LudoSession | null>(null);
   const [count, setCount] = useState(4);
+  const [mode, setMode] = useState<Mode>('naija');
   const [cfg, setCfg] = useState<LudoSeatConfig[]>(() => defaultConfig());
   const [level, setLevel] = useState<BotLevel>('balanced');
   const [g, setG] = useState<Ludo>(() => newGame(4));
   const [rollKey, setRollKey] = useState(0);
-  const [shown, setShown] = useState<[number, number]>([1, 1]);
+  const [shown, setShown] = useState<number[]>([1, 1]);
   /** The die the player tapped; the next piece tapped moves by it. */
   const [picked, setPicked] = useState<number | null>(null);
   /** Several pieces on the tapped cell could move: the player says which. */
@@ -151,15 +167,15 @@ export default function LudoGame() {
   const sameLevel = levels.length > 0 && levels.every((l) => l === levels[0]) ? levels[0]! : null;
   const setAllBots = (l: BotLevel) => { setLevel(l); setCfg(cfg.map(({ level: _own, ...c }) => c)); };
   const setPlayer = (seat: number, bot: BotLevel | null) => setCfg(cfg.map((c, i) => (i === seat ? { ...c, bot: bot !== null, level: bot ?? undefined } : c)));
-  const nameOnBoard = (s: number) => (g.hands.length === 2 ? `${name(handOf(g, s)[0]!)} ${SEATS[s]!.name}` : name(s));
+  const nameOnBoard = (s: number) => (g.hands.some((h) => h.length > 1) ? `${name(handOf(g, s)[0]!)} ${SEATS[s]!.name}` : name(s));
   const move1 = (p: Pick) => { if (die !== null) setG((cur) => (human(cur.turn) ? move(cur, { seat: p.seat, piece: p.piece, die }) : cur)); };
 
   const start = (n = count) => {
-    const game = newGame(n);
+    const game = newGame(n, 1, mode);
     setCount(n); setG(game); setShown([1, 1]); setPicked(null); setScreen('play');
     saveLudo({ g: game, cfg, level });
   };
-  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setCount(s.g.hands.length); setG(s.g); setShown(s.g.dice ?? [1, 1]); setScreen('play'); };
+  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setCount(s.g.hands.length); setMode(s.g.mode); setG(s.g); setShown(s.g.dice ?? [1, 1]); setScreen('play'); };
 
   useEffect(() => { if (screen === 'play') saveLudo({ g, cfg, level }); }, [g, cfg, level, screen]);
 
@@ -167,7 +183,7 @@ export default function LudoGame() {
     const d = () => 1 + Math.floor(Math.random() * 6);
     const [a, b] = [d(), d()];
     playCue('roll');
-    setShown([a, b]); setRollKey((k) => k + 1); setPicked(null);
+    setShown(RULES[g.mode].dice === 2 ? [a, b] : [a]); setRollKey((k) => k + 1); setPicked(null);
     setG((cur) => roll(cur, a, b));
   };
 
@@ -202,17 +218,21 @@ export default function LudoGame() {
   }
 
   if (screen === 'setup') {
-    return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} onStart={() => start()} t={t} />;
+    return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} mode={mode} setMode={setMode} level={level} setLevel={setLevel} onStart={() => start()} t={t} />;
   }
 
   const shownName = name(g.turn);
+  const sixText = t(RULES[g.mode].dice === 2 ? 'ludo.six' : 'ludo.sixOne');
+  // Fasttrack: this player's piece stands at the barrier and has no capture yet to get through.
+  const atBarrier = RULES[g.mode].barrier && !g.lifted && g.caps[handOf(g, g.turn)[0]!] === 0 && handOf(g, g.turn).some((s) => g.pieces[s]!.includes(LAST_TRACK));
   let status: string;
   if (g.winner !== null) status = t('ludo.wins', { name: name(g.winner) });
+  else if (stuck(g) && atBarrier) status = t('ludo.barrier');
   else if (stuck(g)) status = t(g.bonus ? 'ludo.noMoveAgain' : 'ludo.noMove');
   else if (g.event.kind === 'capture' && g.event.other !== undefined && g.dice === null) status = t('ludo.capture', { name: name(g.event.seat), other: name(g.event.other) });
   else if (mine && g.dice !== null) status = t('ludo.pick');
-  else if (mine) status = g.event.kind === 'six' ? t('ludo.six') : (g.hands.filter((h) => human(h[0]!)).length > 1 ? t('ludo.turnRoll', { name: shownName }) : t('ludo.yourTurn'));
-  else status = g.event.kind === 'six' && g.dice === null ? t('ludo.six') : t('ludo.thinking', { name: shownName });
+  else if (mine) status = g.event.kind === 'six' ? sixText : (g.hands.filter((h) => human(h[0]!)).length > 1 ? t('ludo.turnRoll', { name: shownName }) : t('ludo.yourTurn'));
+  else status = g.event.kind === 'six' && g.dice === null ? sixText : t('ludo.thinking', { name: shownName });
 
   return (
     <main className="screen dark ludo-theme ludo-screen" aria-label={t('ludo.title')}>
@@ -223,6 +243,7 @@ export default function LudoGame() {
       </header>
 
       <div className="lg-tools">
+        <span className="lg-label" aria-label={t('ludo.mode')}>{t(`ludo.mode.${g.mode}` as const)}</span>
         <span className="lg-label">{t('ludo.botLevel')}</span>
         <LevelPicker level={sameLevel} onPick={setAllBots} t={t} />
         <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>
@@ -246,7 +267,7 @@ export default function LudoGame() {
 
       <div className="lg-dock">
         <div className="lg-dice" key={rollKey}>
-          {(g.dice ?? shown).map((n, i) => {
+          {(g.dice ?? shown.slice(0, RULES[g.mode].dice)).map((n, i) => {
             // With one die left, the matching die that was used first is the one dimmed.
             const used = g.dice !== null && (g.left.length === 0 || (g.left.length === 1 && (g.dice[0] === g.dice[1] ? i === 0 : n !== g.left[0])));
             const can = mine && !used && choices.some((c) => c.die === n);
@@ -273,8 +294,8 @@ export default function LudoGame() {
           <div className="inner">
             <h1>{status}</h1>
             <button className="btn orange" onClick={() => start(g.hands.length)}>{t('ludo.again')}</button>
-            <button className="btn ghost" onClick={() => { clearLudo(); setScreen('setup'); }}>{t('ludo.new')}</button>
-            <Link href="/" className="btn ghost">{t('common.back')}</Link>
+            {/* Back goes to Ludo's own start screen (to change mode or players); the games list is one more Back from there. */}
+            <button className="btn ghost" onClick={() => { clearLudo(); setScreen('setup'); }}>{t('common.back')}</button>
           </div>
         </div>
       )}

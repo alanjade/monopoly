@@ -8,6 +8,9 @@
 - [x] Counter-offers: the invited player can counter (up to 4 times per negotiation), bots haggle twice, and the offer screens show the round, what changed, a face-value balance and colour-set warnings
 - [x] Ludo: tap a player to make them a person or a bot at any level in the middle of a game (levels are per bot and saved); pieces of one colour on one cell draw as one token with a count; several movable pieces on a cell open a "Which piece?" chooser; pieces that cannot move no longer block taps
 - [x] Lagos Tycoon: bot levels can be changed from the pause menu (games on this phone)
+- [x] Ludo game modes from the Naija / Flex / Fasttrack rules screenshots: Naija (two dice, all pieces home, another roll only on a double six, 8 pieces each with two players), Flex (one die, all pieces, another roll on a 6, capture or reaching home), Fasttrack (one die, first piece home wins, another roll on a 6 or capture, barrier in front of the home column until you have captured). Two, three or four players in every mode. Game over: Back returns to Ludo's start screen, not the games list
+- [ ] Ludo modes: check my reading of two rules against the original game: (1) Fasttrack rule 5, "before capturing any opponent's piece, there is an obstacle on the block and pieces cannot pass": built as a barrier before the home column that opens for a player after their first capture (lifted for everyone if 30 rolls in a row cannot move); (2) Flex/Fasttrack capture: "the position of the player's piece remains unchanged": built as the capturing piece staying on the square it landed on. Naija no longer gives another roll for a capture or reaching home (rule 4 says only a double six)
+- [ ] Ludo mode rules and labels (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [ ] Ludo and pause-menu translations added in this round (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [ ] Counter-offer translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [x] Bot stalemate fixed: bots with ₦2,000 or more build past their house cap, so games finish
@@ -72,7 +75,7 @@
 - [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.
 - [x] Ludo rules, board geometry and bots (cautious, balanced, aggressive) are in `packages/engine/src/ludo.ts` with a seeded die (`ludo.rollRandom`), tested; the screen picks the bot level
 - [x] Ludo setup screen (2 to 4 players, each a person or a bot, names, bot level), pass and play on one phone, saved game with Continue, Play again
-- [x] Ludo plays with two dice: each die is one move, a 6 on either leaves the yard, both must be used when possible, double six (or a capture, or reaching home) rolls again, a third double six is lost
+- [x] Ludo plays with two dice: each die is one move, a 6 on either leaves the yard, both must be used when possible, in Naija a double six rolls again (capture and reaching home no longer do; see the game modes entry above), a third double six is lost
 - [x] Ludo is for 2 or 4 players: with 2, each has two opposite colours and spends the dice on either
 - [ ] Ludo online rooms (a `RoomCore` game type, QR join, reconnect, clocks)
 - [x] Ludo pieces hop square by square, with sounds for dice, moves, captures, home and win, and a Sound button on the board
