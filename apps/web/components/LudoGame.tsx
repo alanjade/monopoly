@@ -156,6 +156,7 @@ export default function LudoGame() {
   const [moveSeconds, setMoveSeconds] = useState(DEFAULT_MOVE_SECONDS);
   /** Shown for a few seconds after a move was played for a player whose time ran out. */
   const [timeUp, setTimeUp] = useState<string | null>(null);
+  const [showRules, setShowRules] = useState(false);
   const [g, setG] = useState<Ludo>(() => newGame(4));
   const [rollKey, setRollKey] = useState(0);
   const [shown, setShown] = useState<number[]>([1, 1]);
@@ -294,6 +295,7 @@ export default function LudoGame() {
 
       <div className="lg-tools">
         <span className="lg-label" aria-label={t('ludo.mode')}>{t(`ludo.mode.${g.mode}` as const)}</span>
+        <button className="chip" onClick={() => setShowRules(true)}>{t('ludo.rules')}</button>
         <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>
       </div>
 
@@ -347,6 +349,17 @@ export default function LudoGame() {
 
       {choose && <PieceChooser options={choose} g={g} nameOf={nameOnBoard} onPick={(p) => { setChoose(null); move1(p); }} onClose={() => setChoose(null)} t={t} />}
       {editing !== null && <PlayerSheet name={name(editing)} bot={cfg[editing]!.bot} onSet={(b) => { setPlayer(editing, b); setEditing(null); }} onClose={() => setEditing(null)} t={t} />}
+
+      {showRules && (
+        <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={t('ludo.rulesTitle')}>
+          <div className="inner" style={{ textAlign: 'left' }}>
+            <h1>{t(`ludo.mode.${g.mode}` as const)}</h1>
+            <p>{t('ludo.howTo')}</p>
+            <ul className="lg-rules">{RULE_LINES[g.mode].map((k) => <li key={k}>{t(k)}</li>)}</ul>
+            <button className="btn orange" autoFocus onClick={() => setShowRules(false)}>{t('ludo.close')}</button>
+          </div>
+        </div>
+      )}
 
       {g.winner !== null && !walking && (
         <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={status}>
