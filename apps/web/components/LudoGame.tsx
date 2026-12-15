@@ -10,6 +10,7 @@ import { clockText, useCountdown } from '@/lib/countdown';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
+import { NAME_MAX, loadName, saveName } from '@/lib/profile';
 import { useLudoWalk } from '@/lib/ludo-walk';
 import { playCue } from '@/lib/sound';
 import { Die } from './Dice';
@@ -116,7 +117,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, m
         {seats.map((s, i) => (
           <div className="row" key={s}>
             {hands[i]!.map((c) => <span className="dot" key={c} style={{ background: SEATS[c]!.color }} aria-hidden="true" />)}
-            <input className="name-input" value={cfg[s]!.name} maxLength={14} aria-label={t('ludo.nameOf', { n: i + 1 })} onChange={(e) => set(s, { name: e.target.value })} />
+            <input className="name-input" value={cfg[s]!.name} maxLength={NAME_MAX} placeholder={i === 0 ? t('profile.yourName') : undefined} aria-label={t('ludo.nameOf', { n: i + 1 })} onChange={(e) => set(s, { name: e.target.value })} />
             <div className="btns" style={{ flex: 'none' }}>
               <button className="chip" style={{ padding: '8px 12px' }} aria-pressed={!cfg[s]!.bot} onClick={() => set(s, { bot: false })}>{t('ludo.human')}</button>
               <button className="chip" style={{ padding: '8px 12px' }} aria-pressed={cfg[s]!.bot} onClick={() => set(s, { bot: true })}>{t('ludo.bot')}</button>
@@ -168,6 +169,11 @@ export default function LudoGame() {
 
   useEffect(() => {
     const s = loadLudo();
+    const mine = loadName().trim();
+    // A new game starts with the name saved on this phone; the first seat is left blank until there is one.
+    setCfg(defaultConfig(mine));
+    // Games saved before names were remembered call the first player "You".
+    if (s && mine && s.cfg[0]!.name === 'You') s.cfg[0]!.name = mine;
     setSaved(s);
     setScreen(s ? 'resume' : 'setup');
   }, []);
@@ -179,7 +185,9 @@ export default function LudoGame() {
   const both = useMemo(() => sumMovable(g), [g]);
   const useBoth = picked === 'sum' && both.length > 0;
   const die = useBoth ? null : choices.some((c) => c.die === picked) ? (picked as number) : (choices[0]?.die ?? null);
-  const name = (s: number) => cfg[s]!.name.trim() || SEATS[s]!.name;
+  const name = (s: number) => cfg[s]!.name.trim() || (s === 0 && !cfg[s]!.bot ? t('ludo.you') : SEATS[s]!.name);
+  /** The first seat is this phone's owner: remember what they call themselves for next time, in either game. */
+  const keepName = () => { const mine = cfg[0]!.name.trim(); if (!cfg[0]!.bot && mine && mine !== 'You') saveName(mine); };
   const botOf = (seat: number): BotLevel | null => (cfg[seat]!.bot ? levelOf(cfg, seat, level) : null);
   // A bot's level is chosen when the game is set up and stays for the whole game; only who plays a seat can change.
   const setPlayer = (seat: number, bot: boolean) => setCfg(cfg.map((c, i) => (i === seat ? { ...c, bot } : c)));
@@ -195,6 +203,7 @@ export default function LudoGame() {
   };
 
   const start = (n = count) => {
+    keepName();
     const game = newGame(n, 1, mode);
     setCount(n); setG(game); setShown([1, 1]); setPicked(null); setScreen('play');
     saveLudo({ g: game, cfg, level, moveSeconds });
