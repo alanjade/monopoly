@@ -80,7 +80,8 @@ export const trackIndex = (seat: number, pos: number): number | null => (pos >= 
  * The three ways to play. They share the board, the safe cells and the capture rule (landing on a lone opponent sends it
  * back to its yard); they differ in the dice, the number of pieces, what wins, and what earns another roll.
  *
- *  - naija: two dice, each die is one move. A 6 on either die brings a piece out. All pieces home wins. Another roll only
+ *  - naija: two dice, each die is one move. A 6 on either die brings a piece out. A piece that captures goes straight
+ *    home, and the piece it captured goes back to its house. All pieces home wins. Another roll only
  *    on a double six. Two players hold two colours each (8 pieces); three or four players hold one colour (4 pieces).
  *  - flex: one die. A 6 brings a piece out. All 4 pieces home wins. Another roll on a 6, on a capture and when a piece reaches home.
  *  - fasttrack: one die. A 6 brings a piece out. The first piece home wins. Another roll on a 6 and on a capture.
@@ -102,12 +103,14 @@ export interface ModeRules {
   pairColours: boolean;
   /** The start cells and the starred cells are safe: a piece standing on one cannot be captured. Naija has none. */
   safeCells: boolean;
+  /** A piece that captures goes straight home, and the piece it captured goes back to its house. */
+  captureGoesHome: boolean;
 }
 
 export const RULES: Record<Mode, ModeRules> = {
-  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true,  safeCells: false },
-  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false, safeCells: true },
-  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false, safeCells: true },
+  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true,  safeCells: false, captureGoesHome: true  },
+  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false, safeCells: true,  captureGoesHome: false },
+  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false, safeCells: true,  captureGoesHome: false },
 };
 
 /**
@@ -197,7 +200,13 @@ function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; eve
       const hit = pieces[s]!.map((p, i) => (trackIndex(s, p) === idx ? i : -1)).filter((i) => i >= 0);
       // Pieces together do not protect each other. A landing sends back one piece, whatever else stands on the cell:
       // only a safe cell (which this branch never reaches) protects.
-      if (hit.length >= 1) { pieces[s]![hit[0]!] = YARD; event = { kind: 'capture', seat: me, other: handOf(g, s)[0]! }; break; }
+      if (hit.length >= 1) {
+        pieces[s]![hit[0]!] = YARD;
+        // Naija: the piece that captures does not stay where it landed. It goes straight home.
+        if (RULES[g.mode].captureGoesHome) pieces[seat]![piece] = HOME;
+        event = { kind: 'capture', seat: me, other: handOf(g, s)[0]! };
+        break;
+      }
     }
   }
   if (to === HOME) event = { kind: 'home', seat: me };

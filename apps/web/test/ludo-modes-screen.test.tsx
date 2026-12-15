@@ -162,7 +162,7 @@ describe.each(['pcm', 'yo', 'ig', 'ha'] as Lang[])('Ludo modes in %s', (lang) =>
     saveSettings({ ...DEFAULT_SETTINGS, language: lang });
     const t = makeT(lang);
     render(<LudoGame />);
-    for (const k of ['ludo.r.dice2', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againNaija'] as const) expect(screen.getByText(t(k))).toBeTruthy();
+    for (const k of ['ludo.r.dice2', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.captureHome', 'ludo.r.againNaija'] as const) expect(screen.getByText(t(k))).toBeTruthy();
     fireEvent.click(chip('Fasttrack'));
     for (const k of ['ludo.r.dice1', 'ludo.r.winOne', 'ludo.r.pieces4', 'ludo.r.againFast', 'ludo.r.barrier'] as const) expect(screen.getByText(t(k))).toBeTruthy();
     expect(screen.getByRole('group', { name: t('ludo.mode') })).toBeTruthy();

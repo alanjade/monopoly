@@ -23,7 +23,7 @@ const STUCK_MS = 1100;
 const AUTO_MS = 600;
 type T = ReturnType<typeof useT>;
 const RULE_LINES: Record<Mode, readonly Parameters<T>[0][]> = {
-  naija: ['ludo.r.dice2', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againNaija'],
+  naija: ['ludo.r.dice2', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.captureHome', 'ludo.r.againNaija'],
   flex: ['ludo.r.dice1', 'ludo.r.winAll', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFlex'],
   fasttrack: ['ludo.r.dice1', 'ludo.r.winOne', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFast', 'ludo.r.barrier'],
 };
@@ -259,7 +259,7 @@ export default function LudoGame() {
   if (g.winner !== null) status = t('ludo.wins', { name: name(g.winner) });
   else if (stuck(g) && atBarrier) status = t('ludo.barrier');
   else if (stuck(g)) status = t(g.bonus ? 'ludo.noMoveAgain' : 'ludo.noMove');
-  else if (g.event.kind === 'capture' && g.event.other !== undefined && g.dice === null) status = t('ludo.capture', { name: name(g.event.seat), other: name(g.event.other) });
+  else if (g.event.kind === 'capture' && g.event.other !== undefined && g.dice === null) status = t(RULES[g.mode].captureGoesHome ? 'ludo.captureHome' : 'ludo.capture', { name: name(g.event.seat), other: name(g.event.other) });
   else if (mine && g.dice !== null) status = t('ludo.pick');
   else if (mine) status = g.event.kind === 'six' ? sixText : (g.hands.filter((h) => human(h[0]!)).length > 1 ? t('ludo.turnRoll', { name: shownName }) : t('ludo.yourTurn'));
   else status = g.event.kind === 'six' && g.dice === null ? sixText : t('ludo.thinking', { name: shownName });

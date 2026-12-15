@@ -86,37 +86,38 @@ describe('ludo rules', () => {
     expect(pass(g).doubles).toBe(0);
   });
   it('a capture with the first die still leaves the second, and in Naija earns no extra roll', () => {
-    let g = put(newGame(4), 0, [3, YARD, YARD, YARD]);
+    let g = put(newGame(4), 0, [3, 30, YARD, YARD]);
     g = put(g, 1, [45, YARD, YARD, YARD]);
     g = mv(roll(g, 3, 4), 0, 3);
     expect(g.pieces[1]![0]).toBe(YARD);
+    expect(g.pieces[0]![0]).toBe(HOME); // the piece that captured went straight home
     expect(g.event.kind).toBe('capture');
     expect(g.left).toEqual([4]);
-    g = mv(g, 0, 4);
+    g = mv(g, 1, 4); // the other die goes to another piece
     expect(g.turn).toBe(1); // only a double six earns another roll in Naija
     expect(g.dice).toBeNull();
   });
   it('has no safe cells: a lone piece is captured even on a star, and one of two is sent back', () => {
     expect(RULES.naija.safeCells).toBe(false);
     expect(isSafe('naija', 47)).toBe(false);
-    let g = put(newGame(4), 0, [5, YARD, YARD, YARD]);
+    let g = put(newGame(4), 0, [5, 30, YARD, YARD]);
     g = put(g, 1, [47, YARD, YARD, YARD]);
     expect(SAFE.has(47)).toBe(true); // a star cell on the board...
     const hit = mv(roll(g, 3, 1), 0, 3);
     expect(hit.pieces[1]![0]).toBe(YARD); // ...but not a safe one in Naija
     expect(hit.event).toMatchObject({ kind: 'capture', other: 1 });
-    let pair = put(newGame(4), 0, [3, YARD, YARD, YARD]);
+    let pair = put(newGame(4), 0, [3, 30, YARD, YARD]);
     pair = put(pair, 1, [45, 45, YARD, YARD]);
     const one = mv(roll(pair, 3, 1), 0, 3);
     expect(one.pieces[1]).toEqual([YARD, 45, YARD, YARD]); // exactly one of the two goes back
     expect(one.caps[0]).toBe(1);
-    let four = put(newGame(4), 0, [3, YARD, YARD, YARD]);
+    let four = put(newGame(4), 0, [3, 30, YARD, YARD]);
     four = put(four, 1, [45, 45, 45, 45]);
     expect(mv(roll(four, 3, 1), 0, 3).pieces[1]!.filter((p) => p === YARD)).toHaveLength(1); // still just one
   });
   it('sends back one piece in all, when two colours of one player share the cell (two players, Naija)', () => {
     // Two players: player 1 owns red (seat 1) and blue (seat 3). One of each stands on cell 8 of green's track.
-    let g = put(newGame(2, 1, 'naija'), 0, [5, YARD, YARD, YARD]);
+    let g = put(newGame(2, 1, 'naija'), 0, [5, 30, YARD, YARD]);
     g = put(g, 1, [YARD, YARD, YARD, YARD]);
     g = put(g, 1, [47, YARD, YARD, YARD]);
     g = put(g, 3, [21, YARD, YARD, YARD]); // seat 3 starts at 39, so 21 steps on is cell (39+21)%52 = 8
@@ -128,19 +129,19 @@ describe('ludo rules', () => {
   });
   it('in every mode, one of two pieces on a cell that is not safe is sent back, and a lone piece is captured', () => {
     for (const mode of MODES) {
-      let pair = put(newGame(4, 1, mode), 0, [3, YARD, YARD, YARD]);
+      let pair = put(newGame(4, 1, mode), 0, [3, 30, YARD, YARD]);
       pair = put(pair, 1, [45, 45, YARD, YARD]);
       expect(SAFE.has(trackIndex(1, 45)!), mode).toBe(false);
       const out = mv(roll(pair, 3, 1), 0, 3);
       expect(out.pieces[1], mode).toEqual([YARD, 45, YARD, YARD]);
-      let lone = put(newGame(4, 1, mode), 0, [3, YARD, YARD, YARD]);
+      let lone = put(newGame(4, 1, mode), 0, [3, 30, YARD, YARD]);
       lone = put(lone, 1, [45, YARD, YARD, YARD]);
       expect(mv(roll(lone, 3, 1), 0, 3).pieces[1]![0], mode).toBe(YARD);
     }
   });
   it('a pair on a safe cell is not touched in Flex and Fasttrack, and is captured in Naija', () => {
     for (const mode of MODES) {
-      let g = put(newGame(4, 1, mode), 0, [5, YARD, YARD, YARD]);
+      let g = put(newGame(4, 1, mode), 0, [5, 30, YARD, YARD]);
       g = put(g, 1, [47, 47, YARD, YARD]); // cell 8 on green's track, a star
       const after = mv(roll(g, 3, 1), 0, 3).pieces[1]!;
       if (RULES[mode].safeCells) expect(after, mode).toEqual([47, 47, YARD, YARD]);
@@ -230,36 +231,93 @@ describe('ludo modes', () => {
 
   describe('Naija', () => {
     it('gives another roll only for a double six: not for a capture or reaching home', () => {
-      let g = put(game('naija', 4), 0, [3, YARD, YARD, YARD]);
+      let g = put(game('naija', 4), 0, [3, 30, YARD, YARD]);
       g = put(g, 1, [45, YARD, YARD, YARD]);
-      g = mv(mv(roll(g, 3, 4), 0, 3), 0, 4);
+      g = mv(mv(roll(g, 3, 4), 0, 3), 1, 4);
       expect(g.turn).toBe(1);
       const home = mv(roll(put(game('naija', 4), 0, [55, 10, YARD, YARD]), 1, 2), 0, 1);
       expect(home.event.kind).toBe('home');
       expect(mv(home, 1, 2).turn).toBe(1);
       expect(mv(mv(roll(game('naija', 4), 6, 6), 0, 6), 0, 6).turn).toBe(0);
     });
-    it('a capture never lets a die go unused: whatever is left of the roll can still be played', () => {
-      // Naija rule 3: a piece is not captured if the remaining outcome cannot be used. A piece that captures stands on the
-      // track, where it can take any die, so the second die is always playable after a capture with the first. Checked over
-      // many random positions rather than one hand-made board.
-      let seed = 7;
-      const next = (n: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
-      let captures = 0;
-      for (let t = 0; t < 4000; t++) {
-        const players = 2 + (t % 3);
-        let g = newGame(players, t + 1, 'naija');
-        g = { ...g, pieces: g.pieces.map((row, s) => (g.seats.includes(s) ? row.map(() => Math.min(HOME, next(60) - 3)) : row)).map((row) => row.map((p) => (p < 0 ? YARD : p))) };
-        const rolled = roll(g, 1 + next(6), 1 + next(6));
-        for (const step of options(rolled)) {
-          const after = move(rolled, step);
-          if (after.event.kind !== 'capture' || rolled.left.length < 2 || after.winner !== null) continue;
-          captures++;
-          expect(after.left, 'the other die is still owed').toHaveLength(1);
-          expect(options(after).length, 'and it can be played').toBeGreaterThan(0);
+    describe('a piece that captures goes straight home', () => {
+      const setup = (mine: number[], theirs = [45, YARD, YARD, YARD]) => put(put(game('naija', 4), 0, mine), 1, theirs);
+      it('sends the captured piece to its house and the capturing piece home', () => {
+        const hit = mv(roll(setup([3, 30, YARD, YARD]), 3, 4), 0, 3);
+        expect(hit.pieces[0]).toEqual([HOME, 30, YARD, YARD]);
+        expect(hit.pieces[1]).toEqual([YARD, YARD, YARD, YARD]);
+        expect(hit.event).toMatchObject({ kind: 'capture', seat: 0, other: 1 });
+        expect(hit.caps[0]).toBe(1);
+      });
+      it('works on a cell that was a star, since Naija has no safe cells', () => {
+        const hit = mv(roll(setup([5, 30, YARD, YARD], [47, YARD, YARD, YARD]), 3, 1), 0, 3);
+        expect(hit.pieces[0]![0]).toBe(HOME);
+        expect(hit.pieces[1]![0]).toBe(YARD);
+      });
+      it('captures with the second die just the same', () => {
+        const hit = mv(roll(setup([3, 30, YARD, YARD]), 4, 3), 0, 3);
+        expect(hit.pieces[0]![0]).toBe(HOME);
+        expect(hit.pieces[1]![0]).toBe(YARD);
+        expect(hit.left).toEqual([4]);
+      });
+      it('does not offer a capture that would leave the other die unplayable when another order uses both', () => {
+        // One piece on the track and the rest in the yard: capturing with the 3 sends it home and strands the 4.
+        // Playing the 4 first, then the 3, uses both dice, so the capture-first order is not offered.
+        const g = roll(setup([3, YARD, YARD, YARD]), 3, 4);
+        expect(options(g)).not.toContainEqual({ seat: 0, piece: 0, die: 3 });
+        expect(options(g)).toContainEqual({ seat: 0, piece: 0, die: 4 });
+      });
+      it('offers it when no order could use both dice anyway', () => {
+        // The only piece out is one step short of the capture and nothing else can use a 4 or a 5, so a lone 3 is all there is.
+        const g = roll(setup([3, YARD, YARD, YARD], [45, YARD, YARD, YARD]), 3, 3);
+        const hit = mv(g, 0, 3);
+        expect(hit.pieces[0]![0]).toBe(HOME);
+        expect(hit.pieces[1]![0]).toBe(YARD);
+      });
+      it('wins if that was the last piece to get home', () => {
+        const hit = mv(roll(put(setup([HOME, HOME, HOME, 3]), 1, [45, YARD, YARD, YARD]), 3, 1), 3, 3);
+        expect(hit.winner).toBe(0);
+      });
+      it('applies to either colour of a two-player hand', () => {
+        let g = put(newGame(2, 1, 'naija'), 0, [3, 30, YARD, YARD]);
+        g = put(g, 1, [45, YARD, YARD, YARD]);
+        const hit = mv(roll(g, 3, 4), 0, 3, 0);
+        expect(hit.pieces[0]![0]).toBe(HOME);
+        expect(hit.pieces[1]![0]).toBe(YARD);
+      });
+      it('is a Naija rule only: in Flex and Fasttrack the capturing piece stays where it landed', () => {
+        for (const mode of ['flex', 'fasttrack'] as const) {
+          const hit = mv(roll(put(put(game(mode, 4), 0, [3, YARD, YARD, YARD]), 1, [45, YARD, YARD, YARD]), 3, 3), 0, 3);
+          expect(hit.pieces[0]![0], mode).toBe(6);
+          expect(hit.pieces[1]![0], mode).toBe(YARD);
+          expect(RULES[mode].captureGoesHome).toBe(false);
         }
-      }
-      expect(captures).toBeGreaterThan(100);
+        expect(RULES.naija.captureGoesHome).toBe(true);
+      });
+      it('the bot takes a capture, since it also brings a piece home', () => {
+        const g = roll(setup([3, 30, YARD, YARD]), 3, 4);
+        expect(botPick(g, 'balanced')).toEqual({ seat: 0, piece: 0, die: 3 });
+      });
+      it('over random boards: every offered capture ends with the capturer home and the victim in its house', () => {
+        let seed = 7;
+        const next = (n: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+        let captures = 0;
+        for (let t = 0; t < 3000; t++) {
+          let g = newGame(2 + (t % 3), t + 1, 'naija');
+          g = { ...g, pieces: g.pieces.map((row, s) => (g.seats.includes(s) ? row.map(() => Math.min(HOME, next(60) - 3)) : row)).map((row) => row.map((p) => (p < 0 ? YARD : p))) };
+          const rolled = roll(g, 1 + next(6), 1 + next(6));
+          for (const step of options(rolled)) {
+            const after = move(rolled, step);
+            if (after.event.kind !== 'capture') continue;
+            captures++;
+            expect(after.pieces[step.seat]![step.piece]).toBe(HOME);
+            const mine = after.hands.find((h) => h.includes(step.seat))!;
+            const inYard = (pieces: number[][]) => g.seats.filter((x) => !mine.includes(x)).reduce((n, x) => n + pieces[x]!.filter((p) => p === YARD).length, 0);
+            expect(inYard(after.pieces), 'one more piece is in its house').toBe(inYard(rolled.pieces) + 1);
+          }
+        }
+        expect(captures).toBeGreaterThan(100);
+      });
     });
     it('needs every piece home, both colours with two players', () => {
       const g = put(game('naija', 4), 0, [HOME, HOME, HOME, 55]);

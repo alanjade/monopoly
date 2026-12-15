@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { HOME, YARD } from './ludo';
+import { HOME, LAST_TRACK, YARD, trackIndex } from './ludo';
 import { motionAllowed } from './settings';
 import { playCue } from './sound';
 import type { Cue } from './sound';
@@ -23,18 +23,35 @@ export function plan(prev: number[][], next: number[][], hands: number[][] = [])
   }));
   const movers = changed.filter((c) => c.to > c.from);
   const mover = movers[0];
-  // A piece only ever leaves the yard onto its start square, and otherwise moves by one die.
-  if (movers.length !== 1 || !mover || (mover.from === YARD ? mover.to !== 0 : mover.to - mover.from > 6)) return null;
+  if (movers.length !== 1 || !mover) return null;
   const captured = changed.filter((c) => c !== mover);
   if (captured.some((c) => c.to !== YARD)) return null;
 
-  const squares = mover.from === YARD ? [mover.to] : Array.from({ length: mover.to - mover.from }, (_, k) => mover.from + k + 1);
+  // Naija: a piece that captures goes straight home. It first lands on the opponent's cell (within one die), then goes home.
+  let landing = mover.to;
+  const toHome = mover.from !== YARD && mover.to === HOME && mover.to - mover.from > 6 && captured.length > 0;
+  if (toHome) {
+    const hit = trackIndex(captured[0]!.s, captured[0]!.from);
+    const found = hit === null ? undefined : Array.from({ length: 6 }, (_, k) => mover.from + k + 1).find((pos) => pos <= LAST_TRACK && trackIndex(mover.s, pos) === hit);
+    if (found === undefined) return null;
+    landing = found;
+  }
+  // A piece only ever leaves the yard onto its start square, and otherwise moves by one die.
+  if (mover.from === YARD ? mover.to !== 0 : landing - mover.from > 6) return null;
+
+  const squares = mover.from === YARD ? [landing] : Array.from({ length: landing - mover.from }, (_, k) => mover.from + k + 1);
   const frames: Frame[] = squares.map((pos) => ({
     pieces: prev.map((row, s) => (s === mover.s ? row.map((p, i) => (i === mover.i ? pos : p)) : row)),
     cue: 'hop',
   }));
-  if (mover.to === HOME) frames[frames.length - 1]!.cue = (hands.find((h) => h.includes(mover.s)) ?? [mover.s]).every((s) => next[s]!.every((p) => p === HOME)) ? 'win' : 'cash';
-  if (captured.length) frames.push({ pieces: next, cue: 'jail' });
+  const hand = hands.find((h) => h.includes(mover.s)) ?? [mover.s];
+  const arrived: Cue = hand.every((s) => next[s]!.every((p) => p === HOME)) ? 'win' : 'cash';
+  if (!toHome && mover.to === HOME) frames[frames.length - 1]!.cue = arrived;
+  if (toHome) {
+    // The victim goes back to its house while the capturer is still on the cell, then the capturer goes home.
+    const there = next.map((row, s) => (s === mover.s ? row.map((p, i) => (i === mover.i ? landing : p)) : row));
+    frames.push({ pieces: there, cue: 'jail' }, { pieces: next, cue: arrived });
+  } else if (captured.length) frames.push({ pieces: next, cue: 'jail' });
   return frames;
 }
 
