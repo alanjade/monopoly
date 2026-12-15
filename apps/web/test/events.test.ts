@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD, createGame, waitingFor } from '@lagos/engine';
+import { BOARD, CARDS, applyCard, createGame, waitingFor } from '@lagos/engine';
 import type { BotLevel } from '@lagos/engine';
 import { detectEvent } from '@/lib/events';
 import type { GameEvent } from '@/lib/events';
@@ -33,6 +33,34 @@ describe('detectEvent', () => {
     const taxes = BOARD.filter((s) => s.kind === 'tax');
     for (const e of of('tax')) expect(taxes.some((t) => t.name === e.name && t.amount === e.amount)).toBe(true);
     for (const e of of('card')) { expect(e.title.length).toBeGreaterThan(0); expect(e.text.length).toBeGreaterThan(0); }
+  });
+
+  describe('a card that sends the token onto another card square', () => {
+    // Go-Slow on square 36 is three squares past Owambe on 33, so "Go back 3" lands on Owambe and draws again.
+    const drawFrom36 = (cardId: string) => {
+      const prev = createGame(['Amaka', 'Chidi'], 5); prev.players[0]!.pos = 36; prev.phase = 'end';
+      return { prev, next: applyCard(prev, cardId) };
+    };
+
+    it('shows the Go-Slow card that moved the token first, then the Owambe card it drew on arrival', () => {
+      const { prev, next } = drawFrom36('goslow:1');
+      expect(next.players[0]!.pos).toBe(33);
+      const ev = detectEvent(prev, next);
+      expect(ev).toMatchObject({ kind: 'card', deck: 'goslow', id: 'goslow:1', title: 'Third Mainland jam' });
+      const then = (ev as Extract<GameEvent, { kind: 'card' }>).then;
+      expect(then).toMatchObject({ kind: 'card', deck: 'owambe', id: next.lastCard });
+      expect(then?.then).toBeUndefined();
+    });
+
+    it('a card that does not chain is shown on its own, whichever card it is', () => {
+      for (const c of CARDS.filter((x) => x.id !== 'goslow:1' && x.effect.k !== 'stuck')) {
+        const { prev, next } = drawFrom36(c.id);
+        const ev = detectEvent(prev, next);
+        if (ev?.kind !== 'card') continue; // e.g. the jail card shows the jail screen instead
+        expect(ev.id, c.id).toBe(c.id);
+        expect(ev.then, c.id).toBeUndefined();
+      }
+    });
   });
 
   it('returns null when nothing was logged', () => {

@@ -1,10 +1,16 @@
-import { BOARD, CARD_BY_ID } from '@lagos/engine';
+import { BOARD, CARDS, CARD_BY_ID } from '@lagos/engine';
 import type { GameState, TradeSide } from '@lagos/engine';
 import { naira } from './geo';
 import { levelText } from './property';
 
+/**
+ * A drawn card. `then` is the card drawn straight after it, when the first one moved the token onto another card square
+ * ("Go back 3" from Go-Slow lands on Owambe, which draws again): the first card is shown first, the next once the token has arrived.
+ */
+export type CardEvent = { kind: 'card'; seat: number; deck: 'owambe' | 'goslow'; id: string; title: string; text: string; then?: CardEvent };
+
 export type GameEvent =
-  | { kind: 'card'; seat: number; deck: 'owambe' | 'goslow'; id: string; title: string; text: string }
+  | CardEvent
   | { kind: 'tax'; seat: number; name: string; amount: number }
   | { kind: 'go'; seat: number; amount: number; balance: number; round: number }
   | { kind: 'jackpot'; seat: number; amount: number; balance: number }
@@ -47,9 +53,12 @@ export function detectEvent(prev: GameState, next: GameState): GameEvent | null 
 
   // A go-slow card that asks for a choice has a screen of its own.
   if (next.phase === 'goslow') return null;
-  if (find(new RegExp(`^${n} drew "`)) && next.lastCard && next.lastCard !== prev.lastCard) {
-    const c = CARD_BY_ID[next.lastCard];
-    if (c) return { kind: 'card', seat, deck: c.deck, id: c.id, title: c.title, text: c.text };
+  // Every card drawn this turn, in order. The engine only remembers the last one (`lastCard`), but the log has them all, and a card can
+  // send the token to another card square. The earlier cards are the ones that move a token, whose titles are all different.
+  const titles = lines.map((l) => l.match(new RegExp(`^${n} drew "(.+)"$`))?.[1]).filter((x): x is string => x !== undefined);
+  const drawn = titles.map((title, i) => (i === titles.length - 1 && next.lastCard ? CARD_BY_ID[next.lastCard] : CARDS.find((c) => c.title === title))).filter((c) => c !== undefined);
+  if (drawn.length > 0) {
+    return drawn.reduceRight<CardEvent | undefined>((then, c) => ({ kind: 'card', seat, deck: c.deck, id: c.id, title: c.title, text: c.text, ...(then ? { then } : {}) }), undefined)!;
   }
   if (find(new RegExp(`^${n} (goes to jail|rolled three doubles)`))) return { kind: 'jail', seat };
   const jack = find(new RegExp(`^${n} wins the ₦(\\d+) Free Parking jackpot`));

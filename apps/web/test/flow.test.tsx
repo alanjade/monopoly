@@ -187,6 +187,31 @@ describe('pass and play flow', () => {
     expect(document.querySelector('.drawn')).toBeNull();
   });
 
+  it('when "Go back 3" from Go-Slow lands on Owambe, shows the Go-Slow card first and then the Owambe card, never just the second', () => {
+    let start: GameState | undefined;
+    for (let seed = 1; seed < 600 && !start; seed++) {
+      for (let from = 24; from <= 35 && !start; from++) {
+        const g = createGame(['Tunde', 'Bisi'], seed); g.players[0]!.pos = from;
+        const r = reduce(g, { type: 'ROLL' });
+        if (r.players[0]!.pos === 33 && r.log.some((l) => l === 'Tunde drew "Third Mainland jam"') && r.phase === 'end') start = g;
+      }
+    }
+    expect(start).toBeDefined();
+    save(start!);
+    render(<Game />);
+    roll();
+    const card = () => document.querySelector('.drawn');
+    expect(card()?.textContent).toMatch(/Third Mainland jam/);
+    expect(card()?.classList.contains('goslow')).toBe(true);
+    fireEvent.click(screen.getByText(/^(Okay|Keep card)$/));
+    for (let n = 0; n < 40; n++) act(() => { vi.advanceTimersByTime(200); });   // the token walks back to Owambe
+    expect(card()).not.toBeNull();
+    expect(card()?.textContent).not.toMatch(/Third Mainland jam/);
+    expect(card()?.classList.contains('owambe')).toBe(true);
+    fireEvent.click(screen.getByText(/^(Okay|Keep card)$/));
+    expect(card()).toBeNull();
+  });
+
   it('shows a card a bot drew to everyone, with nothing to tap, then lets it go', () => {
     let start: GameState | undefined;
     for (let seed = 1; seed < 4000 && !start; seed++) {

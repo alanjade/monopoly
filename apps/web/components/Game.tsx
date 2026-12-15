@@ -198,7 +198,8 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
   const onlooking = cardEvent !== null && !mine;
   useEffect(() => {
     if (!onlooking) return;
-    const t = setTimeout(() => { setWatch(null); release(); }, WATCH_MS);
+    // A card that sent the token onto another card square is followed by that card, shown once the token has arrived.
+    const t = setTimeout(() => { setWatch((w) => (w && w.kind === 'card' && w.then ? w.then : null)); release(); }, WATCH_MS);
     return () => clearTimeout(t);
   }, [onlooking, release]);
 
@@ -382,7 +383,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     return { deck: cardEvent.deck, keep, label: t('ev.cardEye', { deck, name: state.players[cardEvent.seat]!.name }), title: card ? cardTitle(t, card) : cardEvent.title, text: card ? cardText(t, card) : cardEvent.text };
   })() : undefined;
   // Reading the card sets the token going again, towards wherever the card sends it.
-  const closeCard = () => { setEvent(null); release(); };
+  const closeCard = () => { setEvent((e) => (e && e.kind === 'card' && e.then ? e.then : null)); release(); };
 
   return (
     <main className="screen dark game">
