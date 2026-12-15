@@ -150,13 +150,24 @@ const withPieces = (green: number[]): number[][] => [green, [-1, -1, -1, -1], [-
 describe('Ludo plays the only move for you', () => {
   it('brings the first piece out by itself on a six, with no tap', () => {
     vi.useFakeTimers();
-    vi.spyOn(Math, 'random').mockReturnValue(0.999); // two sixes
-    start();
+    vi.spyOn(Math, 'random').mockReturnValue(0.999); // a six
+    render(<LudoGame />);
+    fireEvent.click(screen.getByRole('button', { name: 'Flex' })); // one die, so there is nothing to choose
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
     fireEvent.click(rollBtn());
     expect(pieces()).toEqual([-1, -1, -1, -1]);
     act(() => { vi.advanceTimersByTime(1000); });
-    expect(pieces()).toEqual([0, -1, -1, -1]); // the first six was played for the player
-    expect(loadLudo()!.g.left).toEqual([6]); // the second six is a real choice (a new piece, or run the first), so it waits
+    expect(pieces()).toEqual([0, -1, -1, -1]);
+  });
+
+  it('plays nothing while both dice could still go on one piece', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.999); // two sixes
+    start();
+    fireEvent.click(rollBtn());
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(pieces()).toEqual([-1, -1, -1, -1]);
+    expect(screen.getByRole('button', { name: /Both dice together/ })).toBeTruthy();
   });
 
   it('leaves a real choice to the player', () => {

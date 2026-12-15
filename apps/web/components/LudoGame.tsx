@@ -226,8 +226,9 @@ export default function LudoGame() {
     if (screen !== 'play' || walking || g.winner !== null) return;
     if (stuck(g)) { const id = setTimeout(() => setG((cur) => pass(cur)), STUCK_MS); return () => clearTimeout(id); }
     if (human(g.turn)) {
-      // A person with only one legal move does not have to tap it.
-      if (!onlyMove(g)) return;
+      // A person with only one legal move does not have to tap it. Not while both dice can still go on one piece:
+      // that is a choice too, and playing one die for them would take it away.
+      if (!onlyMove(g) || sumMovable(g).length > 0) return;
       const only = setTimeout(() => setG((cur) => { const step = human(cur.turn) ? onlyMove(cur) : null; return step ? move(cur, step) : cur; }), AUTO_MS);
       return () => clearTimeout(only);
     }
