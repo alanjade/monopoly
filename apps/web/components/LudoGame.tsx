@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { HOME, LAST_TRACK, MODES, RULES, barred, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, autoMove, options, pass, roll, stuck, sumMovable } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, barred, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, autoMove, options, pass, resignPlayer, roll, stuck, sumMovable } from '@/lib/ludo';
 import type { Ludo, Mode } from '@/lib/ludo';
 import { BOT_LEVELS, DEFAULT_MOVE_SECONDS, MOVE_CHOICES, clearLudo, defaultConfig, levelOf, loadLudo, saveLudo } from '@/lib/ludo-session';
 import { clockText, useCountdown } from '@/lib/countdown';
@@ -159,6 +159,7 @@ export default function LudoGame() {
   /** Shown for a few seconds after a move was played for a player whose time ran out. */
   const [timeUp, setTimeUp] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
+  const [resigning, setResigning] = useState(false);
   const [g, setG] = useState<Ludo>(() => newGame(4));
   const [rollKey, setRollKey] = useState(0);
   const [shown, setShown] = useState<number[]>([1, 1]);
@@ -204,6 +205,19 @@ export default function LudoGame() {
       if (!human(cur.turn)) return cur;
       return useBoth ? moveSum(cur, { seat: p.seat, piece: p.piece }) : move(cur, { seat: p.seat, piece: p.piece, die: die! });
     });
+  };
+
+  // On one phone the person whose turn it is resigns; when a bot is moving, the first person still playing. If nobody is left to play, the game ends.
+  const humanHand = g.hands.findIndex((h) => human(h[0]!));
+  const turnHand = g.hands.findIndex((h) => h.includes(g.turn));
+  const resignSeat = g.hands[human(g.hands[turnHand]?.[0] ?? -1) ? turnHand : humanHand]?.[0] ?? g.turn;
+  const resignNow = () => {
+    setResigning(false);
+    const hand = g.hands.findIndex((h) => h[0] === resignSeat);
+    if (hand < 0) return;
+    const next = resignPlayer(g, hand);
+    if (next.winner === null && !next.hands.some((h) => human(h[0]!))) { clearLudo(); setScreen('setup'); return; }
+    setG(next); setPicked(null); setTimeUp(null);
   };
 
   const start = (n = count) => {
@@ -299,6 +313,7 @@ export default function LudoGame() {
       <div className="lg-tools">
         <span className="lg-label" aria-label={t('ludo.mode')}>{t(`ludo.mode.${g.mode}` as const)}</span>
         <button className="chip" onClick={() => setShowRules(true)}>{t('ludo.rules')}</button>
+        {g.winner === null && <button className="chip" onClick={() => setResigning(true)}>{t('ludo.resign')}</button>}
         <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>
       </div>
 
@@ -352,6 +367,17 @@ export default function LudoGame() {
 
       {choose && <PieceChooser options={choose} g={g} nameOf={nameOnBoard} onPick={(p) => { setChoose(null); move1(p); }} onClose={() => setChoose(null)} t={t} />}
       {editing !== null && <PlayerSheet name={name(editing)} bot={cfg[editing]!.bot} onSet={(b) => { setPlayer(editing, b); setEditing(null); }} onClose={() => setEditing(null)} t={t} />}
+
+      {resigning && (
+        <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={t('ludo.resign')} onKeyDown={(e) => { if (e.key === 'Escape') setResigning(false); }}>
+          <div className="inner">
+            <h1>{name(resignSeat)}</h1>
+            <p role="alert">{t('ludo.resignConfirm')}</p>
+            <button className="btn orange" onClick={resignNow}>{t('ludo.resignYes')}</button>
+            <button className="btn ghost" autoFocus onClick={() => setResigning(false)}>{t('pause.stay')}</button>
+          </div>
+        </div>
+      )}
 
       {showRules && (
         <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={t('ludo.rulesTitle')}>

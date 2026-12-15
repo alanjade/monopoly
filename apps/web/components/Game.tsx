@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CARD_BY_ID, reduce, timeoutAction, waitingFor } from '@lagos/engine';
+import { CARD_BY_ID, reduce, resign, timeoutAction, waitingFor } from '@lagos/engine';
 import type { Action, BotLevel, ChatMsg, GameState, Trade } from '@lagos/engine';
 import { Board } from './Board';
 import type { DrawnCard, Mark } from './Board';
@@ -28,7 +28,7 @@ import { naira } from '@/lib/geo';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { detectEvent } from '@/lib/events';
 import type { GameEvent } from '@/lib/events';
-import { loadSession, saveSession } from '@/lib/session';
+import { clearSession, loadSession, saveSession } from '@/lib/session';
 import { recordGame } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
 import { noteOnlineFinish } from '@/lib/limits';
@@ -286,13 +286,31 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     );
   }
 
+  // On one phone: the person at the table leaves the game. If nobody is left to play, it ends here; otherwise the others carry on.
+  const resignHere = () => {
+    const humans = seats.flatMap((x, i) => (!x.bot && !state.players[i]!.bankrupt ? [i] : []));
+    const who = !seats[seat]?.bot ? seat : humans[0];
+    if (who === undefined) return;
+    const next = resign(state, who);
+    const rest = seats.some((x, i) => !x.bot && !next.players[i]!.bankrupt);
+    if (!rest && next.phase !== 'over') {
+      const key = session!.id ?? `local:${seats.map((x) => x.name).join(',')}:${state.round}:${state.log.length}`;
+      if (recordGame(key, false)) pushSoon();
+      clearSession();
+      router.push('/tycoon');
+      return;
+    }
+    commit({ ...session!, state: next });
+    setMenu(null); setPanel(null);
+  };
+
   if (menu === 'pause') {
     const mine = !botActing && (state.phase === 'roll' || state.phase === 'end');
     return <PauseScreen state={state} seat={seat} canManage={mine}
       onResume={() => setMenu(null)} onLog={() => setMenu('log')} onDeck={() => setMenu('deck')}
       onManage={() => { setMenu(null); setPanel({ kind: 'portfolio' }); }}
       onLeave={() => router.push('/tycoon')}
-      onResign={remote?.onResign} />;
+      onResign={remote ? remote.onResign : resignHere} saved={!remote} />;
   }
   if (menu === 'chat' && remote?.onChat) {
     return <ChatScreen chat={remote.chat ?? []} me={remote.me ?? null} onSend={remote.onChat} onClose={() => { setSeenChat(remote.chat?.length ?? 0); setMenu(null); }} />;

@@ -10,11 +10,13 @@ import type { T } from '@/lib/i18n';
 import { TokenBadge } from '../TokenIcon';
 
 
-export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, onManage, onLeave, onResign }: {
+export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, onManage, onLeave, onResign, saved }: {
   state: GameState; seat: number; canManage: boolean;
   onResume: () => void; onLog: () => void; onDeck: () => void; onManage: () => void; onLeave: () => void;
   /** Online games only: leave for good. Asks to confirm first. */
   onResign?: () => void;
+  /** A game on this phone: it is saved, so Leave stays next to Resign. */
+  saved?: boolean;
 }) {
   const t = useT();
   const [confirming, setConfirming] = useState(false);
@@ -32,17 +34,19 @@ export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, o
       </div>
       <div className="spacer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <button className="btn orange" autoFocus onClick={onResume}>{t('pause.resume')}</button>
-        {onResign ? (confirming
+        {onResign && (confirming
           ? <>
               <p className="center" role="alert">{t('pause.confirm')}</p>
               <button className="btn ghost" onClick={onResign}>{t('pause.yesResign')}</button>
               <button className="btn ghost" onClick={() => setConfirming(false)}>{t('pause.stay')}</button>
             </>
-          : <button className="btn ghost" onClick={() => setConfirming(true)}>{t('pause.resign')}</button>)
-          : <>
-              <button className="btn ghost" onClick={onLeave}>{t('pause.leave')}</button>
-              <p className="center">{t('pause.saved')}</p>
-            </>}
+          : <button className="btn ghost" onClick={() => setConfirming(true)}>{t('pause.resign')}</button>)}
+        {(!onResign || (saved && !confirming)) && (
+          <>
+            <button className="btn ghost" onClick={onLeave}>{t('pause.leave')}</button>
+            <p className="center">{t('pause.saved')}</p>
+          </>
+        )}
       </div>
     </main>
   );
