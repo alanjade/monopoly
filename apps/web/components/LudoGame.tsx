@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, onlyMove, options, pass, roll, stuck, sumMovable } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, autoMove, options, pass, roll, stuck, sumMovable } from '@/lib/ludo';
 import type { Ludo, Mode } from '@/lib/ludo';
 import { BOT_LEVELS, DEFAULT_MOVE_SECONDS, MOVE_CHOICES, clearLudo, defaultConfig, levelOf, loadLudo, saveLudo } from '@/lib/ludo-session';
 import { clockText, useCountdown } from '@/lib/countdown';
@@ -226,10 +226,9 @@ export default function LudoGame() {
     if (screen !== 'play' || walking || g.winner !== null) return;
     if (stuck(g)) { const id = setTimeout(() => setG((cur) => pass(cur)), STUCK_MS); return () => clearTimeout(id); }
     if (human(g.turn)) {
-      // A person with only one legal move does not have to tap it. Not while both dice can still go on one piece:
-      // that is a choice too, and playing one die for them would take it away.
-      if (!onlyMove(g) || sumMovable(g).length > 0) return;
-      const only = setTimeout(() => setG((cur) => { const step = human(cur.turn) ? onlyMove(cur) : null; return step ? move(cur, step) : cur; }), AUTO_MS);
+      // When only one piece can move, and it ends up in the same place however it is played, nobody has to tap.
+      if (!autoMove(g)) return;
+      const only = setTimeout(() => setG((cur) => { const step = human(cur.turn) ? autoMove(cur) : null; return step ? move(cur, step) : cur; }), AUTO_MS);
       return () => clearTimeout(only);
     }
     const id = setTimeout(() => {

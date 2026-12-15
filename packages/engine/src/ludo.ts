@@ -258,6 +258,33 @@ export function onlyMove(g: Ludo): Step | null {
   return rest.every((o) => o.seat === first.seat && o.die === first.die && at(o) === at(first)) ? first : null;
 }
 
+/**
+ * What to play for the player when only one piece can move (or pieces standing together, or all in the yard) and
+ * nothing is at stake in how: the step to take now, else null. Unlike `onlyMove`, two different dice are not a
+ * choice by themselves. It waits when playing the dice one at a time would end differently from both at once
+ * (something to capture on the way), or when only one die fits and they lead to different places on the track.
+ */
+export function autoMove(g: Ludo): Step | null {
+  const all = options(g);
+  const first = all[0];
+  if (!first) return null;
+  const at = (s: Step) => g.pieces[s.seat]![s.piece]!;
+  if (!all.every((o) => o.seat === first.seat && at(o) === at(first))) return null;
+  const steps = all.filter((o) => o.piece === first.piece);
+  if (sumMovable(g).some((o) => o.seat === first.seat && o.piece === first.piece)) {
+    const together = String(moveSum(g, first).pieces);
+    const sameEitherWay = steps.every((step) => {
+      const half = move(g, step);
+      return String(move(half, { ...step, die: half.left[0]! }).pieces) === together;
+    });
+    return sameEitherWay ? first : null;
+  }
+  if (steps.every((o) => o.die === first.die)) return first;
+  // Only one of the two dice can be used. Take the bigger when it finishes the piece, or in the home column.
+  const big = steps.reduce((a, b) => (b.die > a.die ? b : a));
+  return at(big) > LAST_TRACK || at(big) + big.die === HOME ? big : null;
+}
+
 /** Pieces that may move now, with one particular die or with any. */
 export function movable(g: Ludo, die?: number): { seat: number; piece: number }[] {
   const found = new Map<string, { seat: number; piece: number }>();
