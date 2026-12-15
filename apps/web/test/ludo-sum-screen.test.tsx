@@ -20,14 +20,16 @@ const resume = (first: number, dice: number[]) => {
   act(() => { vi.advanceTimersByTime(2000); });
 };
 
-describe('the Both button stays long enough to use', () => {
+// When both dice give the same result however the piece is played, the game plays it (see `autoMove`), so there is no
+// Both button to tap and the piece still ends up in the same place.
+describe('a piece that lands in the same place either way is moved for you', () => {
   it.each([
     ['a six with every piece in the yard', -1, [6, 3], 3],
     ['a double with one piece out', 10, [3, 3], 16],
   ])('%s', (_, first, dice, lands) => {
     resume(first, dice);
-    fireEvent.click(screen.getByRole('button', { name: /Both dice together/ }));
-    fireEvent.click(screen.getAllByRole('button', { name: /piece/ })[0]!);
+    act(() => { vi.advanceTimersByTime(6000); });
+    expect(screen.queryByRole('button', { name: /Both dice together/ })).toBeNull();
     expect(loadLudo()!.g.pieces[0]).toContain(lands);
   });
 });

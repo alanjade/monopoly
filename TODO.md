@@ -85,6 +85,6 @@
 - [x] Ludo online rooms: `RoomCore` is game-aware (`game: 'ludo'`, 4 seats, host picks Naija/Flex/Fasttrack), server owns the dice, 45 s turn clock with missed-turn handling, bots fill empty or dropped seats, resign hands the win on (`ludo.resignPlayer`). Web: `LudoOnline`, a Ludo chip on `/online` (or `/online#ludo`), public list shows "Ludo". Tested in engine, web and `npm run e2e:ludo`
 - [x] Ludo setup screen has a "Play online" link to `/online#ludo`
 - [ ] Native-speaker check of `online.game*`, `ludo.leave`, `ludo.away`, `ludo.online`
-- [ ] Two of Dev's tests in `test/ludo-sum-screen.test.tsx` ("Both dice together" button) already fail on `origin/main`: look at them
+- [x] `test/ludo-sum-screen.test.tsx` was stale: auto-move now plays a piece that lands in the same place either way, so there is no "Both dice together" button to tap in those two cases. The test now checks the piece is moved for you
 - [x] Ludo pieces hop square by square, with sounds for dice, moves, captures, home and win, and a Sound button on the board
 - [ ] Ludo extras: tutorial and rules screens, tune house rules (bonus roll on capture or home is on; blocks are not; one player holding two colours in a 2-player game is not)
