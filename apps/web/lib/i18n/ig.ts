@@ -619,5 +619,6 @@ export const ig: Dict = {
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",
   "ludo.leave": "Hapụ egwuregwu",
+  "ludo.online": "Gwa n'ịntanetị",
   "ludo.away": "{name} anọghị ebe a",
 };

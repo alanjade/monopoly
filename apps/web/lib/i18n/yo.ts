@@ -619,5 +619,6 @@ export const yo: Dict = {
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",
   "ludo.leave": "Kúrò nínú eré",
+  "ludo.online": "Ṣeré lórí íntánẹ́ẹ̀tì",
   "ludo.away": "{name} kò sí níbẹ̀",
 };

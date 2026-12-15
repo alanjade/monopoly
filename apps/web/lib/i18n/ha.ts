@@ -619,5 +619,6 @@ export const ha: Dict = {
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",
   "ludo.leave": "Bar wasa",
+  "ludo.online": "Yi wasa ta intanet",
   "ludo.away": "{name} baya nan",
 };

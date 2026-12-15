@@ -617,6 +617,7 @@ export const en = {
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",
   "ludo.leave": "Leave game",
+  "ludo.online": "Play online",
   "ludo.away": "{name} is away",
 } as const;
 

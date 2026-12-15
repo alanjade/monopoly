@@ -83,7 +83,8 @@
 - [x] Ludo plays with two dice: each die is one move, a 6 on either leaves the yard, both must be used when possible, in Naija a double six rolls again (capture and reaching home no longer do; see the game modes entry above), a third double six is lost
 - [x] Ludo is for 2 or 4 players: with 2, each has two opposite colours and spends the dice on either
 - [x] Ludo online rooms: `RoomCore` is game-aware (`game: 'ludo'`, 4 seats, host picks Naija/Flex/Fasttrack), server owns the dice, 45 s turn clock with missed-turn handling, bots fill empty or dropped seats, resign hands the win on (`ludo.resignPlayer`). Web: `LudoOnline`, a Ludo chip on `/online` (or `/online#ludo`), public list shows "Ludo". Tested in engine, web and `npm run e2e:ludo`
-- [ ] Ludo online: add a "Play online" link on Ludo's own setup screen; native-speaker check of `online.game*`, `ludo.leave`, `ludo.away`
+- [x] Ludo setup screen has a "Play online" link to `/online#ludo`
+- [ ] Native-speaker check of `online.game*`, `ludo.leave`, `ludo.away`, `ludo.online`
 - [ ] Two of Dev's tests in `test/ludo-sum-screen.test.tsx` ("Both dice together" button) already fail on `origin/main`: look at them
 - [x] Ludo pieces hop square by square, with sounds for dice, moves, captures, home and win, and a Sound button on the board
 - [ ] Ludo extras: tutorial and rules screens, tune house rules (bonus roll on capture or home is on; blocks are not; one player holding two colours in a 2-player game is not)

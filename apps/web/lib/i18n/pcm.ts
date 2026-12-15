@@ -619,5 +619,6 @@ export const pcm: Dict = {
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",
   "ludo.leave": "Leave game",
+  "ludo.online": "Play online",
   "ludo.away": "{name} no dey around",
 };

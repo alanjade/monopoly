@@ -136,6 +136,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, m
       {!anyHuman && <div className="toast" role="alert">{t('ludo.noHuman')}</div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={!anyHuman} onClick={onStart}>{t('ludo.start')}</button>
+        <Link href="/online#ludo" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
         <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
     </main>
