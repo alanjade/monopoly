@@ -385,6 +385,20 @@ function threatened(g: Ludo, idx: number): number {
   return risk;
 }
 
+/**
+ * Does an opponent's piece waiting in its yard threaten this cell by coming out? A piece leaves the yard onto its colour's start
+ * cell, and where cells are not safe (Naija) that landing captures whatever stands there, and the piece that captures goes straight
+ * home. So an opponent's house exit is the most dangerous cell on the track while they still have a piece to bring out.
+ */
+function exitThreat(g: Ludo, idx: number): number {
+  if (isSafe(g.mode, idx)) return 0;
+  const mine = handOf(g, g.turn);
+  return g.seats.some((s) => !mine.includes(s) && SEATS[s]!.start === idx && g.pieces[s]!.some((p) => p === YARD)) ? 1 : 0;
+}
+
+/** About how often a roll brings a piece out (some die shows a six, two dice: 11 in 36). */
+const EXIT_ODDS = 0.3;
+
 const BOT_WEIGHTS: Record<BotLevel, { home: number; capture: number; exit: number; safe: number; danger: number; lead: number }> = {
   cautious:   { home: 1000, capture: 400, exit: 200, safe: 40, danger: 90, lead: 0.3 },
   balanced:   { home: 1000, capture: 500, exit: 300, safe: 20, danger: 30, lead: 1 },
@@ -407,7 +421,9 @@ export function botPick(g: Ludo, level: BotLevel = 'balanced'): Step {
       if (pos === HOME) return sum + w.home;
       const idx = trackIndex(seat, pos);
       const cover = idx === null || isSafe(g.mode, idx) ? w.safe : -w.danger * threatened(end, idx);
-      return sum + w.exit + pos + (w.lead * pos * pos) / HOME + cover;
+      // Standing on an opponent's house exit risks the whole piece every time they roll a six, whatever the bot's temper.
+      const atRisk = idx === null ? 0 : EXIT_ODDS * exitThreat(end, idx) * (w.exit + pos);
+      return sum + w.exit + pos + (w.lead * pos * pos) / HOME + cover - atRisk;
     }, (yards(end.pieces) - before) * w.capture);
   };
   const best = (state: Ludo): number => {

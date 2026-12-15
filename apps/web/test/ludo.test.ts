@@ -240,6 +240,33 @@ describe('ludo modes', () => {
       expect(mv(home, 1, 2).turn).toBe(1);
       expect(mv(mv(roll(game('naija', 4), 6, 6), 0, 6), 0, 6).turn).toBe(0);
     });
+    describe('bots keep off an opponent\u2019s house exit', () => {
+      // No cell is safe in Naija. A piece comes out of the yard onto its colour's start cell, captures what stands there, and goes straight
+      // home. So while an opponent still has a piece in its yard, its start cell is the most dangerous one on the track.
+      const redStart = SEATS[2]!.start;
+      const endTurn = (g0: Ludo): Ludo => { let g = g0; for (let n = 0; n < 4 && g.dice !== null && g.turn === g0.turn; n++) g = move(g, botPick(g, 'balanced')); return g; };
+      const onTheExit = (g: Ludo) => g.pieces[0]!.filter((p) => p >= 0 && p < HOME && trackIndex(0, p) === redStart).length;
+
+      it('does not end its turn standing on it when there is another way to play the dice', () => {
+        for (let hot = 1; hot <= 5; hot++) for (let other = 1; other <= 6; other++) {
+          // Green piece A is `hot` away from red's start, piece B is far from it; red has all four pieces in its yard.
+          const start = 26 - hot;
+          expect(trackIndex(0, start + hot), 'the setup really lands on red\u2019s start').toBe(redStart);
+          const g = put(game('naija', 4), 0, [start, 5, YARD, YARD]);
+          const after = endTurn(roll(g, hot, other));
+          expect(after.turn, `dice ${hot},${other} used`).not.toBe(0);
+          expect(onTheExit(after), `dice ${hot},${other}`).toBe(0);
+        }
+      });
+
+      it('still lands on it to capture a piece standing there: that is not a risk, the capturer goes straight home', () => {
+        // A red piece sits on red\u2019s own start cell (red position 0). Green A is 3 away from it.
+        const g = put(put(game('naija', 4), 0, [23, 5, YARD, YARD]), 2, [0, YARD, YARD, YARD]);
+        expect(trackIndex(2, 0)).toBe(redStart);
+        expect(botPick(roll(g, 3, 2), 'balanced')).toEqual({ seat: 0, piece: 0, die: 3 });
+      });
+    });
+
     describe('a piece that captures goes straight home', () => {
       const setup = (mine: number[], theirs = [45, YARD, YARD, YARD]) => put(put(game('naija', 4), 0, mine), 1, theirs);
       it('sends the captured piece to its house and the capturing piece home', () => {
