@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { CARDS } from '@lagos/engine';
-import type { BotLevel, Card, DeckName, GameState } from '@lagos/engine';
+import type { Card, DeckName, GameState } from '@lagos/engine';
 import { Dot } from './ui';
 import { useT } from '@/lib/use-t';
 import { cardText, cardTitle } from '@/lib/card-i18n';
@@ -9,16 +9,12 @@ import { translateLog } from '@/lib/log-i18n';
 import type { T } from '@/lib/i18n';
 import { TokenBadge } from '../TokenIcon';
 
-const BOT_LEVELS: BotLevel[] = ['cautious', 'balanced', 'aggressive'];
 
-export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, onManage, onLeave, onResign, bots, onBotLevel }: {
+export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, onManage, onLeave, onResign }: {
   state: GameState; seat: number; canManage: boolean;
   onResume: () => void; onLog: () => void; onDeck: () => void; onManage: () => void; onLeave: () => void;
   /** Online games only: leave for good. Asks to confirm first. */
   onResign?: () => void;
-  /** Games on this phone: the bots at the table and their levels, which can be changed from here. */
-  bots?: { seat: number; level: BotLevel }[];
-  onBotLevel?: (seat: number, level: BotLevel) => void;
 }) {
   const t = useT();
   const [confirming, setConfirming] = useState(false);
@@ -34,19 +30,6 @@ export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, o
         <button className="row" style={row} onClick={onDeck}><span style={{ flex: 1 }}>{t('pause.deck')}</span><b aria-hidden="true">›</b></button>
         {canManage && <button className="row" style={row} onClick={onManage}><span style={{ flex: 1 }}>{t('pause.properties')}</span><b aria-hidden="true">›</b></button>}
       </div>
-      {bots && bots.length > 0 && onBotLevel && (
-        <section className="card botlevels" aria-label={t('pause.botLevel')}>
-          <b>{t('pause.botLevel')}</b>
-          {bots.map((b) => (
-            <div className="row" key={b.seat}>
-              <span style={{ flex: 1 }}>{state.players[b.seat]!.name}</span>
-              <div className="chips-level" role="group" aria-label={`${t('pause.botLevel')}: ${state.players[b.seat]!.name}`}>
-                {BOT_LEVELS.map((l) => <button key={l} className="chip" aria-pressed={b.level === l} onClick={() => onBotLevel(b.seat, l)}>{t(`setup.${l}` as const)}</button>)}
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
       <div className="spacer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <button className="btn orange" autoFocus onClick={onResume}>{t('pause.resume')}</button>
         {onResign ? (confirming

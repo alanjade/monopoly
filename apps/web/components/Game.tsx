@@ -153,13 +153,6 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     }
   }, [commit, remote]);
 
-  /** Change how a bot plays from here on (games on this phone). The table, the dice and whose turn it is stay as they are. */
-  const setBotLevel = useCallback((seat: number, level: BotLevel) => {
-    const cur = ref.current; if (!cur || !cur.seats[seat]?.bot) return;
-    const next = { ...cur, seats: cur.seats.map((x, i) => (i === seat ? { ...x, bot: level } : x)) };
-    ref.current = next; setSession(next); saveSession(next);
-  }, []);
-
   // Online: take each new state from the room. Dice animate whenever they change.
   useEffect(() => {
     if (!remote) return;
@@ -299,9 +292,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
       onResume={() => setMenu(null)} onLog={() => setMenu('log')} onDeck={() => setMenu('deck')}
       onManage={() => { setMenu(null); setPanel({ kind: 'portfolio' }); }}
       onLeave={() => router.push('/tycoon')}
-      onResign={remote?.onResign}
-      bots={remote ? undefined : seats.flatMap((x, i) => (x.bot && !state.players[i]!.bankrupt ? [{ seat: i, level: x.bot }] : []))}
-      onBotLevel={remote ? undefined : setBotLevel} />;
+      onResign={remote?.onResign} />;
   }
   if (menu === 'chat' && remote?.onChat) {
     return <ChatScreen chat={remote.chat ?? []} me={remote.me ?? null} onSend={remote.onChat} onClose={() => { setSeenChat(remote.chat?.length ?? 0); setMenu(null); }} />;

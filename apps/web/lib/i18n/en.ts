@@ -600,7 +600,6 @@ export const en = {
   "ludo.botAs": "Bot: {level}",
   "ludo.chooseTitle": "Which piece?",
   "ludo.toGo": "{n} to go",
-  "pause.botLevel": "Bot level",
   "ludo.mode": "Game mode",
   "ludo.mode.naija": "Naija",
   "ludo.mode.flex": "Flex",

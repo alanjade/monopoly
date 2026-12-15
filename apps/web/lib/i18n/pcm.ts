@@ -602,7 +602,6 @@ export const pcm: Dict = {
   "ludo.botAs": "Bot: {level}",
   "ludo.chooseTitle": "Which piece?",
   "ludo.toGo": "{n} remain",
-  "pause.botLevel": "Bot level",
   "ludo.mode": "Game mode",
   "ludo.mode.naija": "Naija",
   "ludo.mode.flex": "Flex",

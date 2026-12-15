@@ -602,7 +602,6 @@ export const yo: Dict = {
   "ludo.botAs": "Bọ́ọ̀tì: {level}",
   "ludo.chooseTitle": "Ère wo?",
   "ludo.toGo": "{n} ló kù",
-  "pause.botLevel": "Ipele bọ́ọ̀tì",
   "ludo.mode": "Irú eré",
   "ludo.mode.naija": "Naija",
   "ludo.mode.flex": "Flex",

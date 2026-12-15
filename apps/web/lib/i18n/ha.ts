@@ -602,7 +602,6 @@ export const ha: Dict = {
   "ludo.botAs": "Bot: {level}",
   "ludo.chooseTitle": "Wane guda?",
   "ludo.toGo": "{n} ya rage",
-  "pause.botLevel": "Matakin bot",
   "ludo.mode": "Salon wasa",
   "ludo.mode.naija": "Naija",
   "ludo.mode.flex": "Flex",

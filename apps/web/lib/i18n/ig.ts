@@ -602,7 +602,6 @@ export const ig: Dict = {
   "ludo.botAs": "Bọt: {level}",
   "ludo.chooseTitle": "Kedu ọkpụkpụ?",
   "ludo.toGo": "{n} fọdụrụ",
-  "pause.botLevel": "Ọkwa bọt",
   "ludo.mode": "Ụdị egwuregwu",
   "ludo.mode.naija": "Naija",
   "ludo.mode.flex": "Flex",

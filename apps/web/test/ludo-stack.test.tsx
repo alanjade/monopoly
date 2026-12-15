@@ -158,31 +158,8 @@ describe('changing a player during a Ludo game', () => {
 });
 
 describe('bot level in the Lagos Tycoon pause menu', () => {
-  it('lists each bot with its level and reports a change', () => {
-    const s = createGame(['Tunde', 'Bisi', 'Amaka'], 3);
-    const onBotLevel = vi.fn();
-    render(<PauseScreen state={s} seat={0} canManage={false} onResume={() => {}} onLog={() => {}} onDeck={() => {}} onManage={() => {}} onLeave={() => {}}
-      bots={[{ seat: 1, level: 'balanced' }, { seat: 2, level: 'cautious' }]} onBotLevel={onBotLevel} />);
-    const bisi = screen.getByRole('group', { name: 'Bot level: Bisi' });
-    expect(within(bisi).getByRole('button', { name: 'Balanced' }).getAttribute('aria-pressed')).toBe('true');
-    expect(within(screen.getByRole('group', { name: 'Bot level: Amaka' })).getByRole('button', { name: 'Cautious' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(within(bisi).getByRole('button', { name: 'Aggressive' }));
-    expect(onBotLevel).toHaveBeenCalledWith(1, 'aggressive');
-  });
-
-  it('shows nothing when there are no bots', () => {
-    render(<PauseScreen state={createGame(['Tunde', 'Bisi'], 3)} seat={0} canManage={false} onResume={() => {}} onLog={() => {}} onDeck={() => {}} onManage={() => {}} onLeave={() => {}} bots={[]} onBotLevel={() => {}} />);
+  it('has no bot level controls: a bot keeps the level it was set up with', () => {
+    render(<PauseScreen state={createGame(['Tunde', 'Bisi', 'Amaka'], 3)} seat={0} canManage={false} onResume={() => {}} onLog={() => {}} onDeck={() => {}} onManage={() => {}} onLeave={() => {}} />);
     expect(screen.queryByRole('group', { name: /Bot level/ })).toBeNull();
-  });
-
-  it('in a game on this phone, the change is kept for the bot and saved', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
-    const SESSION = 'lagos-tycoon:session:v1';
-    window.localStorage.setItem(SESSION, JSON.stringify({ seats: [{ name: 'Tunde', color: '#0B6B3A', bot: null }, { name: 'Bisi', color: '#D4468B', bot: 'balanced' }], state: createGame(['Tunde', 'Bisi'], 11) }));
-    render(<Game />);
-    fireEvent.click(screen.getByText('Menu'));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Bot level: Bisi' })).getByRole('button', { name: 'Aggressive' }));
-    expect(JSON.parse(window.localStorage.getItem(SESSION)!).seats[1].bot).toBe('aggressive');
-    expect(within(screen.getByRole('group', { name: 'Bot level: Bisi' })).getByRole('button', { name: 'Aggressive' }).getAttribute('aria-pressed')).toBe('true');
   });
 });
