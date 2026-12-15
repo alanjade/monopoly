@@ -88,4 +88,5 @@
 - [x] `test/ludo-sum-screen.test.tsx` was stale: auto-move now plays a piece that lands in the same place either way, so there is no "Both dice together" button to tap in those two cases. The test now checks the piece is moved for you
 - [x] Ludo pieces hop square by square, with sounds for dice, moves, captures, home and win, and a Sound button on the board
 - [x] Ludo in-game Rules button: a dialog with a one-line how-to-play and the current mode's rules (`ludo.rules`, `ludo.howTo`, `ludo.close`; native-speaker check needed for yo/ig/ha/pcm)
-- [ ] Ludo extras: a step-by-step tutorial, tune house rules (bonus roll on capture or home is on; blocks are not; one player holding two colours in a 2-player game is not)
+- [x] Ludo tutorial: a "How to play" button on Ludo's setup screen opens a guided practice game (`LudoTutorial`): roll a 6, leave the house, move, capture; dice are fixed so every step works. Tested in `test/ludo-tutorial.test.tsx`; the new `ludo.l.*`, `ludo.learn`, `ludo.next` strings in yo/ig/ha/pcm need a native-speaker check
+- [ ] Ludo extras: tune house rules (bonus roll on capture or home is on; blocks are not; one player holding two colours in a 2-player game is not)

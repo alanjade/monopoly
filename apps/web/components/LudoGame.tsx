@@ -15,6 +15,7 @@ import { useLudoWalk } from '@/lib/ludo-walk';
 import { playCue } from '@/lib/sound';
 import { Die } from './Dice';
 import { LudoBoard } from './LudoBoard';
+import { LudoTutorial } from './LudoTutorial';
 import type { Pick } from './LudoBoard';
 
 const LEVELS = BOT_LEVELS;
@@ -91,10 +92,10 @@ export function PieceChooser({ options, g, nameOf, onPick, onClose, t }: { optio
 /** Two or four players, so the four colours always share out evenly (two each, or one each). Three is not offered. */
 const PLAYER_COUNTS = [2, 4] as const;
 
-function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, moveSeconds, setMoveSeconds, onStart, t }: {
+function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, moveSeconds, setMoveSeconds, onStart, onLearn, t }: {
   cfg: LudoSeatConfig[]; setCfg: (c: LudoSeatConfig[]) => void; count: number; setCount: (n: number) => void;
   mode: Mode; setMode: (m: Mode) => void; level: BotLevel; setLevel: (l: BotLevel) => void;
-  moveSeconds: number; setMoveSeconds: (s: number) => void; onStart: () => void; t: T;
+  moveSeconds: number; setMoveSeconds: (s: number) => void; onStart: () => void; onLearn: () => void; t: T;
 }) {
   const hands = handsFor(mode, count);
   const seats = hands.map((h) => h[0]!);
@@ -136,6 +137,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, m
       {!anyHuman && <div className="toast" role="alert">{t('ludo.noHuman')}</div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={!anyHuman} onClick={onStart}>{t('ludo.start')}</button>
+        <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#ludo" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
         <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
@@ -146,7 +148,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, m
 export default function LudoGame() {
   const t = useT();
   const [prefs, setPrefs] = useSettings();
-  const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'play'>('loading');
+  const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'play' | 'learn'>('loading');
   const [saved, setSaved] = useState<LudoSession | null>(null);
   const [count, setCount] = useState(4);
   const [mode, setMode] = useState<Mode>('naija');
@@ -269,8 +271,9 @@ export default function LudoGame() {
   }
 
   if (screen === 'setup') {
-    return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} mode={mode} setMode={setMode} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={() => start()} t={t} />;
+    return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} mode={mode} setMode={setMode} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={() => start()} onLearn={() => setScreen('learn')} t={t} />;
   }
+  if (screen === 'learn') return <LudoTutorial onDone={() => setScreen('setup')} />;
 
   const shownName = name(g.turn);
   const sixText = t(RULES[g.mode].dice === 2 ? 'ludo.six' : 'ludo.sixOne');
