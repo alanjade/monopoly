@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, movable, newGame, onlyMove, options, pass, roll, stuck } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, onlyMove, options, pass, roll, stuck, sumMovable } from '@/lib/ludo';
 import type { Ludo, Mode } from '@/lib/ludo';
 import { BOT_LEVELS, DEFAULT_MOVE_SECONDS, MOVE_CHOICES, clearLudo, defaultConfig, levelOf, loadLudo, saveLudo } from '@/lib/ludo-session';
 import { clockText, useCountdown } from '@/lib/countdown';
@@ -23,7 +23,7 @@ const STUCK_MS = 1100;
 const AUTO_MS = 600;
 type T = ReturnType<typeof useT>;
 const RULE_LINES: Record<Mode, readonly Parameters<T>[0][]> = {
-  naija: ['ludo.r.dice2', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.captureHome', 'ludo.r.againNaija'],
+  naija: ['ludo.r.dice2', 'ludo.r.both', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.captureHome', 'ludo.r.againNaija'],
   flex: ['ludo.r.dice1', 'ludo.r.winAll', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFlex'],
   fasttrack: ['ludo.r.dice1', 'ludo.r.winOne', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFast', 'ludo.r.barrier'],
 };
@@ -157,8 +157,8 @@ export default function LudoGame() {
   const [g, setG] = useState<Ludo>(() => newGame(4));
   const [rollKey, setRollKey] = useState(0);
   const [shown, setShown] = useState<number[]>([1, 1]);
-  /** The die the player tapped; the next piece tapped moves by it. */
-  const [picked, setPicked] = useState<number | null>(null);
+  /** The die the player tapped, or 'sum' for both at once; the next piece tapped moves by it. */
+  const [picked, setPicked] = useState<number | 'sum' | null>(null);
   /** Several pieces on the tapped cell could move: the player says which. */
   const [choose, setChoose] = useState<Pick[] | null>(null);
   /** The player whose pill was tapped, to change them in the middle of the game. */
@@ -176,13 +176,23 @@ export default function LudoGame() {
   const mine = screen === 'play' && !walking && g.winner === null && human(g.turn);
   const choices = useMemo(() => options(g), [g]);
   // Fall back to the first die that can be used, so one tap on a piece is enough most of the time.
-  const die = choices.some((c) => c.die === picked) ? picked! : (choices[0]?.die ?? null);
+  const both = useMemo(() => sumMovable(g), [g]);
+  const useBoth = picked === 'sum' && both.length > 0;
+  const die = useBoth ? null : choices.some((c) => c.die === picked) ? (picked as number) : (choices[0]?.die ?? null);
   const name = (s: number) => cfg[s]!.name.trim() || SEATS[s]!.name;
   const botOf = (seat: number): BotLevel | null => (cfg[seat]!.bot ? levelOf(cfg, seat, level) : null);
   // A bot's level is chosen when the game is set up and stays for the whole game; only who plays a seat can change.
   const setPlayer = (seat: number, bot: boolean) => setCfg(cfg.map((c, i) => (i === seat ? { ...c, bot } : c)));
   const nameOnBoard = (s: number) => (g.hands.some((h) => h.length > 1) ? `${name(handOf(g, s)[0]!)} ${SEATS[s]!.name}` : name(s));
-  const move1 = (p: Pick) => { if (die !== null) setTimeUp(null); if (die !== null) setG((cur) => (human(cur.turn) ? move(cur, { seat: p.seat, piece: p.piece, die }) : cur)); };
+  const move1 = (p: Pick) => {
+    if (die === null && !useBoth) return;
+    setTimeUp(null);
+    if (useBoth) setPicked(null);
+    setG((cur) => {
+      if (!human(cur.turn)) return cur;
+      return useBoth ? moveSum(cur, { seat: p.seat, piece: p.piece }) : move(cur, { seat: p.seat, piece: p.piece, die: die! });
+    });
+  };
 
   const start = (n = count) => {
     const game = newGame(n, 1, mode);
@@ -284,7 +294,7 @@ export default function LudoGame() {
           pieces={onBoard}
           seats={g.seats}
           label={t('ludo.boardAria')}
-          movable={mine && die !== null ? movable(g, die) : []}
+          movable={!mine ? [] : useBoth ? both : die !== null ? movable(g, die) : []}
           onPick={move1}
           onChoose={setChoose}
           nameOf={nameOnBoard}
@@ -310,6 +320,11 @@ export default function LudoGame() {
             );
           })}
         </div>
+        {mine && both.length > 0 && (
+          <button type="button" className={`lg-sum${useBoth ? ' on' : ''}`} aria-pressed={useBoth} aria-label={t('ludo.sumAria', { n: g.left[0]! + g.left[1]! })} onClick={() => setPicked(useBoth ? null : 'sum')}>
+            <small>{t('ludo.sum')}</small><b>{g.left[0]! + g.left[1]!}</b>
+          </button>
+        )}
         <button className="btn orange lg-roll" disabled={!mine || g.dice !== null} onClick={() => doRoll()}>{t('ludo.roll')}</button>
       </div>
       {timed && (

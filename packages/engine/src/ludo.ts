@@ -187,7 +187,8 @@ const fits = (g: Ludo, seat: number, pos: number, die: number): boolean =>
 function advance(g: Ludo, { seat, piece, die }: Step): { pieces: number[][]; event: Ludo['event']; caps: number[] } {
   const pieces = g.pieces.map((r) => r.slice());
   const from = pieces[seat]![piece]!;
-  const to = from === YARD ? 0 : from + die;
+  // Leaving the yard costs a six; anything beyond it (both dice at once) carries on along the track.
+  const to = from === YARD ? die - 6 : from + die;
   pieces[seat]![piece] = to;
   const mine = handOf(g, seat);
   const me = mine[0]!;
@@ -305,9 +306,31 @@ export function pass(g: Ludo): Ludo {
 /** Use one die on one piece. What else earns another roll depends on the mode (see `RULES`). */
 export function move(g: Ludo, { seat, piece, die }: Step): Ludo {
   if (!options(g).some((o) => o.seat === seat && o.piece === piece && o.die === die)) return g;
-  const { pieces, event, caps } = advance(g, { seat, piece, die });
+  return settle(g, advance(g, { seat, piece, die }), without(g.left, die));
+}
+
+/**
+ * Pieces that can take both dice as one move: far enough from home for the total, or waiting in the yard with a six
+ * to come out on. Only while both dice are unused, so never in the one-die modes.
+ */
+export function sumMovable(g: Ludo): { seat: number; piece: number }[] {
+  if (g.dice === null || g.winner !== null || g.doubles >= 3 || g.left.length !== 2) return [];
+  const total = g.left[0]! + g.left[1]!;
+  return handOf(g, g.turn).flatMap((seat) => g.pieces[seat]!.flatMap((pos, piece) => {
+    const ok = pos === YARD ? g.left.includes(6) : pos !== HOME && pos + total <= HOME;
+    return ok ? [{ seat, piece }] : [];
+  }));
+}
+
+/** Move one piece by both dice at once. It is a single move, so it only captures where it ends up. */
+export function moveSum(g: Ludo, { seat, piece }: { seat: number; piece: number }): Ludo {
+  if (!sumMovable(g).some((o) => o.seat === seat && o.piece === piece)) return g;
+  return settle(g, advance(g, { seat, piece, die: g.left[0]! + g.left[1]! }), []);
+}
+
+/** What follows a move: a win, another die to use, or the next roll. */
+function settle(g: Ludo, { pieces, event, caps }: ReturnType<typeof advance>, left: number[]): Ludo {
   if (finished(g, pieces)) return { ...g, pieces, caps, dice: null, left: [], bonus: false, doubles: 0, winner: g.turn, event: { kind: 'win', seat: g.turn } };
-  const left = without(g.left, die);
   const R = RULES[g.mode];
   const bonus = g.bonus || (R.again.capture && event.kind === 'capture') || (R.again.home && event.kind === 'home');
   const next: Ludo = { ...g, pieces, caps, left, bonus, event };

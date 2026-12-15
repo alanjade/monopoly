@@ -29,17 +29,20 @@ export function plan(prev: number[][], next: number[][], hands: number[][] = [])
 
   // Naija: a piece that captures goes straight home. It first lands on the opponent's cell (within one die), then goes home.
   let landing = mover.to;
-  const toHome = mover.from !== YARD && mover.to === HOME && mover.to - mover.from > 6 && captured.length > 0;
+  // One move covers up to both dice (12). The yard counts as one step short of the start square, plus the six it costs.
+  const start = mover.from === YARD ? -1 : mover.from;
+  // Nothing can be captured on a home square, so arriving there with a capture means it went home from the capture.
+  const toHome = mover.to === HOME && captured.length > 0;
   if (toHome) {
     const hit = trackIndex(captured[0]!.s, captured[0]!.from);
-    const found = hit === null ? undefined : Array.from({ length: 6 }, (_, k) => mover.from + k + 1).find((pos) => pos <= LAST_TRACK && trackIndex(mover.s, pos) === hit);
+    const found = hit === null ? undefined : Array.from({ length: 12 }, (_, k) => start + k + 1).find((pos) => pos <= LAST_TRACK && trackIndex(mover.s, pos) === hit);
     if (found === undefined) return null;
     landing = found;
   }
-  // A piece only ever leaves the yard onto its start square, and otherwise moves by one die.
-  if (mover.from === YARD ? mover.to !== 0 : landing - mover.from > 6) return null;
+  // Out of the yard a piece gets to the start square, or up to a die beyond it; otherwise at most both dice.
+  if (mover.from === YARD ? landing > 6 : landing - mover.from > 12) return null;
 
-  const squares = mover.from === YARD ? [landing] : Array.from({ length: landing - mover.from }, (_, k) => mover.from + k + 1);
+  const squares = Array.from({ length: landing - start }, (_, k) => start + k + 1);
   const frames: Frame[] = squares.map((pos) => ({
     pieces: prev.map((row, s) => (s === mover.s ? row.map((p, i) => (i === mover.i ? pos : p)) : row)),
     cue: 'hop',

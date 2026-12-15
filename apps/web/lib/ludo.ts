@@ -7,4 +7,4 @@ export type Ludo = ludo.Ludo;
 export type Step = ludo.Step;
 export type Mode = ludo.Mode;
 export type ModeRules = ludo.ModeRules;
-export const { TRACK, SEATS, YARD, LAST_TRACK, HOME, YARD_SLOTS, SAFE, HANDS, MODES, RULES, isSafe, STALL_LIMIT, handsFor, handOf, pieceSpot, trackIndex, newGame, options, movable, roll, rollRandom, stuck, pass, move, botPick, onlyMove } = ludo;
+export const { TRACK, SEATS, YARD, LAST_TRACK, HOME, YARD_SLOTS, SAFE, HANDS, MODES, RULES, isSafe, STALL_LIMIT, handsFor, handOf, pieceSpot, trackIndex, newGame, options, movable, roll, rollRandom, stuck, pass, move, moveSum, sumMovable, botPick, onlyMove } = ludo;

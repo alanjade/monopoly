@@ -417,6 +417,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .lg-die:disabled { cursor: default; opacity: 1; }
 .lg-die.on .die { box-shadow: 0 6px 0 #C9C1AB, 0 0 0 4px var(--gold); }
 .lg-die.used { opacity: .35; }
+/* Both dice as one move */
+.lg-sum { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 58px; height: 58px; padding: 0 8px; border: 2px solid var(--gold); border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.lg-sum small { font-size: 11px; line-height: 1.1; }
+.lg-sum b { font-size: 22px; line-height: 1.1; }
+.lg-sum.on { background: var(--gold); color: #14201A; }
+@media (max-width: 360px) { .lg-dock { gap: 8px; } .lg-dice { gap: 8px; } .lg-dock .lg-roll { min-width: 96px; } }
 .lg-die .die { animation: tumble .5s ease-in-out; }
 .lg-status { text-align: center; min-height: 20px; font-size: 15px; font-weight: 600; color: var(--cream); }
 @media (prefers-reduced-motion: reduce) { .lg-piece { transition: none; } .lg-piece.can .lg-ring, .lg-die .die { animation: none; } }
