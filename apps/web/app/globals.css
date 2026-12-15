@@ -525,3 +525,8 @@ button.lg-player { border: 0; font: inherit; color: inherit; text-align: left; c
   .ludo-screen .lg-row { min-height: 0; }
 }
 .lg-away { opacity: .55; }
+
+/* Mouse devices: no animation on board pieces. Some desktop GPUs draw an animated SVG circle far too large. */
+@media (hover: hover) and (pointer: fine) {
+  .lg-piece.can .lg-ring { animation: none; stroke: var(--gold); stroke-width: .14; }
+}

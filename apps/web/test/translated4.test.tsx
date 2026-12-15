@@ -26,8 +26,8 @@ const noKeys = () => expect(document.body.textContent).not.toMatch(/\b(wifi|chat
 describe('English stays as it was', () => {
   it('shows the original texts', () => {
     render(<TutorialPage />);
-    expect(screen.getByText('Roll and move')).toBeTruthy();
-    expect(screen.getByText('Quick start · 1 of 4')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
+    expect(screen.getByText('Quick start · 1 of 9')).toBeTruthy();
     cleanup();
     render(<HostScreen kind="internet" />);
     expect(screen.getByText('Host on Wi-Fi or hotspot')).toBeTruthy();
@@ -108,15 +108,12 @@ describe.each(LANGS)('%s', (lang) => {
     noKeys();
   });
 
-  it('tutorial walks through the four steps', () => {
+  it('tutorial opens translated', () => {
     render(<TutorialPage />);
-    expect(screen.getByText(t('tut.quick', { n: 1, total: 4 }))).toBeTruthy();
-    expect(screen.getByText(t('tut.s1T'))).toBeTruthy();
+    expect(screen.getByText(t('tut.quick', { n: 1, total: 9 }))).toBeTruthy();
+    expect(screen.getByText(t('tut.intro'))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: t('tut.next') }));
-    fireEvent.click(screen.getByRole('button', { name: t('tut.next') }));
-    fireEvent.click(screen.getByRole('button', { name: t('tut.next') }));
-    expect(screen.getByText(t('tut.s4X'))).toBeTruthy();
-    expect(screen.getByRole('button', { name: t('tut.play') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('tut.roll') })).toBeTruthy();
     noKeys();
   });
 });

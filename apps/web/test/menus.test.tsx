@@ -170,14 +170,20 @@ describe('preferences', () => {
 });
 
 describe('tutorial, rules and bot picker', () => {
-  it('walks four steps then goes home; Skip also goes home', () => {
+  it('plays a guided first game with the real rules, then goes home', () => {
     render(<TutorialPage />);
-    expect(screen.getByText('Quick start · 1 of 4')).toBeTruthy();
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText('Next'));
-    expect(screen.getByText('Last one standing')).toBeTruthy();
-    fireEvent.click(screen.getByText('Let’s play'));
+    const tap = (name: string) => { fireEvent.click(screen.getByRole('button', { name })); for (let i = 0; i < 20; i++) act(() => { vi.advanceTimersByTime(600); }); };
+    const status = () => screen.getByRole('status').textContent;
+    tap('Next');
+    tap('Roll');
+    expect(status()).toContain('Oshodi');
+    tap('Buy'); tap('End turn'); tap('Let Bisi roll');
+    expect(status()).toMatch(/paid you ₦[1-9]/);
+    tap('Next'); tap('Build a house'); tap('Next'); tap('Let’s play');
     expect(push).toHaveBeenCalledWith('/tycoon');
-    cleanup(); push.mockClear();
+  });
+
+  it('Skip leaves the tutorial', () => {
     render(<TutorialPage />);
     fireEvent.click(screen.getByText('Skip'));
     expect(push).toHaveBeenCalledWith('/tycoon');
