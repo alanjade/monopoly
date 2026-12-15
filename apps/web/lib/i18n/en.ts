@@ -633,6 +633,7 @@ export const en = {
   "ludo.r.againFlex": "Roll again when you roll a 6, reach home or capture a piece.",
   "ludo.r.againFast": "Roll again when you roll a 6 or capture a piece.",
   "ludo.r.barrier": "Until you capture an opponent’s piece, your pieces cannot pass the barrier in front of the home column.",
+  "ludo.r.startTwo": "Each colour starts with two pieces already out.",
   "online.game": "Game",
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",

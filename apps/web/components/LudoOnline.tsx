@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LAST_TRACK, RULES, SEATS, autoMove, handOf, movable, options, stuck, sumMovable } from '@/lib/ludo';
+import { LAST_TRACK, RULES, barred, SEATS, autoMove, handOf, movable, options, stuck, sumMovable } from '@/lib/ludo';
 import type { Ludo } from '@/lib/ludo';
 import type { RoomLudo } from '@/lib/online';
 import { useLudoWalk } from '@/lib/ludo-walk';
@@ -102,7 +102,7 @@ export default function LudoOnline({ room, me, problem, onRoll, onMove, onSum, o
       <div className="lg-row lg-rowa">{g.hands.filter((h) => h[0] === 1 || h[0] === 2).map(pill)}</div>
       <div className={`lg-board-wrap${walking ? ' walking' : ''}`}>
         <LudoBoard
-          pieces={onBoard} seats={g.seats} mode={g.mode} label={t('ludo.boardAria')}
+          pieces={onBoard} seats={g.seats} locked={g.seats.filter((x) => barred(g, x))} mode={g.mode} label={t('ludo.boardAria')}
           movable={!mine ? [] : useBoth ? both : die !== null ? movable(g, die) : []}
           onPick={move1} onChoose={setChoose} nameOf={nameOnBoard}
         />

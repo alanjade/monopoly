@@ -61,9 +61,11 @@ export function stackTokens(pieces: number[][], seats: number[]): Token[] {
  * The Ludo board as one SVG, 15 x 15 cells. Pieces are drawn on top and slide between cells.
  * `movable` are the pieces the player may tap right now; they glow and take focus with the keyboard.
  */
-export function LudoBoard({ pieces, seats, movable = [], onPick, onChoose, label, mode = 'flex', colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
+export function LudoBoard({ pieces, seats, locked = [], movable = [], onPick, onChoose, label, mode = 'flex', colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
   pieces: number[][];
   seats: number[];
+  /** Colours whose home column is still shut (Fasttrack, before a capture). */
+  locked?: number[];
   movable?: Pick[];
   onPick?: (p: Pick) => void;
   /** A tap on a cell where more than one movable piece stands: which one is meant is for the player to say. Without it the tapped piece moves. */
@@ -106,6 +108,17 @@ export function LudoBoard({ pieces, seats, movable = [], onPick, onChoose, label
           {safe && fill === '#FFFBF0' && <polygon points={star(cell[0] + 0.5, cell[1] + 0.5, 0.34)} fill="#C9A227" />}
         </g>
       ))}
+
+      {/* The barrier: a no-entry sign across the mouth of each shut home column */}
+      {locked.map((s) => {
+        const [x, y] = SEATS[s]!.column[0]!;
+        return (
+          <g key={`lock${s}`} className="lg-lock" aria-hidden="true" transform={`translate(${x + 0.5} ${y + 0.5})`} fill="none" stroke="#FFFBF0" strokeWidth="0.12">
+            <circle r="0.32" />
+            <line x1="-0.23" y1="-0.23" x2="0.23" y2="0.23" />
+          </g>
+        );
+      })}
 
       {/* Centre: one triangle per seat */}
       {SEATS.map((_, i) => {

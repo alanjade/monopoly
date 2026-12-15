@@ -635,6 +635,7 @@ export const ig: Dict = {
   "ludo.r.againFlex": "Tụọ ọzọ mgbe ị tụrụ 6, ọkpụkpụ ruru n’ụlọ, ma ọ bụ ị jidere otu ọkpụkpụ.",
   "ludo.r.againFast": "Tụọ ọzọ mgbe ị tụrụ 6 ma ọ bụ ị jidere otu ọkpụkpụ.",
   "ludo.r.barrier": "Ruo mgbe ị ga-ejide ọkpụkpụ onye mmegide, ọkpụkpụ gị apụghị ịgafe ihe mgbochi n’ihu ụzọ ụlọ.",
+  "ludo.r.startTwo": "Agba ọ bụla ji ọkpụkpụ abụọ dịlarị n’èzí amalite.",
   "online.game": "Egwuregwu",
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",

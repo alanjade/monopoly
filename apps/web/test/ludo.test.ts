@@ -396,8 +396,14 @@ describe('ludo modes', () => {
       expect(g.turn).toBe(2);
       expect(options(roll(put(g, 2, [LAST_TRACK, YARD, YARD, YARD]), 1, 1))).toContainEqual({ seat: 2, piece: 0, die: 1 });
     });
+    it('starts each colour with a pair out on its start cell, the other two in the yard', () => {
+      const g = game('fasttrack');
+      expect(g.seats.length).toBeGreaterThan(1);
+      for (const seat of g.seats) expect(g.pieces[seat]).toEqual([0, 0, YARD, YARD]);
+    });
     it('lifts the barrier for everyone if nobody can move for a long time, so it cannot stall for good', () => {
       let g = put(game('fasttrack'), 0, [LAST_TRACK, YARD, YARD, YARD]);
+      for (const seat of g.seats.filter((x) => x !== 0)) g = put(g, seat, [YARD, YARD, YARD, YARD]); // nobody else can move either
       for (let i = 0; i < STALL_LIMIT; i++) {
         expect(g.lifted).toBe(false);
         g = pass(roll(g, 1, 1));
@@ -410,6 +416,7 @@ describe('ludo modes', () => {
     });
     it('a roll with no move away from the barrier does not count towards lifting it', () => {
       let g = game('fasttrack');
+      for (const seat of g.seats) g = put(g, seat, [YARD, YARD, YARD, YARD]);
       for (let i = 0; i < STALL_LIMIT * 2; i++) g = pass(roll(g, 1, 1)); // everyone in the yard, nobody at the barrier
       expect(g.lifted).toBe(false);
       expect(g.stall).toBe(0);

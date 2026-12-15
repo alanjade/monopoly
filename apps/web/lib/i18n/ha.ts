@@ -635,6 +635,7 @@ export const ha: Dict = {
   "ludo.r.againFlex": "Sake jefawa idan ka jefa 6, guda ta isa gida, ko ka kama guda.",
   "ludo.r.againFast": "Sake jefawa idan ka jefa 6 ko ka kama guda.",
   "ludo.r.barrier": "Har sai ka kama guda ta abokin hamayya, gudajenka ba za su iya wuce shingen da ke gaban hanyar gida ba.",
+  "ludo.r.startTwo": "Kowane launi yana farawa da guda biyu a waje.",
   "online.game": "Wasa",
   "online.gameMonopoly": "Lagos Tycoon",
   "online.gameLudo": "Ludo",

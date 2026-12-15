@@ -95,6 +95,16 @@ describe('Ludo modes in play', () => {
     expect(screen.getAllByText(/0 of 1 home/).length).toBeGreaterThan(0);
   });
 
+  it('Fasttrack draws the barrier on each home column until that player captures', () => {
+    startMode('Fasttrack', '2 players');
+    expect(document.querySelectorAll('.lg-lock')).toHaveLength(2);
+    cleanup();
+    saveGame('fasttrack', 4, (g) => { g.caps = [1, 0, 0, 0]; });
+    render(<LudoGame />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue game' }));
+    expect(document.querySelectorAll('.lg-lock')).toHaveLength(3);
+  });
+
   it('Fasttrack: a piece at the barrier with no capture yet is told to capture first', () => {
     saveGame('fasttrack', 4, (g) => { g.pieces[0] = [LAST_TRACK, YARD, YARD, YARD]; });
     vi.spyOn(Math, 'random').mockReturnValue(0); // a 1

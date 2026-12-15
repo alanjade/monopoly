@@ -84,7 +84,7 @@ export const trackIndex = (seat: number, pos: number): number | null => (pos >= 
  *    home, and the piece it captured goes back to its house. All pieces home wins. Another roll only
  *    on a double six. Two players hold two colours each (8 pieces); three or four players hold one colour (4 pieces).
  *  - flex: one die. A 6 brings a piece out. All 4 pieces home wins. Another roll on a 6, on a capture and when a piece reaches home.
- *  - fasttrack: one die. A 6 brings a piece out. The first piece home wins. Another roll on a 6 and on a capture.
+ *  - fasttrack: one die. Each colour starts with two pieces out; a 6 brings another out. The first piece home wins. Another roll on a 6 and on a capture.
  *    Until a player has captured an opponent's piece, their pieces cannot pass the barrier in front of the home column.
  */
 export type Mode = 'naija' | 'flex' | 'fasttrack';
@@ -97,6 +97,8 @@ export interface ModeRules {
   oneHome: boolean;
   /** Another roll after a capture / after a piece reaches home (a six always has its own rule, see `roll`). */
   again: { capture: boolean; home: boolean };
+  /** Pieces of each colour that start the game already out, standing together on the start cell. */
+  startOut: number;
   /** Pieces cannot enter the home column until their player has captured. */
   barrier: boolean;
   /** With two players each holds two colours (8 pieces). */
@@ -108,9 +110,9 @@ export interface ModeRules {
 }
 
 export const RULES: Record<Mode, ModeRules> = {
-  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, barrier: false, pairColours: true,  safeCells: false, captureGoesHome: true  },
-  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, barrier: false, pairColours: false, safeCells: true,  captureGoesHome: false },
-  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, barrier: true,  pairColours: false, safeCells: true,  captureGoesHome: false },
+  naija:     { dice: 2, oneHome: false, again: { capture: false, home: false }, startOut: 0, barrier: false, pairColours: true,  safeCells: false, captureGoesHome: true  },
+  flex:      { dice: 1, oneHome: false, again: { capture: true,  home: true  }, startOut: 0, barrier: false, pairColours: false, safeCells: true,  captureGoesHome: false },
+  fasttrack: { dice: 1, oneHome: true,  again: { capture: true,  home: false }, startOut: 2, barrier: true,  pairColours: false, safeCells: true,  captureGoesHome: false },
 };
 
 /**
@@ -168,7 +170,7 @@ export function newGame(players = 4, seed = 1, mode: Mode = 'naija'): Ludo {
   const hands = handsFor(mode, players);
   return {
     mode,
-    pieces: SEATS.map(() => [YARD, YARD, YARD, YARD]),
+    pieces: SEATS.map((_, s) => [0, 1, 2, 3].map((i) => (i < RULES[mode].startOut && hands.flat().includes(s) ? 0 : YARD))),
     seats: hands.flat().sort((a, b) => a - b), hands, turn: hands[0]![0]!, dice: null, left: [], bonus: false, doubles: 0,
     caps: [0, 0, 0, 0], stall: 0, lifted: false, winner: null, rng: seed | 0, event: { kind: 'none', seat: hands[0]![0]! },
   };
@@ -178,7 +180,7 @@ export function newGame(players = 4, seed = 1, mode: Mode = 'naija'): Ludo {
 export const handOf = (g: Ludo, seat: number): number[] => g.hands.find((h) => h.includes(seat))!;
 
 /** Fasttrack: this colour's player has captured nothing yet, so the way into the home column is shut. */
-const barred = (g: Ludo, seat: number): boolean => RULES[g.mode].barrier && !g.lifted && g.caps[handOf(g, seat)[0]!] === 0;
+export const barred = (g: Ludo, seat: number): boolean => RULES[g.mode].barrier && !g.lifted && g.caps[handOf(g, seat)[0]!] === 0;
 
 const fits = (g: Ludo, seat: number, pos: number, die: number): boolean =>
   pos === HOME ? false : pos === YARD ? die === 6 : pos + die <= (barred(g, seat) ? LAST_TRACK : HOME);

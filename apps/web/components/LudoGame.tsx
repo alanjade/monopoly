@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { HOME, LAST_TRACK, MODES, RULES, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, autoMove, options, pass, roll, stuck, sumMovable } from '@/lib/ludo';
+import { HOME, LAST_TRACK, MODES, RULES, barred, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, autoMove, options, pass, roll, stuck, sumMovable } from '@/lib/ludo';
 import type { Ludo, Mode } from '@/lib/ludo';
 import { BOT_LEVELS, DEFAULT_MOVE_SECONDS, MOVE_CHOICES, clearLudo, defaultConfig, levelOf, loadLudo, saveLudo } from '@/lib/ludo-session';
 import { clockText, useCountdown } from '@/lib/countdown';
@@ -27,7 +27,7 @@ type T = ReturnType<typeof useT>;
 const RULE_LINES: Record<Mode, readonly Parameters<T>[0][]> = {
   naija: ['ludo.r.dice2', 'ludo.r.both', 'ludo.r.winAll', 'ludo.r.pieces8', 'ludo.r.exit', 'ludo.r.captureHome', 'ludo.r.againNaija'],
   flex: ['ludo.r.dice1', 'ludo.r.winAll', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFlex'],
-  fasttrack: ['ludo.r.dice1', 'ludo.r.winOne', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFast', 'ludo.r.barrier'],
+  fasttrack: ['ludo.r.dice1', 'ludo.r.winOne', 'ludo.r.pieces4', 'ludo.r.startTwo', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFast', 'ludo.r.barrier'],
 };
 
 export function Player({ hand, g, name, bot, onTap, t }: { hand: number[]; g: Ludo; name: string; bot: BotLevel | null; onTap: () => void; t: T }) {
@@ -307,7 +307,7 @@ export default function LudoGame() {
       <div className={`lg-board-wrap${walking ? ' walking' : ''}`}>
         <LudoBoard
           pieces={onBoard}
-          seats={g.seats}
+          seats={g.seats} locked={g.seats.filter((x) => barred(g, x))}
           label={t('ludo.boardAria')}
           movable={!mine ? [] : useBoth ? both : die !== null ? movable(g, die) : []}
           onPick={move1}
