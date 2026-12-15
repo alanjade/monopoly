@@ -416,3 +416,18 @@ export function botPick(g: Ludo, level: BotLevel = 'balanced'): Step {
   const scored = options(g).map((s) => ({ s, v: best({ ...g, ...advance(g, s), left: without(g.left, s.die) }) }));
   return scored.reduce((top, x) => (x.v > top.v ? x : top), scored[0]!).s;
 }
+
+/**
+ * A player leaves for good. Their colours come off the board and the game goes on without them; the last player left wins.
+ * `hand` is the player's place in `g.hands`.
+ */
+export function resignPlayer(g: Ludo, hand: number): Ludo {
+  if (g.winner !== null || hand < 0 || hand >= g.hands.length) return g;
+  const gone = g.hands[hand]!;
+  const hands = g.hands.filter((_, i) => i !== hand);
+  const seats = g.seats.filter((s) => !gone.includes(s));
+  if (hands.length === 1) return { ...g, hands, seats, dice: null, left: [], bonus: false, doubles: 0, winner: hands[0]![0]!, turn: hands[0]![0]!, event: { kind: 'win', seat: hands[0]![0]! } };
+  const wasTurn = gone.includes(g.turn);
+  const turn = wasTurn ? hands[hand % hands.length]![0]! : g.turn;
+  return { ...g, hands, seats, turn, ...(wasTurn ? { dice: null, left: [], bonus: false, doubles: 0 } : {}), event: { kind: 'none', seat: turn } };
+}

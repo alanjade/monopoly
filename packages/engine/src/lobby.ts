@@ -20,11 +20,16 @@ export interface Member { id: number; name: string; color: string; token: string
   missed?: number; missedTurn?: string;
   /** Who the player is when they joined signed in (Supabase user id). Only the room sees it; `toPublic` leaves it out. */
   userId?: string }
-export interface LobbyData { members: Member[]; hostId: number | null; nextId: number; started: boolean; /** Shown in the public room list while it waits for players (chosen by whoever made the room). */ public?: boolean }
+export type GameKind = 'monopoly' | 'ludo';
+/** Most players a room of this game seats. */
+export const MAX_BY_GAME: Record<GameKind, number> = { monopoly: MAX_PLAYERS, ludo: 4 };
+export const maxOf = (l: LobbyData): number => MAX_BY_GAME[l.game ?? 'monopoly'];
+
+export interface LobbyData { /** Which game this room plays; rooms from before Ludo have none and are Monopoly. */ game?: GameKind; members: Member[]; hostId: number | null; nextId: number; started: boolean; /** Shown in the public room list while it waits for players (chosen by whoever made the room). */ public?: boolean }
 
 /** What clients see. Never includes tokens. */
 export interface PublicMember { id: number; name: string; color: string; ready: boolean; connected: boolean; host: boolean }
-export interface PublicLobby { code: string; max: number; started: boolean; members: PublicMember[] }
+export interface PublicLobby { code: string; /** Absent from older servers: Monopoly. */ game?: GameKind; max: number; started: boolean; members: PublicMember[] }
 
 export type LobbyErrorCode = 'full' | 'started' | 'not_host' | 'need_players' | 'not_ready' | 'unknown_member';
 export class LobbyError extends Error {
@@ -62,7 +67,7 @@ export function join(l: LobbyData, hello: { name?: unknown; color?: unknown; tok
     if (m) { m.connected = true; m.offlineSince = null; m.bot = null; m.missed = 0; return { member: m, reconnected: true }; }
   }
   if (l.started) throw new LobbyError('started', 'That game has already started.');
-  if (l.members.length >= MAX_PLAYERS) throw new LobbyError('full', 'This room is full.');
+  if (l.members.length >= maxOf(l)) throw new LobbyError('full', 'This room is full.');
   const member: Member = {
     id: l.nextId++,
     name: cleanName(hello.name, l.members.map((m) => m.name), l.members.length + 1),
@@ -120,7 +125,7 @@ export function assertCanStart(l: LobbyData, id: number): void {
 }
 
 export const toPublic = (l: LobbyData, code: string): PublicLobby => ({
-  code, max: MAX_PLAYERS, started: l.started,
+  code, game: l.game ?? 'monopoly', max: maxOf(l), started: l.started,
   members: l.members.map((m) => ({ id: m.id, name: m.name, color: m.color, ready: m.ready, connected: m.connected, host: m.id === l.hostId })),
 });
 
@@ -194,16 +199,16 @@ export const earliest = (...ts: (number | null)[]): number | null => {
 /* ---------- public room list ---------- */
 
 /** What the Join screen shows for an open public room. */
-export interface PublicRoom { code: string; host: string; players: number; max: number }
+export interface PublicRoom { code: string; host: string; players: number; max: number; /** Absent in older listings: Monopoly. */ game?: GameKind }
 export interface RegistryEntry extends PublicRoom { at: number }
 /** A listing not refreshed for this long is dropped (rooms refresh it whenever someone joins, leaves or readies). */
 export const PUBLIC_ROOM_TTL_MS = 30 * 60 * 1000;
 
 /** The listing for this room, or null when it should not be listed: private, started, full or empty of people. */
 export function listing(l: LobbyData, code: string): PublicRoom | null {
-  if (!l.public || l.started || l.members.length >= MAX_PLAYERS || !l.members.some((m) => m.connected)) return null;
+  if (!l.public || l.started || l.members.length >= maxOf(l) || !l.members.some((m) => m.connected)) return null;
   const host = l.members.find((m) => m.id === l.hostId) ?? l.members[0];
-  return host ? { code, host: host.name, players: l.members.length, max: MAX_PLAYERS } : null;
+  return host ? { code, host: host.name, players: l.members.length, max: maxOf(l), game: l.game ?? 'monopoly' } : null;
 }
 
 /** The rooms to show: fresh and not full, newest first. */
@@ -212,5 +217,5 @@ export function openRooms(entries: RegistryEntry[], now: number, limit = 20): Pu
     .filter((e) => e.at + PUBLIC_ROOM_TTL_MS > now && e.players < e.max)
     .sort((a, b) => b.at - a.at)
     .slice(0, limit)
-    .map(({ code, host, players, max }) => ({ code, host, players, max }));
+    .map(({ code, host, players, max, game }) => ({ code, host, players, max, ...(game ? { game } : {}) }));
 }

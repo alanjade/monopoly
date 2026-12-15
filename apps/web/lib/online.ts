@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { freshAuth, loadAuth } from './auth';
 import { loadSettings } from './settings';
 import { restoreLog } from '@lagos/engine';
+import type { ludo } from '@lagos/engine';
 import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
 import { roomErrorText } from './errors';
 import { useT } from './use-t';
@@ -67,6 +68,7 @@ export const forgetRoom = (code: string): void => { try { window.localStorage.re
 
 export type RoomError = Extract<ServerMsg, { t: 'error' }>;
 export interface RoomGame { state: GameState; seats: RoomSeat[]; hostId: number | null }
+export interface RoomLudo { g: ludo.Ludo; seats: RoomSeat[]; hostId: number | null }
 export type Link = 'connecting' | 'open' | 'reconnecting';
 
 export interface RoomApi {
@@ -75,6 +77,13 @@ export interface RoomApi {
   me: number | null;
   lobby: PublicLobby | null;
   game: RoomGame | null;
+  /** The Ludo game, in a Ludo room (otherwise null). */
+  ludo: RoomLudo | null;
+  ludoRoll: () => void;
+  /** Ludo: use one die on one piece. */
+  ludoMove: (step: { seat: number; piece: number; die: number }) => void;
+  /** Ludo (Naija): move a piece by both dice at once. */
+  ludoSum: (p: { seat: number; piece: number }) => void;
   /** Set when hosting moved to me; clear it with dismissHost. */
   hostNotice: string | null;
   /** A reason the room will not let me in. Final: no more retries. */
@@ -82,7 +91,7 @@ export interface RoomApi {
   /** The latest non-final problem (not your turn, not everyone ready). */
   problem: string | null;
   setReady: (ready: boolean) => void;
-  start: (options?: GameOptions) => void;
+  start: (options?: GameOptions, mode?: ludo.Mode) => void;
   act: (action: Action) => void;
   /** Host only: let a bot play an offline player's seat now. */
   letBot: (id: number) => void;
@@ -100,11 +109,12 @@ const FATAL = new Set<RoomError['code']>(['full', 'started', 'not_found', 'limit
  * Keep one WebSocket to a room. Rejoins with the saved token after a drop, so a phone that loses signal keeps its seat.
  * `create` is only true for the player who made the room.
  */
-export function useRoom(code: string, name: string, opts: { create?: boolean; listed?: boolean; color?: string } = {}): RoomApi {
+export function useRoom(code: string, name: string, opts: { create?: boolean; listed?: boolean; color?: string; game?: 'monopoly' | 'ludo' } = {}): RoomApi {
   const [link, setLink] = useState<Link>('connecting');
   const [me, setMe] = useState<number | null>(null);
   const [lobby, setLobby] = useState<PublicLobby | null>(null);
   const [game, setGame] = useState<RoomGame | null>(null);
+  const [ludoGame, setLudoGame] = useState<RoomLudo | null>(null);
   const [hostNotice, setHostNotice] = useState<string | null>(null);
   const [fatal, setFatal] = useState<RoomError | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -112,7 +122,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
   // The effect below opens one socket per room; it reads these through refs so it does not reconnect when they change.
   const tRef = useRef(t); tRef.current = t;
   const lobbyRef = useRef<PublicLobby | null>(null); lobbyRef.current = lobby;
-  const runningRef = useRef(false); runningRef.current = game !== null;
+  const runningRef = useRef(false); runningRef.current = game !== null || ludoGame !== null;
   const [chat, setChat] = useState<ChatMsg[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
   const meRef = useRef<number | null>(null);
@@ -133,7 +143,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
         // Signed in: the room needs the token to count finished games. Guests say hello at once, as before.
         const sayHello = (auth?: string) => {
           if (ws.readyState !== WebSocket.OPEN) return;
-          const hello: ClientMsg = { t: 'hello', name, color: color.current, token: loadToken(code), create: create.current, public: opts.listed === true, saver: loadSettings().dataSaver, ...(auth ? { auth } : {}) };
+          const hello: ClientMsg = { t: 'hello', name, color: color.current, token: loadToken(code), create: create.current, public: opts.listed === true, ...(opts.game === 'ludo' ? { game: 'ludo' as const } : {}), saver: loadSettings().dataSaver, ...(auth ? { auth } : {}) };
           ws.send(JSON.stringify(hello));
         };
         if (!loadAuth()) sayHello();
@@ -149,6 +159,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
             // Data saver: the room sent only the newest log lines, so the older ones come from what this phone already has.
             setGame((g) => ({ state: m.logFrom === undefined ? m.state : { ...m.state, log: restoreLog(g?.state.log, m.state.log, m.logFrom) }, seats: m.seats, hostId: m.hostId }));
             setProblem(null); break;
+          case 'lstate': setLudoGame({ g: m.g, seats: m.seats, hostId: m.hostId }); setProblem(null); break;
           case 'chats': setChat(m.list); break;
           case 'chat': setChat((c) => [...c, m.msg].slice(-30)); break;
           case 'host': if (m.id === meRef.current) setHostNotice(m.name); break;
@@ -173,9 +184,9 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
 
   const send = useCallback((m: ClientMsg) => { const ws = wsRef.current; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); }, []);
   return {
-    link, me, lobby, game, hostNotice, fatal, problem,
+    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), hostNotice, fatal, problem,
     setReady: (ready) => send({ t: 'ready', ready }),
-    start: (options) => send({ t: 'start', options }),
+    start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     act: (action) => send({ t: 'act', action }),
     letBot: (id) => send({ t: 'bot', id }),
     resign: () => send({ t: 'resign' }),

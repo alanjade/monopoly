@@ -615,4 +615,9 @@ export const pcm: Dict = {
   "ludo.r.againFlex": "Roll again when you roll 6, when piece reach home or when you capture one piece.",
   "ludo.r.againFast": "Roll again when you roll 6 or when you capture one piece.",
   "ludo.r.barrier": "Until you capture one opponent piece, your pieces no fit pass di barrier before di home column.",
+  "online.game": "Game",
+  "online.gameMonopoly": "Lagos Tycoon",
+  "online.gameLudo": "Ludo",
+  "ludo.leave": "Leave game",
+  "ludo.away": "{name} no dey around",
 };

@@ -5,6 +5,8 @@ import { pushSoon } from '@/lib/cloud';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Game from './Game';
+import LudoOnline from './LudoOnline';
+import { ludo } from '@lagos/engine';
 import { GuestLimitScreen, LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
 import { guestBlocked, noteOnlineFinish } from '@/lib/limits';
 import { forgetRoom, loadName, saveName, useRoom } from '@/lib/online';
@@ -21,10 +23,10 @@ function Connecting({ code }: { code: string }) {
   );
 }
 
-function Connected({ code, name, create, listed }: { code: string; name: string; create: boolean; listed: boolean }) {
+function Connected({ code, name, create, listed, game: kind }: { code: string; name: string; create: boolean; listed: boolean; game: 'monopoly' | 'ludo' }) {
   const router = useRouter();
   const [color] = useState(() => loadProfile().color); // my token colour; the room gives the next free one if it is taken
-  const room = useRoom(code, name, { create, listed, color });
+  const room = useRoom(code, name, { create, listed, color, game: kind });
   const { game, me, lobby } = room;
 
   // Keep these stable: Game re-syncs whenever they change.
@@ -36,6 +38,10 @@ function Connected({ code, name, create, listed }: { code: string; name: string;
   if (room.fatal) return <RoomProblem error={room.fatal} code={code} />;
   if (room.hostNotice !== null) return <NewHostScreen onClose={room.dismissHost} />;
 
+  if (room.ludo && me !== null && room.ludo.seats.some((s) => s.id === me)) {
+    const leave = () => { if (recordGame(`room:${code}`, room.ludo!.g.winner !== null && room.ludo!.g.hands.indexOf(ludo.handOf(room.ludo!.g, room.ludo!.g.winner!)) === room.ludo!.seats.findIndex((s) => s.id === me))) { pushSoon(); noteOnlineFinish(); } if (room.ludo!.g.winner === null) room.resign(); forgetRoom(code); router.push('/online'); };
+    return <LudoOnline room={room.ludo} me={me} problem={room.problem} onRoll={room.ludoRoll} onMove={room.ludoMove} onSum={room.ludoSum} onLeave={leave} />;
+  }
   const viewer = game ? game.seats.findIndex((s) => s.id === me) : -1;
   if (game && seats && viewer >= 0) {
     return <Game remote={{ state: game.state, seats, viewer, send: room.act, connected, problem: room.problem, holdUntil, isHost: game.seats[viewer]!.id === game.hostId, onBot: (seat) => room.letBot(game.seats[seat]!.id), onBack: room.takeBack, chat: room.chat, me: room.me, onChat: room.sendChat, gameId: `room:${code}`, onResign: () => { if (recordGame(`room:${code}`, false)) { pushSoon(); noteOnlineFinish(); } room.resign(); forgetRoom(code); router.push('/online'); } }} />;
@@ -48,7 +54,7 @@ function Connected({ code, name, create, listed }: { code: string; name: string;
   return <Connecting code={code} />;
 }
 
-export default function RoomView({ code, create, listed = false }: { code: string; create: boolean; listed?: boolean }) {
+export default function RoomView({ code, create, listed = false, game = 'monopoly' }: { code: string; create: boolean; listed?: boolean; game?: 'monopoly' | 'ludo' }) {
   const [name, setName] = useState<string | null>(null); // null = still reading it from this phone
   const [typed, setTyped] = useState('');
   useEffect(() => { setName(loadName().trim()); }, []);
@@ -69,5 +75,5 @@ export default function RoomView({ code, create, listed = false }: { code: strin
   }
   // A guest who has used the day's online games can still come back to a room they are already in, but cannot take a new seat.
   if (!hasSeat(code) && guestBlocked()) return <GuestLimitScreen />;
-  return <Connected code={code} name={name} create={create} listed={listed} />;
+  return <Connected code={code} name={name} create={create} listed={listed} game={game} />;
 }

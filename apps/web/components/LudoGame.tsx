@@ -29,7 +29,7 @@ const RULE_LINES: Record<Mode, readonly Parameters<T>[0][]> = {
   fasttrack: ['ludo.r.dice1', 'ludo.r.winOne', 'ludo.r.pieces4', 'ludo.r.exit', 'ludo.r.capture', 'ludo.r.againFast', 'ludo.r.barrier'],
 };
 
-function Player({ hand, g, name, bot, onTap, t }: { hand: number[]; g: Ludo; name: string; bot: BotLevel | null; onTap: () => void; t: T }) {
+export function Player({ hand, g, name, bot, onTap, t }: { hand: number[]; g: Ludo; name: string; bot: BotLevel | null; onTap: () => void; t: T }) {
   const homeAll = hand.reduce((n, s) => n + g.pieces[s]!.filter((p) => p === HOME).length, 0);
   // Fasttrack is won with one piece, so that is the count that matters.
   const home = RULES[g.mode].oneHome ? Math.min(homeAll, 1) : homeAll;
@@ -69,7 +69,7 @@ function PlayerSheet({ name, bot, onSet, onClose, t }: { name: string; bot: bool
 }
 
 /** Which of several pieces on one cell to move: big buttons, because the pieces themselves are too small to tell apart. */
-function PieceChooser({ options, g, nameOf, onPick, onClose, t }: { options: Pick[]; g: Ludo; nameOf: (seat: number) => string; onPick: (p: Pick) => void; onClose: () => void; t: T }) {
+export function PieceChooser({ options, g, nameOf, onPick, onClose, t }: { options: Pick[]; g: Ludo; nameOf: (seat: number) => string; onPick: (p: Pick) => void; onClose: () => void; t: T }) {
   return (
     <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={t('ludo.chooseTitle')} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
       <div className="inner">

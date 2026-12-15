@@ -11,6 +11,7 @@ import { slimState } from './saver';
 import type { RoomGate } from './gate';
 import { dueAction, dueSeat } from './timers';
 import type { Action, GameState } from './types';
+import * as ludo from './ludo';
 
 /** Where a room keeps things. A Durable Object's storage fits this as it is; a phone or laptop host can use memory or a file. */
 export interface RoomStorage {
@@ -37,7 +38,7 @@ export interface RoomIO {
   /** The sockets that are open right now. The same socket must always be the same object. */
   sockets(): RoomSocket[];
   /** The public room list. Best effort: the game never waits on it. */
-  registry: { upsert(entry: { code: string; host: string; players: number; max: number }): Promise<unknown>; remove(code: string): Promise<unknown> };
+  registry: { upsert(entry: { code: string; host: string; players: number; max: number; game?: 'monopoly' | 'ludo' }): Promise<unknown>; remove(code: string): Promise<unknown> };
   /** Test overrides: how long an empty room is kept, and the pause between bot moves (ms). */
   idleMs?: number;
   botStepMs?: number;
@@ -52,6 +53,8 @@ export const ROOM_CODE = /^\/room\/([A-Z0-9]{6})$/;
 const MAX_MESSAGE = 4000;
 /** Pause before each bot move, so clients can animate one move at a time. */
 const BOT_STEP_MS = 800;
+/** Ludo: how long a person has for each roll or move. (An unusable roll stays on the table for 1.4 bot steps.) */
+const LUDO_TURN_MS = 45_000;
 
 const clamp = (n: unknown, lo: number, hi: number, fallback: number): number =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : fallback;
@@ -169,11 +172,101 @@ export class RoomCore {
     return at;
   }
 
+
+  /* ---------- Ludo ---------- */
+
+  /**
+   * The room member who plays the colours whose turn it is. Players sit in join order and hands are in the same order,
+   * so the n-th member holds the n-th hand.
+   */
+  private ludoMember(l: LobbyData, seatIds: number[], g: ludo.Ludo): Member | undefined {
+    const hand = g.hands.indexOf(ludo.handOf(g, g.turn));
+    return l.members.find((m) => m.id === seatIds[hand]);
+  }
+
+  /** Which hand (player index) a member holds, or -1. */
+  private ludoHandOf = (seatIds: number[], id: number): number => seatIds.indexOf(id);
+
+  /** What the Ludo game is waiting for next: a pass of an unusable roll, a bot move, or a person's clock. */
+  private ludoDue(l: LobbyData, g: ludo.Ludo, seatIds: number[], turnNo: number): { key: string; ms: number; kind: 'pass' | 'bot' | 'turn' } | null {
+    if (g.winner !== null) return null;
+    // Names this exact moment: it changes with every move, so a reschedule for another reason does not restart the clock.
+    const key = `${turnNo}:${g.turn}:${g.dice?.join('') ?? '-'}:${g.left.join('')}:${g.pieces.flat().join('.')}`;
+    if (ludo.stuck(g)) return { key, ms: Math.round(this.botStepMs() * 1.4), kind: 'pass' };
+    const who = this.ludoMember(l, seatIds, g);
+    if (who?.bot) return { key, ms: this.botStepMs(), kind: 'bot' };
+    if (who && !who.connected) return null; // away: the 5 minute seat hold applies instead
+    return { key, ms: LUDO_TURN_MS, kind: 'turn' };
+  }
+
+  private async ludoTurnNo(): Promise<number> { return (await this.io.storage.get<number>('lturnNo')) ?? 0; }
+
+  /** Store the new game; count a new turn when the player to move changed (a bonus roll is the same turn). */
+  private async putLudo(before: ludo.Ludo, next: ludo.Ludo): Promise<void> {
+    if (next.turn !== before.turn) await this.io.storage.put('lturnNo', (await this.ludoTurnNo()) + 1);
+    await this.io.storage.put('lstate', next);
+  }
+
+  private async ludoDeadline(l: LobbyData): Promise<number | null> {
+    const g = await this.io.storage.get<ludo.Ludo>('lstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const due = g ? this.ludoDue(l, g, seatIds, await this.ludoTurnNo()) : null;
+    if (!due) { await this.io.storage.delete('ludoAt'); return null; }
+    const cur = await this.io.storage.get<{ key: string; at: number }>('ludoAt');
+    if (cur?.key === due.key) return cur.at;
+    const at = Date.now() + due.ms;
+    await this.io.storage.put('ludoAt', { key: due.key, at });
+    return at;
+  }
+
+  /** The Ludo clock ran out: pass an unusable roll, play a bot move, or play for a person who was too slow. */
+  private async playLudoDue(l: LobbyData): Promise<void> {
+    const at = await this.io.storage.get<{ key: string; at: number }>('ludoAt');
+    if (!at || at.at > Date.now()) return;
+    const g = await this.io.storage.get<ludo.Ludo>('lstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const turnNo = await this.ludoTurnNo();
+    const due = g ? this.ludoDue(l, g, seatIds, turnNo) : null;
+    if (g && due && due.key === at.key) {
+      const who = this.ludoMember(l, seatIds, g);
+      let next = g;
+      if (due.kind === 'pass') next = ludo.pass(g);
+      else {
+        next = g.dice === null ? ludo.rollRandom(g) : ludo.move(g, ludo.botPick(g, who?.bot ?? 'balanced'));
+        // A person who let the clock run out: two turns in a row and a bot takes the seat.
+        if (due.kind === 'turn' && who) { recordMiss(l, who.id, `${turnNo}`); await this.io.storage.put('lobby', l); }
+      }
+      await this.putLudo(g, next);
+    }
+    await this.io.storage.delete('ludoAt');
+  }
+
+  /** A move from a player: roll, move one die, or move both dice at once. Anything illegal is refused. */
+  private async ludoAct(ws: RoomSocket, l: LobbyData, id: number, msg: Extract<ClientMsg, { t: 'lroll' | 'lmove' | 'lsum' }>): Promise<void> {
+    const g = await this.io.storage.get<ludo.Ludo>('lstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g) throw new LobbyError('started', 'The game has not started.');
+    const mine = g.winner === null && g.hands.indexOf(ludo.handOf(g, g.turn)) === this.ludoHandOf(seatIds, id);
+    const int = (n: unknown) => (typeof n === 'number' && Number.isInteger(n) ? n : -1);
+    let next = g;
+    if (mine) {
+      if (msg.t === 'lroll') next = ludo.rollRandom(g);
+      else if (msg.t === 'lmove') next = ludo.move(g, { seat: int(msg.seat), piece: int(msg.piece), die: int(msg.die) });
+      else next = ludo.moveSum(g, { seat: int(msg.seat), piece: int(msg.piece) });
+    }
+    if (next === g) { this.send(ws, { t: 'error', code: 'not_your_turn', message: 'Not your turn' }); return; }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.putLudo(g, next);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
   /** One alarm: the next seat hold or game clock to run out, or (with nobody connected) the end of the idle time. */
   private async schedule(l: LobbyData, closing?: RoomSocket): Promise<void> {
     const open = this.io.sockets().filter((s) => s !== closing).length;
     const last = (await this.io.storage.get<number>('lastActive')) ?? Date.now();
-    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l));
+    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l));
     if (d === null) await this.io.storage.deleteAlarm(); else await this.io.storage.setAlarm(Math.max(d, Date.now() + 1));
   }
 
@@ -189,6 +282,7 @@ export class RoomCore {
     if (expire(l, Date.now()).length) await this.io.storage.put('lobby', l); // seats handed to bots move on their own alarms
     await this.playDue(l);
     await this.playBotStep(l);
+    await this.playLudoDue(l);
     await this.schedule(l);
     await this.broadcast(l);
   }
@@ -229,8 +323,15 @@ export class RoomCore {
   private async broadcast(l: LobbyData): Promise<void> {
     await this.syncRegistry(l);
     if (!l.started) { this.everyone({ t: 'lobby', lobby: toPublic(l, this.code) }); return; }
-    const state = await this.io.storage.get<GameState>('state');
     const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (l.game === 'ludo') {
+      const g = await this.io.storage.get<ludo.Ludo>('lstate');
+      if (!g) return;
+      this.everyone({ t: 'lstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId });
+      if (g.winner !== null) await this.settle();
+      return;
+    }
+    const state = await this.io.storage.get<GameState>('state');
     if (!state) return;
     // Data saver sockets get the newest log lines only (built once, shared by every saver socket).
     const seats = this.seatsOf(l, seatIds);
@@ -262,6 +363,15 @@ export class RoomCore {
         assertCanStart(l, id);
         // The server picks the seed, so clients can't influence dice.
         const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+        if (l.game === 'ludo') {
+          l.started = true;
+          const users: Record<number, string> = {};
+          for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+          await this.io.storage.put({ lobby: l, lstate: ludo.newGame(l.members.length, seed, msg.mode && ludo.MODES.includes(msg.mode) ? msg.mode : 'naija'), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.schedule(l);
+          await this.broadcast(l);
+          return;
+        }
         const state = createGame(l.members.map((m) => m.name), seed, cleanOptions(msg.options));
         l.started = true;
         // Who counts a finished game: the signed-in people at the table now (bots that take over later are not on this list).
@@ -283,6 +393,18 @@ export class RoomCore {
         recordActivity(l, id);
         await this.io.storage.put('lobby', l);
         await this.io.storage.put('state', reduce(state, action));
+        await this.schedule(l);
+        await this.broadcast(l);
+      } else if (msg.t === 'lroll' || msg.t === 'lmove' || msg.t === 'lsum') {
+        if (l.game !== 'ludo') throw new Error('This is not a Ludo room.');
+        await this.ludoAct(ws, l, id, msg);
+      } else if (msg.t === 'resign' && l.game === 'ludo') {
+        const g = await this.io.storage.get<ludo.Ludo>('lstate');
+        const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+        const hand = this.ludoHandOf(seatIds, id);
+        if (!g || hand < 0) throw new LobbyError('started', 'The game has not started.');
+        await this.putLudo(g, ludo.resignPlayer(g, hand));
+        await this.settle([id]);
         await this.schedule(l);
         await this.broadcast(l);
       } else if (msg.t === 'resign') {
@@ -348,7 +470,7 @@ export class RoomCore {
       throw e;
     }
     if (joined && userId) member.userId = userId;
-    if (l.members.length === 1 && msg.create === true) l.public = msg.public === true; // the room maker decides
+    if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : 'monopoly'; } // the room maker decides
     ws.attach({ id: member.id, saver: msg.saver === true });
     await this.io.storage.put('lobby', l);
     await this.schedule(l);

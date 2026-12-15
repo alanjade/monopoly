@@ -615,4 +615,9 @@ export const yo: Dict = {
   "ludo.r.againFlex": "Tún ju nígbà tí o bá ju 6, tí ère kan bá dé ilé, tàbí tí o bá mú ère kan.",
   "ludo.r.againFast": "Tún ju nígbà tí o bá ju 6 tàbí tí o bá mú ère kan.",
   "ludo.r.barrier": "Títí o fi máa mú ère alátakò kan, àwọn ère rẹ kò lè kọjá ìdínà tó wà ṣáájú ọ̀nà ilé.",
+  "online.game": "Eré",
+  "online.gameMonopoly": "Lagos Tycoon",
+  "online.gameLudo": "Ludo",
+  "ludo.leave": "Kúrò nínú eré",
+  "ludo.away": "{name} kò sí níbẹ̀",
 };

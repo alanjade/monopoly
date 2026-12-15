@@ -524,3 +524,4 @@ button.lg-player { border: 0; font: inherit; color: inherit; text-align: left; c
   .ludo-screen .lg-player { padding: 4px 10px 4px 4px; }
   .ludo-screen .lg-row { min-height: 0; }
 }
+.lg-away { opacity: .55; }

@@ -10,6 +10,8 @@ import { TURN_CHOICES, turnLabel } from '@/lib/countdown';
 import { CODE_LENGTH, cleanCode, codeFromScan, fetchPublicRooms, isCode, joinLink, loadName, makeCode, saveName } from '@/lib/online';
 import type { RoomError } from '@/lib/online';
 import { roomErrorText } from '@/lib/errors';
+import { MODES as LUDO_MODES } from '@/lib/ludo';
+import type { Mode } from '@/lib/ludo';
 import { QR } from '../QR';
 import { Alert } from './ui';
 import { useT } from '@/lib/use-t';
@@ -43,11 +45,13 @@ export function OnlineScreen() {
   const t = useT();
   const [name, setName] = useName();
   const [listed, setListed] = useState(false);
+  const [game, setGame] = useState<'monopoly' | 'ludo'>('monopoly');
+  useEffect(() => { if (window.location.hash === '#ludo') setGame('ludo'); }, []);
   const [left, setLeft] = useState<LimitStatus | null>(null);
   useEffect(() => { void fetchLimit().then(setLeft); }, []);
   const create = () => {
     saveName(name.trim());
-    router.push(`/room?code=${makeCode()}&new=1${listed ? '&public=1' : ''}`);
+    router.push(`/room?code=${makeCode()}&new=1${listed ? '&public=1' : ''}${game === 'ludo' ? '&game=ludo' : ''}`);
   };
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
@@ -55,6 +59,10 @@ export function OnlineScreen() {
       <p>{t('online.intro')}</p>
       {left?.enabled && left.signedIn && left.allowed !== undefined && <p style={{ fontSize: 13 }} aria-live="polite">{t('limit.left', { left: Math.max(0, left.allowed - (left.used ?? 0)), free: left.free })}</p>}
       <NameField value={name} onChange={setName} />
+      <div className="btns" role="group" aria-label={t('online.game')}>
+        <button className="chip" aria-pressed={game === 'monopoly'} onClick={() => setGame('monopoly')}>{t('online.gameMonopoly')}</button>
+        <button className="chip" aria-pressed={game === 'ludo'} onClick={() => setGame('ludo')}>{t('online.gameLudo')}</button>
+      </div>
       <div className="card">
         <div className="row" style={{ borderBottom: 0, paddingBottom: 0 }}>
           <span style={{ flex: 1, fontSize: 15 }}>{t('online.listed')}<span className="sub">{t('online.listedNote')}</span></span>
@@ -146,7 +154,7 @@ export function PublicRooms({ onJoin }: { onJoin: (code: string) => void }) {
       <div className="card">
         {rooms.map((r) => (
           <div className="row" key={r.code}>
-            <span style={{ flex: 1, fontSize: 15 }}>{t('rooms.of', { host: r.host })}<span className="sub">{t('rooms.count', { players: r.players, max: r.max })}</span></span>
+            <span style={{ flex: 1, fontSize: 15 }}>{r.game === 'ludo' ? `${t('online.gameLudo')} · ` : ''}{t('rooms.of', { host: r.host })}<span className="sub">{t('rooms.count', { players: r.players, max: r.max })}</span></span>
             <button className="btn orange small" onClick={() => onJoin(r.code)}>{t('rooms.join')}</button>
           </div>
         ))}
@@ -186,7 +194,7 @@ export function JoinScreen({ initialCode = '' }: { initialCode?: string }) {
 
 export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onLeave }: {
   lobby: PublicLobby; me: number; reconnecting: boolean; problem: string | null;
-  onReady: (ready: boolean) => void; onStart: (o: GameOptions) => void; onLeave: () => void;
+  onReady: (ready: boolean) => void; onStart: (o: GameOptions, mode?: Mode) => void; onLeave: () => void;
 }) {
   const t = useT();
   const mine = lobby.members.find((m) => m.id === me);
@@ -197,6 +205,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
   const [buildEvenly, setEvenly] = useState(true);
   const [turnSeconds, setTurnSeconds] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [ludoMode, setLudoMode] = useState<Mode>('naija');
   const link = typeof window === 'undefined' ? '' : joinLink(lobby.code);
   const waiting = lobby.members.find((m) => !m.ready);
   const canStart = lobby.members.length >= 2 && !waiting;
@@ -211,7 +220,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
-      <p>Lagos Tycoon</p>
+      <p>{lobby.game === 'ludo' ? t('ludo.title') : 'Lagos Tycoon'}</p>
       <h1>{isHost ? t('lobby.host') : t('lobby.wait')}</h1>
       <p>{t('lobby.friends', { n: lobby.members.length, max: lobby.max })}</p>
 
@@ -231,7 +240,16 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
         ))}
       </div>
 
-      {isHost && (
+      {isHost && lobby.game === 'ludo' && (
+        <div className="card">
+          <b style={{ fontSize: 13 }}>{t('ludo.mode')}</b>
+          <div className="btns" style={{ marginTop: 8 }}>
+            {LUDO_MODES.map((m) => <button key={m} className="chip" aria-pressed={ludoMode === m} onClick={() => setLudoMode(m)}>{t(`ludo.mode.${m}` as const)}</button>)}
+          </div>
+        </div>
+      )}
+
+      {isHost && lobby.game !== 'ludo' && (
         <div className="card">
           <b style={{ fontSize: 13 }}>{t('opt.startCash')}</b>
           <div className="btns" style={{ marginTop: 8 }}>
@@ -260,7 +278,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
       {isHost
         ? <>
             <p style={{ textAlign: 'center' }}>{lobby.members.length < 2 ? t('lobby.needOne') : waiting ? t('lobby.waitingFor', { name: waiting.name }) : t('lobby.everyone')}</p>
-            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds })}>{t('setup.start')}</button>
+            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => (lobby.game === 'ludo' ? onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }, ludoMode) : onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }))}>{t('setup.start')}</button>
           </>
         : <button className="btn orange spacer" aria-pressed={!!mine?.ready} disabled={reconnecting} onClick={() => onReady(!mine?.ready)}>{mine?.ready ? t('lobby.notReady') : t('lobby.imReady')}</button>}
       <button className="link" onClick={onLeave}>{t('lobby.leave')}</button>

@@ -188,7 +188,10 @@ describe('public room list', () => {
     const l = emptyLobby(); add(l, 'Tunde'); add(l, 'Amaka');
     expect(listing(l, 'ABC234')).toBeNull(); // private by default
     l.public = true;
-    expect(listing(l, 'ABC234')).toEqual({ code: 'ABC234', host: 'Tunde', players: 2, max: 6 });
+    expect(listing(l, 'ABC234')).toEqual({ code: 'ABC234', host: 'Tunde', players: 2, max: 6, game: 'monopoly' });
+    l.game = 'ludo';
+    expect(listing(l, 'ABC234')).toEqual({ code: 'ABC234', host: 'Tunde', players: 2, max: 4, game: 'ludo' });
+    l.game = undefined;
     l.started = true;
     expect(listing(l, 'ABC234')).toBeNull();
     l.started = false;
