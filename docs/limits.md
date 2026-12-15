@@ -38,6 +38,8 @@ Run the SQL part of `docs/supabase.sql` (the `daily_games` section) in Supabase 
 
 A guest has no account to count against, so the server cannot limit them. The app can limit guests on their own phone: set `NEXT_PUBLIC_GUEST_ONLINE_GAMES` in the web app (for example `1`). They then see "Sign in to keep playing online" after that many games a day. This is an honest-player check only: clearing the app's data resets it. Leave it empty for no guest limit.
 
+To close that gap, set the Worker variable `REQUIRE_SIGN_IN` (GitHub: repository variable) to `1`. Guests are then refused when they create or join an online room and are asked to sign in. It needs the three Supabase settings, and should stay off until email codes reliably reach your players. Coming back to a seat you already have is never blocked, and play goes on if Supabase cannot be reached.
+
 ## The ad button
 
 The "Watch an ad for one more game" button calls `POST /bonus`. Until a real rewarded ad is wired in, the server answers "ads not available yet" and the player sees that. For testing only, `AD_REWARD=test` makes the button grant the bonus game for free. **Never leave `AD_REWARD=test` on in production.**

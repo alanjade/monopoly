@@ -10,6 +10,8 @@ ALLOWED_ORIGINS = ""
 # Daily limit on finished online games. Off until SUPABASE_URL, SUPABASE_ANON_KEY and the secret SUPABASE_SERVICE_KEY are all set
 # (see docs/limits.md). FREE_ONLINE_GAMES is the free games a day; 0 means no limit (games are still counted).
 FREE_ONLINE_GAMES = "5"
+# "1" turns guests away from online rooms (they have no daily limit otherwise). Offline and Wi-Fi play are unaffected.
+REQUIRE_SIGN_IN = ""
 # "test" lets the stand-in ad button give a bonus game. Leave it "off" in production until a real rewarded ad is wired in.
 AD_REWARD = "off"
 

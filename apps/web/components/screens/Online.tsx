@@ -333,6 +333,16 @@ export function GuestLimitScreen() {
 export function RoomProblem({ error, code }: { error: RoomError; code: string }) {
   const t = useT();
   if (error.code === 'limit') return <LimitScreen limit={error.limit} />;
+  if (error.code === 'sign_in') return (
+    <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>
+      <h1>{t('room.signInTitle')}</h1>
+      <p>{t('room.signInText')}</p>
+      <div className="btns spacer" style={{ flexDirection: 'column' }}>
+        <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
+        <Link href="/" className="link">{t('common.back')}</Link>
+      </div>
+    </main>
+  );
   const copy = {
     full: { big: '6/6', title: t('room.fullTitle'), text: t('room.fullText', { code }) },
     started: { big: '…', title: t('room.startedTitle'), text: t('room.startedText', { code }) },

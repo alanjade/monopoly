@@ -128,6 +128,8 @@ export const pcm: Dict = {
   "room.fullText": "Room {code} don get 6 players already. Ask di host make e free one seat, or start your own room.",
   "room.startedTitle": "Game don start",
   "room.startedText": "Dem don start play for room {code}. Ask di host make e start new room.",
+  "room.signInTitle": "Sign in make you play online",
+  "room.signInText": "Dis server need account for online game.",
   "room.missingTitle": "We no see di room",
   "room.missingText": "We no see room {code}. Check di code with di host make you try again.",
   "room.cantJoin": "You no fit join",

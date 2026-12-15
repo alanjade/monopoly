@@ -126,6 +126,8 @@ export const en = {
   "room.fullText": "Room {code} already has 6 players. Ask the host to free a seat, or start your own room.",
   "room.startedTitle": "Game already started",
   "room.startedText": "Room {code} is already playing. Ask the host to start a new room.",
+  "room.signInTitle": "Sign in to play online",
+  "room.signInText": "This server needs an account for online games.",
   "room.missingTitle": "Room not found",
   "room.missingText": "We couldn’t find room {code}. Check the code with the host and try again.",
   "room.cantJoin": "Can’t join",

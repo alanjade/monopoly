@@ -128,6 +128,8 @@ export const ha: Dict = {
   "room.fullText": "Ɗaki {code} yana da ƴan wasa 6 tuni. Ka roƙi mai masaukin baki ya ba da wuri, ko ka ƙirƙiri naka.",
   "room.startedTitle": "Wasan ya riga ya fara",
   "room.startedText": "Ana wasa a ɗaki {code} tuni. Ka roƙi mai masaukin baki ya buɗe sabon ɗaki.",
+  "room.signInTitle": "Shiga don yin wasa ta intanet",
+  "room.signInText": "Wannan sabar tana buƙatar asusu don wasan intanet.",
   "room.missingTitle": "Ba a sami ɗakin ba",
   "room.missingText": "Ba mu sami ɗaki {code} ba. Ka duba lambar da mai masaukin baki ka sake gwadawa.",
   "room.cantJoin": "Ba za a iya shiga ba",

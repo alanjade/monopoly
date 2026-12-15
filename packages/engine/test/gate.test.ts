@@ -177,3 +177,27 @@ describe('daily limit in a room', () => {
     expect(JSON.stringify(host.got)).not.toMatch(/alice|bisi|userId/i);
   });
 });
+
+describe('requiring sign-in', () => {
+  const need = () => { const f = fakeGate(2); f.gate.requireSignIn = true; return f; };
+
+  it('turns a guest away and makes no room, but lets a signed-in player in', async () => {
+    const h = harness(need().gate); await h.core.setCode('ABC234');
+    const guest = h.connect(); await guest.say({ t: 'hello', name: 'Alice', create: true });
+    expect(guest.last('error')!.code).toBe('sign_in');
+    expect(guest.last('welcome')).toBeUndefined();
+    const ok = h.connect(); await ok.say({ t: 'hello', name: 'Bisi', create: true, auth: 'u:bisi' });
+    expect(ok.last('welcome')).toBeDefined();
+  });
+
+  it('never blocks a return to your own seat, and lets play go on when accounts are down', async () => {
+    const f = need();
+    const h = harness(f.gate); await h.core.setCode('ABC234');
+    const first = h.connect(); await first.say({ t: 'hello', name: 'Bisi', create: true, auth: 'u:bisi' });
+    const back = h.connect(); await back.say({ t: 'hello', name: 'Bisi', token: first.last('welcome')!.token });
+    expect(back.last('welcome')).toBeDefined();
+    f.down(true);
+    const other = h.connect(); await other.say({ t: 'hello', name: 'Tunde' });
+    expect(other.last('welcome')).toBeDefined();
+  });
+});

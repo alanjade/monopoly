@@ -128,6 +128,8 @@ export const yo: Dict = {
   "room.fullText": "Yàrá {code} ti ní ẹlẹ́ṣeré 6 tán. Béèrè lọ́wọ́ olùgbàlejò kí ó ṣí ààyè, tàbí ṣí yàrá tìrẹ.",
   "room.startedTitle": "Ìṣeré ti bẹ̀rẹ̀ tán",
   "room.startedText": "Wọ́n ti ń ṣeré nínú yàrá {code}. Béèrè lọ́wọ́ olùgbàlejò kí ó ṣí yàrá tuntun.",
+  "room.signInTitle": "Wọlé kí o lè ṣeré lórí ayélujára",
+  "room.signInText": "Ìṣàfilọ́lẹ̀ yìí nílò àkọọ́lẹ̀ fún eré orí ayélujára.",
   "room.missingTitle": "A kò rí yàrá náà",
   "room.missingText": "A kò rí yàrá {code}. Ṣàyẹ̀wò kóòdù pẹ̀lú olùgbàlejò kí o tún gbìyànjú.",
   "room.cantJoin": "Kò lè darapọ̀",

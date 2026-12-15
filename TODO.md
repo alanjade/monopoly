@@ -54,7 +54,7 @@
 - [x] Profile (`/profile`, from Home): name, token colour, games, wins and win rate, saved on this phone; the name and colour start new games and online seats; a finished game is counted once (a resignation online counts as a game lost)
 - [x] Sign in (`/signin`, from Profile): email one-time code through Supabase Auth, "Play as guest" skips it; the profile (name, colour, games, wins) is saved in a `profiles` table with row level security (`docs/supabase.sql`). Off until `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set. Tested against a mocked server only, not a live project
 - [x] Sign in set up and tried on a real Supabase project (per Dev; the SQL in `docs/supabase.sql` was adjusted while doing it)
-- [ ] Sign in, still open: delivery of the email code to Nigerian providers (custom SMTP if needed); phone/SMS sign-in is not built; the rooms server does not check sign-in yet
+- [ ] Sign in, still open: delivery of the email code to Nigerian providers (custom SMTP if needed); phone/SMS sign-in is not built; the rooms server checks sign-in tokens for the daily limit, and `REQUIRE_SIGN_IN=1` refuses guests (off by default)
 - [x] Leave room mid-game: Resign and leave on the pause menu (engine `resign`, room message `resign`)
 
 ## Room server

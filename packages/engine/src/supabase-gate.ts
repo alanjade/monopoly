@@ -7,6 +7,7 @@ export interface SupabaseGateConfig {
   /** The public (anon / publishable) key: only used to ask who a sign-in token belongs to. */ anonKey: string;
   /** The secret service key. Lives on the server only; it can change counts, so it never goes near a browser. */ serviceKey: string;
   /** Free online games a day. 0 turns the limit off (games are still counted). */ freeGames: number;
+  /** Refuse guests, who otherwise have no limit at all. */ requireSignIn?: boolean;
   fetch?: typeof fetch;
   now?: () => number;
 }
@@ -14,13 +15,13 @@ export interface SupabaseGateConfig {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Build the config from a host's environment, or null when sign-in limits are not set up (then rooms have no limit). */
-export function gateConfigFrom(env: { SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string }): SupabaseGateConfig | null {
+export function gateConfigFrom(env: { SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string; REQUIRE_SIGN_IN?: string }): SupabaseGateConfig | null {
   const url = (env.SUPABASE_URL ?? '').trim().replace(/\/$/, '');
   const anonKey = (env.SUPABASE_ANON_KEY ?? '').trim();
   const serviceKey = (env.SUPABASE_SERVICE_KEY ?? '').trim();
   if (!url || !anonKey || !serviceKey) return null;
   const n = env.FREE_ONLINE_GAMES === undefined || env.FREE_ONLINE_GAMES === '' ? 5 : Number(env.FREE_ONLINE_GAMES);
-  return { url, anonKey, serviceKey, freeGames: Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 5 };
+  return { url, anonKey, serviceKey, freeGames: Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 5, ...(env.REQUIRE_SIGN_IN === '1' ? { requireSignIn: true } : {}) };
 }
 
 /** The data calls, shared by the room's gate and the small /limit and /bonus endpoints. */
@@ -67,6 +68,7 @@ export function supabaseAccounts(cfg: SupabaseGateConfig) {
 export function supabaseGate(cfg: SupabaseGateConfig): RoomGate {
   const a = supabaseAccounts(cfg);
   return {
+    requireSignIn: cfg.requireSignIn,
     identify: a.identify,
     check: async (userId) => (userId === null ? { ok: true } : verdict(cfg.freeGames, await a.status(userId), (cfg.now ?? Date.now)())),
     finish: async (userId) => { await a.rpc<number>('bump_finished', { p_user: userId, p_day: lagosDay((cfg.now ?? Date.now)()) }); },

@@ -29,6 +29,9 @@ describe('gateConfigFrom', () => {
     expect(gateConfigFrom({ SUPABASE_URL: URL_, SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_KEY: 's', FREE_ONLINE_GAMES: '3' })!.freeGames).toBe(3);
     expect(gateConfigFrom({ SUPABASE_URL: URL_, SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_KEY: 's', FREE_ONLINE_GAMES: '0' })!.freeGames).toBe(0);
     expect(gateConfigFrom({ SUPABASE_URL: URL_, SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_KEY: 's', FREE_ONLINE_GAMES: 'lots' })!.freeGames).toBe(5);
+    const set = { SUPABASE_URL: URL_, SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_KEY: 's' };
+    expect(gateConfigFrom(set)!.requireSignIn).toBeUndefined();
+    expect(gateConfigFrom({ ...set, REQUIRE_SIGN_IN: '1' })!.requireSignIn).toBe(true);
   });
 });
 

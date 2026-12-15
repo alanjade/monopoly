@@ -7,6 +7,8 @@ export interface LimitInfo { /** Online games finished today. */ used: number; /
 export type GateVerdict = { ok: true } | { ok: false; limit: LimitInfo };
 
 export interface RoomGate {
+  /** Online play needs an account: guests are turned away instead of passing without a limit. */
+  requireSignIn?: boolean;
   /** Who is this? `auth` is the sign-in token the player sent. Null for a guest, or a token that does not check out. */
   identify(auth: string | undefined): Promise<string | null>;
   /** May this player take a seat in a new online game right now? Guests (null) are the client's business, so they pass. */

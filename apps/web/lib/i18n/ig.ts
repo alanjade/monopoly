@@ -128,6 +128,8 @@ export const ig: Dict = {
   "room.fullText": "Ụlọ {code} nwere ndị egwuregwu 6 ugbu a. Rịọ onye kwadoro ka o hapụ oche, ma ọ bụ meghee nke gị.",
   "room.startedTitle": "Egwuregwu amalitelarị",
   "room.startedText": "A na-egwu n’ụlọ {code} ugbu a. Rịọ onye kwadoro ka o meghee ụlọ ọhụrụ.",
+  "room.signInTitle": "Banye ka igwu egwu n’ịntanetị",
+  "room.signInText": "Ihe nkesa a chọrọ akaụntụ maka egwuregwu ịntanetị.",
   "room.missingTitle": "Ahụghị ụlọ ahụ",
   "room.missingText": "Anyị enweghị ike ịhụ ụlọ {code}. Lelee koodu ahụ na onye kwadoro ma nwaa ọzọ.",
   "room.cantJoin": "Enweghị ike isonye",

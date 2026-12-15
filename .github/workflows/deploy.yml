@@ -65,6 +65,7 @@ jobs:
           if [ -n "${{ vars.SUPABASE_URL }}" ]; then ARGS+=(--var "SUPABASE_URL:${{ vars.SUPABASE_URL }}"); fi
           if [ -n "${{ vars.SUPABASE_ANON_KEY }}" ]; then ARGS+=(--var "SUPABASE_ANON_KEY:${{ vars.SUPABASE_ANON_KEY }}"); fi
           if [ -n "${{ vars.FREE_ONLINE_GAMES }}" ]; then ARGS+=(--var "FREE_ONLINE_GAMES:${{ vars.FREE_ONLINE_GAMES }}"); fi
+          if [ -n "${{ vars.REQUIRE_SIGN_IN }}" ]; then ARGS+=(--var "REQUIRE_SIGN_IN:${{ vars.REQUIRE_SIGN_IN }}"); fi
           npx wrangler deploy --name "$NAME" "${ARGS[@]}"
           if [ -n "$SUPABASE_SERVICE_KEY" ]; then printf %s "$SUPABASE_SERVICE_KEY" | npx wrangler secret put SUPABASE_SERVICE_KEY --name "$NAME"; fi
       - name: Smoke test

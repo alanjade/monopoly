@@ -459,6 +459,7 @@ export class RoomCore {
     if (gate && !reconnecting) {
       try {
         userId = await gate.identify(typeof msg.auth === 'string' ? msg.auth : undefined);
+        if (!userId && gate.requireSignIn) { this.send(ws, { t: 'error', code: 'sign_in', message: 'Sign in to play online.' }); return; }
         const v = await gate.check(userId);
         if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit }); return; }
       } catch { /* the limit is a convenience: if the account service is down, play goes on */ }

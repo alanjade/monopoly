@@ -103,7 +103,7 @@ export interface RoomApi {
   dismissHost: () => void;
 }
 
-const FATAL = new Set<RoomError['code']>(['full', 'started', 'not_found', 'limit']);
+const FATAL = new Set<RoomError['code']>(['full', 'started', 'not_found', 'limit', 'sign_in']);
 
 /**
  * Keep one WebSocket to a room. Rejoins with the saved token after a drop, so a phone that loses signal keeps its seat.

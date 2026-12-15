@@ -4,6 +4,7 @@ import type { RegistryEntry, RoomSocket } from '@lagos/engine';
 
 interface Env { /** Comma separated site origins allowed to open rooms from a browser, e.g. https://lagos-tycoon.vercel.app. Empty: any (local play, tests). */ ALLOWED_ORIGINS?: string; ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry>; /** Test override for how long an empty room is kept (ms). */ IDLE_MS?: string; /** Test override for the pause between bot moves (ms). */ BOT_STEP_MS?: string;
   /** Daily limit on finished online games (see docs/limits.md). The limit is on only when all three SUPABASE_ values are set. */ SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; /** A secret: `wrangler secret put SUPABASE_SERVICE_KEY`. */ SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string;
+  /** "1": online play needs a signed-in account. Only applies when the SUPABASE_ values are set. */ REQUIRE_SIGN_IN?: string;
   /** "test": the stand-in ad button grants a bonus game. Anything else: no bonus until a real rewarded ad is wired in. */ AD_REWARD?: string }
 
 /** Front Worker: routing only. Keep CPU use tiny (free plan allows 10 ms per request). */
