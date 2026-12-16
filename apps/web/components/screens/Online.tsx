@@ -12,6 +12,9 @@ import type { GameKind, RoomError } from '@/lib/online';
 import { roomErrorText } from '@/lib/errors';
 import { MODES as LUDO_MODES } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
+import { CLASSIC } from '@/lib/whot';
+import type { WhotRules } from '@/lib/whot';
+import { RuleSwitches } from '../WhotTable';
 import { QR } from '../QR';
 import { Alert } from './ui';
 import { useT } from '@/lib/use-t';
@@ -196,7 +199,7 @@ export function JoinScreen({ initialCode = '' }: { initialCode?: string }) {
 
 export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onLeave }: {
   lobby: PublicLobby; me: number; reconnecting: boolean; problem: string | null;
-  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode) => void; onLeave: () => void;
+  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode, whot?: WhotRules) => void; onLeave: () => void;
 }) {
   const t = useT();
   const mine = lobby.members.find((m) => m.id === me);
@@ -208,6 +211,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
   const [turnSeconds, setTurnSeconds] = useState(0);
   const [copied, setCopied] = useState(false);
   const [ludoMode, setLudoMode] = useState<Mode>('naija');
+  const [whotRules, setWhotRules] = useState<WhotRules>(CLASSIC);
   const link = typeof window === 'undefined' ? '' : joinLink(lobby.code);
   const waiting = lobby.members.find((m) => !m.ready);
   const canStart = lobby.members.length >= 2 && !waiting;
@@ -241,6 +245,8 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
           </div>
         ))}
       </div>
+
+      {isHost && lobby.game === 'whot' && <div className="card"><RuleSwitches rules={whotRules} onChange={setWhotRules} t={t} /></div>}
 
       {isHost && lobby.game === 'ludo' && (
         <div className="card">
@@ -280,7 +286,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
       {isHost
         ? <>
             <p style={{ textAlign: 'center' }}>{lobby.members.length < 2 ? t('lobby.needOne') : waiting ? t('lobby.waitingFor', { name: waiting.name }) : t('lobby.everyone')}</p>
-            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => (lobby.game === 'draughts' || lobby.game === 'whot' ? onStart() : lobby.game === 'ludo' ? onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }, ludoMode) : onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }))}>{t('setup.start')}</button>
+            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => (lobby.game === 'draughts' ? onStart() : lobby.game === 'whot' ? onStart(undefined, undefined, whotRules) : lobby.game === 'ludo' ? onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }, ludoMode) : onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }))}>{t('setup.start')}</button>
           </>
         : <button className="btn orange spacer" aria-pressed={!!mine?.ready} disabled={reconnecting} onClick={() => onReady(!mine?.ready)}>{mine?.ready ? t('lobby.notReady') : t('lobby.imReady')}</button>}
       <button className="link" onClick={onLeave}>{t('lobby.leave')}</button>

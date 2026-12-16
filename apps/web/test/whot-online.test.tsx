@@ -140,7 +140,8 @@ describe('Whot! in the online lobby', () => {
     expect(screen.getByText('Whot!')).toBeTruthy();
     expect(screen.queryByText('Starting cash')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
-    expect(onStart).toHaveBeenCalledWith();
+    // No Lagos Tycoon options and no Ludo mode: only the Whot! house rules, which start as the classic game.
+    expect(onStart).toHaveBeenCalledWith(undefined, undefined, { passOn: true, defend3: false });
   });
 
   it('labels Whot! rooms in the list of open rooms', async () => {

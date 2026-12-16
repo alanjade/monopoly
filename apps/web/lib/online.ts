@@ -110,7 +110,7 @@ export interface RoomApi {
   /** The latest non-final problem (not your turn, not everyone ready). */
   problem: string | null;
   setReady: (ready: boolean) => void;
-  start: (options?: GameOptions, mode?: ludo.Mode) => void;
+  start: (options?: GameOptions, mode?: ludo.Mode, whotRules?: whot.WhotRules) => void;
   act: (action: Action) => void;
   /** Host only: let a bot play an offline player's seat now. */
   letBot: (id: number) => void;
@@ -209,7 +209,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
   return {
     link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), whot: whotGame, whotPlay: (card, want) => send({ t: 'wplay', card, ...(want ? { want } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, fatal, problem,
     setReady: (ready) => send({ t: 'ready', ready }),
-    start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
+    start: (options, mode, whotRules) => send({ t: 'start', options, ...(mode ? { mode } : {}), ...(whotRules ? { whot: whotRules } : {}) }),
     act: (action) => send({ t: 'act', action }),
     letBot: (id) => send({ t: 'bot', id }),
     resign: () => send({ t: 'resign' }),

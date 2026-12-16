@@ -1,7 +1,7 @@
 import type { Action, GameState } from './types';
 import type { Ludo } from './ludo';
 import type { Draughts } from './draughts';
-import type { Shape, WhotView } from './whot';
+import type { Shape, WhotRules, WhotView } from './whot';
 import type { GameOptions } from './engine';
 import type { LobbyErrorCode, PublicLobby } from './lobby';
 import type { ChatMsg } from './chat';
@@ -11,7 +11,7 @@ import type { LimitInfo } from './gate';
 export type ClientMsg =
   | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
   | { t: 'ready'; ready: boolean }
-  | { t: 'start'; /** Ludo: how the game is played (default Naija). */ mode?: 'naija' | 'flex' | 'fasttrack'; options?: Pick<GameOptions, 'startCash' | 'jackpot' | 'auctionOnDecline' | 'buildEvenly' | 'turnSeconds'> }
+  | { t: 'start'; /** Ludo: how the game is played (default Naija). */ mode?: 'naija' | 'flex' | 'fasttrack'; /** Whot!: the house rules (default: the classic game). */ whot?: WhotRules; options?: Pick<GameOptions, 'startCash' | 'jackpot' | 'auctionOnDecline' | 'buildEvenly' | 'turnSeconds'> }
   | { t: 'act'; action: Action }
   /** Ludo: roll the die on your turn. */
   | { t: 'lroll' }

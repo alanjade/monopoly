@@ -358,6 +358,16 @@ describe('RoomCore', () => {
       expect(late.last('error')?.code).toBe('full');
     });
 
+    it('starts with the house rules the host chose (classic when none or rubbish is sent), and every player’s view carries them', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start', whot: { passOn: false, defend3: true } });
+      expect(stored(r.h).rules).toEqual({ passOn: false, defend3: true });
+      expect(r.host.last('wstate')?.v.rules).toEqual({ passOn: false, defend3: true });
+      const q = await whotRoom(2); await q.host.say({ t: 'start', whot: { passOn: 'x' } as never });
+      expect(stored(q.h).rules).toEqual({ passOn: true, defend3: false });
+      const p = await whotRoom(2); await p.host.say({ t: 'start' });
+      expect(stored(p.h).rules).toEqual({ passOn: true, defend3: false });
+    });
+
     it('deals six each and shows every player their own cards and only counts for the rest', async () => {
       const r = await whotRoom(3); await r.host.say({ t: 'start' });
       const g = stored(r.h);

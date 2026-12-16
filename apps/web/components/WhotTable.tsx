@@ -1,11 +1,31 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { SHAPES, bestShape, canPlayView } from '@/lib/whot';
-import type { Card, Shape, WhotView } from '@/lib/whot';
+import { SHAPES, bestShape, canPlayView, cleanRules } from '@/lib/whot';
+import type { Card, Shape, WhotRules, WhotView } from '@/lib/whot';
 import { useT } from '@/lib/use-t';
 
 type T = ReturnType<typeof useT>;
+
+const BASE_RULES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.win'] as const;
+/** The rules to show: the classic lines, then one line for each house rule that is switched on. */
+export function ruleLines(rules?: WhotRules) {
+  const r = cleanRules(rules);
+  return [...BASE_RULES, ...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : [])];
+}
+
+/** The two house rules as switches, for the screen where a game is set up. */
+export function RuleSwitches({ rules, onChange, t }: { rules: WhotRules; onChange: (r: WhotRules) => void; t: T }) {
+  return (
+    <div className="light-levels">
+      <b style={{ fontSize: 14 }}>{t('whot.houseRules')}</b>
+      <div className="lg-levels" role="group" aria-label={t('whot.houseRules')}>
+        <button className="chip" aria-pressed={rules.passOn} onClick={() => onChange({ ...rules, passOn: !rules.passOn })}>{t('whot.rule.passOn')}</button>
+        <button className="chip" aria-pressed={rules.defend3} onClick={() => onChange({ ...rules, defend3: !rules.defend3 })}>{t('whot.rule.defend3')}</button>
+      </div>
+    </div>
+  );
+}
 
 export const GLYPH: Record<Shape, string> = { circle: '●', triangle: '▲', cross: '✚', square: '■', star: '★' };
 
@@ -60,6 +80,7 @@ export function whotLast(v: WhotView, names: string[], t: T): string {
   if (ev.kind === 'market') return t('whot.ev.market', { name });
   if (ev.kind === 'penalty') return t('whot.ev.penalty', { name, n: ev.n ?? 0 });
   if (ev.kind === 'resign') return t('whot.ev.resign', { name });
+  if (ev.kind === 'defend') return t('whot.ev.defend', { name });
   return ev.n !== 0 ? t('whot.ev.draw', { name }) : '';
 }
 

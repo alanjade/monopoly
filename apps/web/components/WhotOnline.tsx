@@ -6,11 +6,10 @@ import { clockText, useCountdown } from '@/lib/countdown';
 import type { RoomWhot } from '@/lib/online';
 import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
-import { WhotTable, whotStatus } from './WhotTable';
+import { WhotTable, ruleLines, whotStatus } from './WhotTable';
 
 /** The room gives a person this long for each move; the bar here counts down from when the move arrived. */
 const MOVE_SECONDS = 45;
-const RULE_LINES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.win'] as const;
 
 /** Shown while another player's seat is held for them to come back. */
 function AwayNotice({ name, until, isHost, onBot, t }: { name: string; until: number; isHost: boolean; onBot: () => void; t: ReturnType<typeof useT> }) {
@@ -90,7 +89,7 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.rulesTitle')}>
           <div className="inner" style={{ textAlign: 'left' }}>
             <h1>{t('whot.title')}</h1>
-            <ul className="lg-rules">{RULE_LINES.map((k) => <li key={k}>{t(k)}</li>)}</ul>
+            <ul className="lg-rules">{ruleLines(v.rules).map((k) => <li key={k}>{t(k)}</li>)}</ul>
             <button className="btn orange" autoFocus onClick={() => setShowRules(false)}>{t('ludo.close')}</button>
           </div>
         </div>

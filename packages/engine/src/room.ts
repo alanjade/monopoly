@@ -482,7 +482,8 @@ export class RoomCore {
     for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
     for (const sid of seatIds) { const m = member(sid); if (m && !m.bot && !m.connected) m.bot = 'balanced'; }
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-    await this.io.storage.put({ wstate: whot.newGame(seatIds.length, seed), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: { users, counted: [] } satisfies Ledger });
+    const before = await this.io.storage.get<whot.Whot>('wstate');
+    await this.io.storage.put({ wstate: whot.newGame(seatIds.length, seed, whot.cleanRules(before?.rules)), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: { users, counted: [] } satisfies Ledger });
     await this.io.storage.delete('wrematch');
     await this.io.storage.delete('whotAt');
   }
@@ -635,7 +636,7 @@ export class RoomCore {
           l.started = true;
           const users: Record<number, string> = {};
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-          await this.io.storage.put({ lobby: l, wstate: whot.newGame(l.members.length, seed), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, wstate: whot.newGame(l.members.length, seed, whot.cleanRules(msg.whot)), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
           await this.schedule(l);
           await this.broadcast(l);
           return;

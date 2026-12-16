@@ -761,5 +761,11 @@ export const pcm: Dict = {
   "whot.closed": "The market is empty, so the lowest hand wins.",
   "whot.out": "Left",
   "whot.ev.resign": "{name} left the game",
+  "whot.houseRules": "House rules",
+  "whot.rule.passOn": "Pass on Pick two and Pick three",
+  "whot.rule.defend3": "Defend Pick three with a 5",
+  "whot.r.noPass": "House rule: a 2 or a 5 cannot be passed on. Whoever is hit picks every card.",
+  "whot.r.defend3": "House rule: a 5 played on Pick three defends it. Nobody picks and play moves on.",
+  "whot.ev.defend": "{name} defended with a 5. Nobody picks.",
   "online.gameWhot": "Whot!",
 };

@@ -15,6 +15,10 @@ import type { BotLevel } from './bots';
  *   14 General market   every other player picks one card, then you play again
  *   20 Whot             wild; name the shape that must follow
  *
+ * House rules (`WhotRules`, chosen when the game starts; the default is the classic game described above):
+ *   passOn   off: a 2 or a 5 cannot be passed on, whoever is hit picks the whole pile
+ *   defend3  on: a 5 played on Pick three defends: nobody picks and play goes on to the next player, instead of passing it on
+ *
  * The first to play their last card wins. When the market is empty and someone has to pick, the market is closed: the
  * game ends and the player with the lowest total in hand wins (Whot counts 20).
  */
@@ -22,6 +26,19 @@ export type Shape = 'circle' | 'triangle' | 'cross' | 'square' | 'star';
 export const SHAPES: readonly Shape[] = ['circle', 'triangle', 'cross', 'square', 'star'];
 
 export interface Card { id: number; shape: Shape | 'whot'; n: number }
+
+export interface WhotRules {
+  /** A player owing Pick two or Pick three may play the same number to pass it on (true unless switched off). */
+  passOn: boolean;
+  /** Pick three can be defended with another 5: nobody picks (false unless switched on). */
+  defend3: boolean;
+}
+export const CLASSIC: WhotRules = { passOn: true, defend3: false };
+/** Whatever a client or an old save sent, as a complete set of rules. */
+export const cleanRules = (r: unknown): WhotRules => {
+  const x = (r && typeof r === 'object' ? r : {}) as Partial<WhotRules>;
+  return { passOn: typeof x.passOn === 'boolean' ? x.passOn : CLASSIC.passOn, defend3: typeof x.defend3 === 'boolean' ? x.defend3 : CLASSIC.defend3 };
+};
 
 /** The numbers each shape has in a standard Whot deck. */
 export const NUMBERS: Record<Shape, readonly number[]> = {
@@ -50,7 +67,7 @@ export const isPick = (c: Card): boolean => c.shape !== 'whot' && (c.n === 2 || 
 
 export interface LastEvent {
   seat: number;
-  kind: 'play' | 'draw' | 'penalty' | 'market' | 'resign';
+  kind: 'play' | 'draw' | 'penalty' | 'market' | 'resign' | 'defend';
   card?: Card;
   /** play of Whot: the shape asked for. penalty: cards picked. */
   shape?: Shape;
@@ -72,6 +89,8 @@ export interface Whot {
   /** The number that started the pick (2 or 5): only that number passes it on. */
   pickN: number | null;
   winner: number | null;
+  /** The house rules this game is played by. Absent in older saves: the classic game. */
+  rules?: WhotRules;
   /** Seats that have left the game (their cards went back to the market). Absent in older saves: nobody has left. */
   out?: boolean[];
   seed: number;
@@ -92,7 +111,7 @@ const shuffle = (cards: Card[], seed: number): [Card[], number] => {
   return [a, s];
 };
 
-export function newGame(players = 2, seed = 1): Whot {
+export function newGame(players = 2, seed = 1, rules: WhotRules = CLASSIC): Whot {
   if (!Number.isInteger(players) || players < MIN_PLAYERS || players > MAX_PLAYERS) throw new Error('players');
   const [market, s] = shuffle(buildDeck(), seed);
   const hands: Card[][] = Array.from({ length: players }, () => []);
@@ -100,7 +119,7 @@ export function newGame(players = 2, seed = 1): Whot {
   // Turn over a plain card to start: specials go back under the market.
   let top = market.pop()!;
   while (isSpecial(top)) { market.unshift(top); top = market.pop()!; }
-  return { players, hands, market, pile: [top], turn: 0, want: null, pick: 0, pickN: null, winner: null, out: Array.from({ length: players }, () => false), seed: s, last: null };
+  return { players, hands, market, pile: [top], turn: 0, want: null, pick: 0, pickN: null, winner: null, rules: cleanRules(rules), out: Array.from({ length: players }, () => false), seed: s, last: null };
 }
 
 export const clone = (g: Whot): Whot => ({ ...g, hands: g.hands.map((h) => [...h]), market: [...g.market], pile: [...g.pile], ...(g.out ? { out: [...g.out] } : {}) });
@@ -108,19 +127,22 @@ export const clone = (g: Whot): Whot => ({ ...g, hands: g.hands.map((h) => [...h
 export const topCard = (g: Whot): Card => g.pile[g.pile.length - 1]!;
 
 /** What decides whether a card can be played: the same in the full game and in one player's view of it. */
-interface Table { winner: number | null; pick: number; pickN: number | null; want: Shape | null; top: Card }
+interface Table { winner: number | null; pick: number; pickN: number | null; want: Shape | null; top: Card; rules?: WhotRules }
 
 const fits = (t: Table, c: Card): boolean => {
   if (t.winner !== null) return false;
-  // Owing cards: only the same number passes it on (Whot does not).
-  if (t.pick > 0) return c.shape !== 'whot' && c.n === t.pickN;
+  // Owing cards: only the same number passes it on (Whot does not), unless the rules take that away. A 5 may still defend Pick three.
+  if (t.pick > 0) {
+    const r = cleanRules(t.rules);
+    return c.shape !== 'whot' && c.n === t.pickN && (r.passOn || (r.defend3 && t.pickN === 5));
+  }
   if (c.shape === 'whot') return true;
   if (t.want) return c.shape === t.want;
   return c.shape === t.top.shape || c.n === t.top.n;
 };
 
 /** Can the player on turn play this card now? */
-export const canPlay = (g: Whot, c: Card): boolean => fits({ winner: g.winner, pick: g.pick, pickN: g.pickN, want: g.want, top: topCard(g) }, c);
+export const canPlay = (g: Whot, c: Card): boolean => fits({ winner: g.winner, pick: g.pick, pickN: g.pickN, want: g.want, top: topCard(g), rules: g.rules }, c);
 
 export const playable = (g: Whot): Card[] => g.hands[g.turn]!.filter((c) => canPlay(g, c));
 
@@ -193,6 +215,8 @@ export function play(g: Whot, cardId: number, want?: Shape): Whot {
     x.last = { seat, kind: 'market', card };
     return x;
   }
+  // Pick three defended: the 5 cancels what was owed, and play moves on with nothing to pick.
+  if (card.n === 5 && g.pick > 0 && cleanRules(x.rules).defend3) { x.pick = 0; x.pickN = null; x.last = { seat, kind: 'defend', card }; x.turn = next(x); return x; }
   if (isPick(card)) { x.pick += card.n === 2 ? 2 : 3; x.pickN = card.n; x.turn = next(x); return x; }
   x.turn = next(x);
   return x;
@@ -245,6 +269,8 @@ export interface WhotView {
   pick: number;
   pickN: number | null;
   winner: number | null;
+  /** The house rules of this game. Absent from older servers: the classic game. */
+  rules?: WhotRules;
   out: boolean[];
   last: LastEvent | null;
   /** Every hand, once the game is over. */
@@ -254,7 +280,7 @@ export interface WhotView {
 export function viewFor(g: Whot, seat: number): WhotView {
   return {
     players: g.players, seat, hand: seat >= 0 && seat < g.players ? [...g.hands[seat]!] : [], counts: g.hands.map((h) => h.length),
-    marketN: g.market.length, pileN: g.pile.length, top: topCard(g), turn: g.turn, want: g.want, pick: g.pick, pickN: g.pickN, winner: g.winner,
+    marketN: g.market.length, pileN: g.pile.length, top: topCard(g), turn: g.turn, want: g.want, pick: g.pick, pickN: g.pickN, winner: g.winner, rules: cleanRules(g.rules),
     out: Array.from({ length: g.players }, (_, p) => isOut(g, p)), last: g.last, hands: g.winner !== null ? g.hands.map((h) => [...h]) : null,
   };
 }

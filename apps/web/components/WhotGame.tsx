@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { botPick, draw, newGame, play, viewFor } from '@/lib/whot';
-import type { Shape, Whot } from '@/lib/whot';
+import { CLASSIC, botPick, draw, newGame, play, viewFor } from '@/lib/whot';
+import type { Shape, Whot, WhotRules } from '@/lib/whot';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
 import { BOT_LEVELS, clearWhot, defaultConfig, loadWhot, saveWhot } from '@/lib/whot-session';
@@ -13,17 +13,17 @@ import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
 import { playCue, whotCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
-import { WhotTable, whotStatus } from './WhotTable';
+import { RuleSwitches, WhotTable, ruleLines, whotStatus } from './WhotTable';
 import { WhotTutorial } from './WhotTutorial';
 
 const BOT_MS = 900;
 const PLAYER_COUNTS = [2, 3, 4] as const;
 type T = ReturnType<typeof useT>;
 
-const RULE_LINES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.win'] as const;
 
-function Setup({ cfg, setCfg, count, setCount, level, setLevel, moveSeconds, setMoveSeconds, onStart, onContinue, onLearn, t }: {
+function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel, moveSeconds, setMoveSeconds, onStart, onContinue, onLearn, t }: {
   cfg: WhotSeatConfig[]; setCfg: (c: WhotSeatConfig[]) => void; count: number; setCount: (n: number) => void;
+  rules: WhotRules; setRules: (r: WhotRules) => void;
   level: BotLevel; setLevel: (l: BotLevel) => void; moveSeconds: number; setMoveSeconds: (s: number) => void;
   onStart: () => void; onContinue: (() => void) | null; onLearn: () => void; t: T;
 }) {
@@ -32,8 +32,9 @@ function Setup({ cfg, setCfg, count, setCount, level, setLevel, moveSeconds, set
       <h1>{t('whot.title')}</h1>
       <div className="card" aria-label={t('whot.rulesTitle')}>
         <b style={{ fontSize: 14 }}>{t('whot.rulesTitle')}</b>
-        <ul className="lg-rules">{RULE_LINES.map((k) => <li key={k}>{t(k)}</li>)}</ul>
+        <ul className="lg-rules">{ruleLines(rules).map((k) => <li key={k}>{t(k)}</li>)}</ul>
       </div>
+      <RuleSwitches rules={rules} onChange={setRules} t={t} />
       <div className="btns" role="group" aria-label={t('ludo.playersN', { n: count })}>
         {PLAYER_COUNTS.map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
       </div>
@@ -74,6 +75,7 @@ export default function WhotGame() {
   const [count, setCount] = useState(2);
   const [cfg, setCfg] = useState<WhotSeatConfig[]>(() => defaultConfig());
   const [level, setLevel] = useState<BotLevel>('balanced');
+  const [rules, setRules] = useState<WhotRules>(CLASSIC);
   /** Seconds the person has for each move before one is played for them; 0 for no limit. */
   const [moveSeconds, setMoveSeconds] = useState(DEFAULT_MOVE_SECONDS);
   /** Shown for a few seconds after a move was played for a person whose time ran out. */
@@ -114,7 +116,7 @@ export default function WhotGame() {
   const start = () => {
     const mineName = cfg[0]!.name.trim();
     if (mineName && mineName !== 'You') saveName(mineName);
-    setG(newGame(count, Math.floor(Math.random() * 2 ** 31)));
+    setG(newGame(count, Math.floor(Math.random() * 2 ** 31), rules));
     setTimeUp(null);
     setId(Date.now());
     setScreen('play');
@@ -138,7 +140,7 @@ export default function WhotGame() {
 
   if (screen === 'loading') return <main className="screen light whot-theme" aria-busy="true" />;
   if (screen === 'learn') return <WhotTutorial onDone={() => setScreen('setup')} />;
-  if (screen === 'setup') return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={start} onContinue={saved ? resume : null} onLearn={() => setScreen('learn')} t={t} />;
+  if (screen === 'setup') return <Setup rules={rules} setRules={setRules} cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={start} onContinue={saved ? resume : null} onLearn={() => setScreen('learn')} t={t} />;
 
   const names = g.hands.map((_, i) => name(i));
   const v = viewFor(g, 0);
@@ -169,7 +171,7 @@ export default function WhotGame() {
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.rulesTitle')}>
           <div className="inner" style={{ textAlign: 'left' }}>
             <h1>{t('whot.title')}</h1>
-            <ul className="lg-rules">{RULE_LINES.map((k) => <li key={k}>{t(k)}</li>)}</ul>
+            <ul className="lg-rules">{ruleLines(g.rules).map((k) => <li key={k}>{t(k)}</li>)}</ul>
             <button className="btn orange" autoFocus onClick={() => setShowRules(false)}>{t('ludo.close')}</button>
           </div>
         </div>
