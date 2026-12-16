@@ -56,3 +56,8 @@ it('a guest sees the rules but gets no switches', () => {
   guest();
   expect(screen.getByText('Classic rules: nothing changed.')).toBeTruthy();
 });
+
+it('the setup screen has a Play online button that opens the Whot! rooms', () => {
+  render(<WhotGame />);
+  expect(screen.getByRole('link', { name: 'Play online' }).getAttribute('href')).toBe('/online#whot');
+});

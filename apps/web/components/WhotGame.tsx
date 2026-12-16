@@ -61,6 +61,7 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
         {onContinue && <button className="btn orange" onClick={onContinue}>{t('ludo.continue')}</button>}
         <button className={onContinue ? 'btn ghost' : 'btn orange'} onClick={onStart}>{t('ludo.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
+        <Link href="/online#whot" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
         <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
     </main>
