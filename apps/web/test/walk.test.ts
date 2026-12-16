@@ -10,6 +10,13 @@ describe('token walk', () => {
   it('walks back for "go back 3 spaces" after landing on the card', () => {
     expect(squares(2, 4, 5)).toEqual([3, 4, 5, 6, 7, 6, 5, 4]);
   });
+  it('walks a full lap, not back 2, when a card sends a token round the board to just behind it', () => {
+    const s = squares(2, 5, 5); // lands on Go-Slow at 7, the card says "Take the BRT" and the engine goes forward 38 squares
+    expect(s.slice(0, 5)).toEqual([3, 4, 5, 6, 7]);
+    expect(s.slice(5, 8)).toEqual([8, 9, 10]);
+    expect(s.at(-1)).toBe(5);
+    expect(s).toContain(0);
+  });
   it('walks to Go to jail, then slides to jail', () => {
     expect(squares(26, 10, 4, true)).toEqual([27, 28, 29, 30, 10]);
   });

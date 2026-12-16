@@ -19,8 +19,9 @@ const LONGEST = 2200; // long card moves speed up so they never take more than t
 function tiles(from: number, to: number): number[] {
   const ahead = (to - from + 40) % 40;
   const behind = 40 - ahead;
-  // Only "go back 3" moves a token backwards; everything else runs clockwise.
-  const back = ahead > 0 && behind <= 3;
+  // Only "go back 3" moves a token backwards; everything else runs clockwise. Exactly 3, because "Take the BRT" from the
+  // Go-Slow square at 7 ends 2 squares behind it after a full lap, and must walk that lap and pass GO.
+  const back = ahead > 0 && behind === 3;
   return Array.from({ length: back ? behind : ahead }, (_, k) => (from + (back ? -(k + 1) : k + 1) + 40) % 40);
 }
 
