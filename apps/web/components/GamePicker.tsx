@@ -9,6 +9,8 @@ import { newGame as newDraughts } from '@/lib/draughts';
 import { loadDraughts } from '@/lib/draughts-session';
 import { loadWhot } from '@/lib/whot-session';
 import { loadSession } from '@/lib/session';
+import { loadName, loadProfile } from '@/lib/profile';
+import type { Profile } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
 import { DraughtsBoard } from './DraughtsBoard';
 import { LudoBoard } from './LudoBoard';
@@ -17,10 +19,12 @@ import { LudoBoard } from './LudoBoard';
 export default function GamePicker() {
   const t = useT();
   const [saved, setSaved] = useState({ tycoon: false, ludo: false, draughts: false, whot: false });
+  const [me, setMe] = useState<{ name: string; profile: Profile } | null>(null);
 
   useEffect(() => {
     const s = loadSession();
     setSaved({ tycoon: !!s && s.state.phase !== 'over', ludo: !!loadLudo(), draughts: !!loadDraughts(), whot: !!loadWhot() });
+    setMe({ name: loadName().trim(), profile: loadProfile() });
   }, []);
 
   return (
@@ -54,6 +58,19 @@ export default function GamePicker() {
         <span>{t('home.whotNote')}</span>
         {saved.whot && <em>{t('picker.saved')}</em>}
       </Link>
+
+      {/* The profile belongs to every game, so it is reachable from here, not from inside one game. */}
+      <div className="picker-foot">
+        <Link href="/profile" className="profile-chip" aria-label={t('home.profile')}>
+          <span className="dot" aria-hidden="true" style={{ width: 32, height: 32, background: me?.profile.color ?? 'var(--sage)' }} />
+          <span style={{ flex: 1 }}>
+            <b>{me?.name || t('profile.player')}</b>
+            {me && <small>{t('profile.games')}: {me.profile.games} · {t('profile.wins')}: {me.profile.wins}</small>}
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
+        <Link href="/settings" className="btn ghost" style={{ minHeight: 44 }}>{t('home.settings')}</Link>
+      </div>
     </main>
   );
 }

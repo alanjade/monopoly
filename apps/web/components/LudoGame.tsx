@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
 import { HOME, LAST_TRACK, MODES, RULES, barred, SEATS, handOf, handsFor, botPick, move, moveSum, movable, newGame, autoMove, options, pass, resignPlayer, roll, stuck, sumMovable } from '@/lib/ludo';
 import type { Ludo, Mode } from '@/lib/ludo';
@@ -10,7 +10,8 @@ import { clockText, useCountdown } from '@/lib/countdown';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
-import { NAME_MAX, loadName, saveName } from '@/lib/profile';
+import { pushSoon } from '@/lib/cloud';
+import { NAME_MAX, gameId, loadName, recordGame, saveName } from '@/lib/profile';
 import { useLudoWalk } from '@/lib/ludo-walk';
 import { playCue } from '@/lib/sound';
 import { Die } from './Dice';
@@ -220,8 +221,10 @@ export default function LudoGame() {
     setG(next); setPicked(null); setTimeUp(null);
   };
 
+  const gid = useRef(gameId()); // names this game for the profile's record
   const start = (n = count) => {
     keepName();
+    gid.current = gameId();
     const game = newGame(n, 1, mode);
     setCount(n); setG(game); setShown([1, 1]); setPicked(null); setScreen('play');
     saveLudo({ g: game, cfg, level, moveSeconds });
@@ -229,6 +232,13 @@ export default function LudoGame() {
   const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setMoveSeconds(s.moveSeconds ?? DEFAULT_MOVE_SECONDS); setCount(s.g.hands.length); setMode(s.g.mode); setG(s.g); setShown(s.g.dice ?? [1, 1]); setScreen('play'); };
 
   useEffect(() => { if (screen === 'play') saveLudo({ g, cfg, level, moveSeconds }); }, [g, cfg, level, moveSeconds, screen]);
+  // A finished game goes on the profile once. The profile belongs to the first person at the table; a game of bots alone does not count.
+  useEffect(() => {
+    if (screen !== 'play' || g.winner === null) return;
+    const mine = g.hands.findIndex((h) => human(h[0]!));
+    if (mine >= 0 && recordGame(`ludo:${gid.current}`, g.hands[mine]!.includes(g.winner))) pushSoon();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, g.winner]);
 
   const doRoll = (auto = false) => {
     if (!auto) setTimeUp(null);

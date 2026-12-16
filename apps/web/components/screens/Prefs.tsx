@@ -51,6 +51,9 @@ export function SettingsPage() {
       <div className="card">
         <Switch label={t('settings.sound')} note={t('settings.soundNote')} on={s.sound} onChange={(v) => set({ sound: v })} />
         <Switch label={t('settings.vibration')} on={s.vibration} onChange={(v) => set({ vibration: v })} />
+        <Link href="/profile" className="row" style={{ color: 'inherit', textDecoration: 'none' }}>
+          <span style={{ flex: 1, fontSize: 15 }}>{t('home.profile')}</span><b>›</b>
+        </Link>
         <Link href="/language" className="row" style={{ color: 'inherit', textDecoration: 'none' }}>
           <span style={{ flex: 1, fontSize: 15 }}>{t('settings.language')}</span><b>{LABEL[s.language]} ›</b>
         </Link>

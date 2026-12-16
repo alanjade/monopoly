@@ -68,6 +68,9 @@ export function recordGame(key: string, won: boolean): boolean {
   return true;
 }
 
+/** A fresh name for one game, for `recordGame`. Make one when a game starts, not when a screen renders. */
+export const gameId = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
 /** Wins as a whole percentage of games, 0 with no games yet. */
 export const winRate = (p: Pick<Profile, 'games' | 'wins'>): number => (p.games === 0 ? 0 : Math.round((100 * p.wins) / p.games));
 

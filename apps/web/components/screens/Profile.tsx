@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PLAYER_COLORS } from '@lagos/engine';
 import { authConfigured, loadAuth, signOut } from '@/lib/auth';
@@ -23,6 +24,9 @@ function Stat({ figure, label }: { figure: string; label: string }) {
 /** Name, token colour and record, saved on this phone. Wins and games are counted when a game ends. */
 export function ProfileScreen() {
   const t = useT();
+  const router = useRouter();
+  // The profile belongs to every game, so Back goes to wherever it was opened from, or to the game list.
+  const back = () => (window.history.length > 1 ? router.back() : router.push('/'));
   const [name, setName] = useState('');
   const [p, setP] = useState<Profile | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the draft while the name is being edited
@@ -83,7 +87,7 @@ export function ProfileScreen() {
 
       {editing === null ? (
         <div className="btns spacer">
-          <Link href="/tycoon" className="btn ghost">{t('common.back')}</Link>
+          <button className="btn ghost" onClick={back}>{t('common.back')}</button>
           <button className="btn orange" onClick={() => setEditing(name)}>{t('profile.editName')}</button>
         </div>
       ) : (

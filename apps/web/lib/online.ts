@@ -57,7 +57,14 @@ export async function fetchPublicRooms(signal?: AbortSignal): Promise<PublicRoom
   } catch { return []; }
 }
 
-export const joinLink = (code: string): string => `${appOrigin()}/join?code=${code}`;
+/** The invite link for a room. It names the game, so the join screen and the share message can say which game it is. */
+export const joinLink = (code: string, game: GameKind = 'monopoly'): string => `${appOrigin()}/join?code=${code}&game=${game}`;
+
+export const GAME_KINDS: readonly GameKind[] = ['monopoly', 'ludo', 'draughts', 'whot'];
+/** The game named in a link's `game` parameter, or null when it is missing or not one of ours. */
+export const gameFromParam = (raw: string | null | undefined): GameKind | null => GAME_KINDS.find((g) => g === raw) ?? null;
+/** The text key for a game's name, in the player's language. */
+export const GAME_NAME_KEY = { monopoly: 'online.gameMonopoly', ludo: 'online.gameLudo', draughts: 'online.gameDraughts', whot: 'online.gameWhot' } as const satisfies Record<GameKind, string>;
 
 const tokenKey = (code: string) => `lagos-tycoon:room:${code}`;
 

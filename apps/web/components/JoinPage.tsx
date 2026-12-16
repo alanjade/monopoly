@@ -3,10 +3,12 @@
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { JoinScreen } from './screens/Online';
+import { gameFromParam } from '@/lib/online';
 
 /** The join screen, with the code from a scanned QR code (`/join?code=ABC234`) filled in. Read in the browser so the page can be exported as a plain file. */
 function Inner() {
-  return <JoinScreen initialCode={useSearchParams().get('code') ?? ''} />;
+  const params = useSearchParams();
+  return <JoinScreen initialCode={params.get('code') ?? ''} game={gameFromParam(params.get('game'))} />;
 }
 
 export default function JoinPage() {

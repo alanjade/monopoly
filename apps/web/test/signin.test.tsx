@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, back: vi.fn() }) }));
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace, back: vi.fn() }) }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import { SigninScreen } from '@/components/screens/Signin';
@@ -22,7 +23,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 const tokens = (ttl = 3600) => ({ access_token: 'acc', refresh_token: 'ref', expires_in: ttl, user: { id: 'u1', email: 'tunde@example.com' } });
 
 beforeEach(() => {
-  window.localStorage.clear(); push.mockClear(); calls = []; table = null; verifyOk = true;
+  window.localStorage.clear(); push.mockClear(); replace.mockClear(); calls = []; table = null; verifyOk = true;
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', URL_); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
   vi.stubGlobal('fetch', vi.fn(async (input: string, init: RequestInit = {}) => {
     const headers = (init.headers ?? {}) as Record<string, string>;
@@ -116,7 +117,7 @@ describe('sign-in screen', () => {
     await waitFor(() => expect(screen.getByText(/We emailed a code to tunde@example.com/)).toBeTruthy());
     fireEvent.change(screen.getByPlaceholderText('123456'), { target: { value: '654321' } });
     await act(async () => { fireEvent.click(screen.getByText('Sign in')); });
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/profile'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/profile'));
     expect(loadAuth()?.userId).toBe('u1');
   });
   it('shows a wrong or expired code as a message, and stays put', async () => {

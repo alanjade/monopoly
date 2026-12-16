@@ -23,7 +23,7 @@ export function SigninScreen() {
     try { await job(); } catch (e) { setProblem(e instanceof AuthError ? e.key : 'err.generic'); } finally { setBusy(false); }
   };
   const sendCode = () => run(async () => { await requestCode(email); setStep('code'); });
-  const confirm = () => run(async () => { await verifyCode(email, code); await syncProfile(); router.push('/profile'); });
+  const confirm = () => run(async () => { await verifyCode(email, code); await syncProfile(); router.replace('/profile'); });
 
   if (!authConfigured()) {
     return (
