@@ -107,6 +107,7 @@
 - [ ] Whot! translations: the new `whot.*` and `home.whotNote` strings in Pidgin, Yorùbá, Igbo and Hausa are English placeholders and need translating
 - [ ] Whot! rules to confirm against how you play it: General market (built as: others pick one, then you play again), pick passing (built as: only the same number passes it on), game end on an empty market (built as: lowest hand wins, no reshuffle), no "Check up" call or penalty for forgetting "Last card"
 - [x] Whot! online rooms: two to four players, each sent only their own view (`wstate`), a 45 second move clock with a bot taking over after two missed moves, seat hold and bot hand-over like the other games, resign (the last player left wins), rematch, counted against the daily limit. Server in `room.ts`, tests in `room.test.ts` and `whot-online.test.tsx`, `npm run e2e:whot -w @lagos/rooms`
+- [x] Whot!: sounds for each move (card laid, special card, market pick, penalty, win), through the Sound setting
 - [x] Whot!: a "How to play" tutorial from the setup screen (five guided taps: match, pick, a 2, the Whot card). Its text in Pidgin, Yorùbá, Igbo and Hausa is still English and needs translating
 - [x] Whot!: a time per move for offline games (Off/20/30/45s, default 30; when it runs out a move is played for the person; paused while the rules are open)
-- [ ] Whot! still to build: sounds, card animation; a rematch waits for a player who has left, so it cannot start with an absent person
+- [ ] Whot! still to build: card animation; a rematch waits for a player who has left, so it cannot start with an absent person

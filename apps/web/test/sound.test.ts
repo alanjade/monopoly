@@ -27,3 +27,24 @@ describe('cueFor', () => {
     expect(cueFor(s, s)).toBeNull();
   });
 });
+
+describe('whotCue', () => {
+  it('has a sound for each kind of move', async () => {
+    const { newGame, play, draw, botPick, whotCue } = await import('@/lib/whot').then(async (w) => ({ ...w, whotCue: (await import('@/lib/sound')).whotCue }));
+    const cues = new Set<string | null>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      let g = newGame(3, seed);
+      for (let n = 0; n < 400 && g.winner === null; n++) {
+        const a = botPick(g, 'balanced');
+        const next = a.type === 'play' ? play(g, a.card, a.want) : draw(g);
+        cues.add(whotCue(g, next)); g = next;
+      }
+    }
+    expect(cues.has('win')).toBe(true);
+    expect(cues.has('card')).toBe(true);
+    expect(cues.has('hop')).toBe(true);
+    expect(cues.has('jail')).toBe(true);
+    const g0 = newGame(2, 1);
+    expect(whotCue(g0, g0)).toBeNull();
+  });
+});

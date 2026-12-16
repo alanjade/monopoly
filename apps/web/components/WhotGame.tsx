@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
 import { botPick, draw, newGame, play, viewFor } from '@/lib/whot';
 import type { Shape, Whot } from '@/lib/whot';
@@ -10,6 +10,7 @@ import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
 import { BOT_LEVELS, clearWhot, defaultConfig, loadWhot, saveWhot } from '@/lib/whot-session';
 import type { WhotSeatConfig, WhotSession } from '@/lib/whot-session';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
+import { playCue, whotCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
 import { WhotTable, whotStatus } from './WhotTable';
@@ -80,6 +81,7 @@ export default function WhotGame() {
   const [g, setG] = useState<Whot>(() => newGame(2));
   const [id, setId] = useState(0);
   const [showRules, setShowRules] = useState(false);
+  const prevG = useRef(g);
 
   useEffect(() => {
     const s = loadWhot();
@@ -98,6 +100,13 @@ export default function WhotGame() {
     const timer = setTimeout(() => setG((cur) => (cur.winner === null && cur.turn !== 0 ? (() => { const a = botPick(cur, level); return a.type === 'play' ? play(cur, a.card, a.want) : draw(cur); })() : cur)), BOT_MS);
     return () => clearTimeout(timer);
   }, [screen, g, level]);
+
+  // A sound for each move on the table, the bots' as well as the person's.
+  useEffect(() => {
+    const cue = screen === 'play' ? whotCue(prevG.current, g) : null;
+    prevG.current = g;
+    if (cue) playCue(cue);
+  }, [screen, g]);
 
   useEffect(() => { if (screen === 'play') saveWhot({ id, g, cfg, level, moveSeconds }); }, [screen, id, g, cfg, level, moveSeconds]);
   useEffect(() => { if (screen === 'play' && g.winner !== null) recordGame(`whot:${id}`, g.winner === 0); }, [screen, g.winner, id]);

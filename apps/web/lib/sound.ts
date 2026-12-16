@@ -1,4 +1,5 @@
 import type { GameState } from '@lagos/engine';
+import type { Whot } from './whot';
 import { loadSettings } from './settings';
 
 export type Cue = 'roll' | 'buy' | 'pay' | 'cash' | 'card' | 'jail' | 'build' | 'bankrupt' | 'win' | 'hop';
@@ -17,6 +18,17 @@ export function cueFor(prev: GameState, next: GameState): Cue | null {
   if (has(/ (bought |won .* for ₦)/)) return 'buy';
   if (has(/ (built on|sold a house on) /)) return 'build';
   if (has(/ rolled \d+ \+ \d+$/)) return 'roll';
+  return null;
+}
+
+/** The sound for the move that just changed a Whot! table: a card laid, cards picked, a penalty, or the win. */
+export function whotCue(prev: Whot, next: Whot): Cue | null {
+  if (next.winner !== null && prev.winner === null) return 'win';
+  const e = next.last;
+  if (!e || e === prev.last) return null;
+  if (e.kind === 'penalty') return 'pay';
+  if (e.kind === 'draw' || e.kind === 'market') return 'card';
+  if (e.kind === 'play') return e.card && (e.card.shape === 'whot' || e.card.n === 1 || e.card.n === 8 || e.card.n === 14) ? 'cash' : e.card && (e.card.n === 2 || e.card.n === 5) ? 'jail' : 'hop';
   return null;
 }
 
