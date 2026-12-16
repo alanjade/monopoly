@@ -1,10 +1,12 @@
 import type { BotLevel } from '@lagos/engine';
+import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from './ludo-session';
 import { MAX_PLAYERS, MIN_PLAYERS, SHAPES } from './whot';
 import type { Card, Whot } from './whot';
 
 /** Seat 0 is the person at the phone; every other seat is a bot. */
 export interface WhotSeatConfig { name: string }
-export interface WhotSession { id: number; g: Whot; cfg: WhotSeatConfig[]; level: BotLevel; savedAt: number }
+/** `moveSeconds`: time the person has for each move before one is played for them; 0 is no limit (absent in older saves). */
+export interface WhotSession { id: number; g: Whot; cfg: WhotSeatConfig[]; level: BotLevel; moveSeconds?: number; savedAt: number }
 
 const KEY = 'lagos-tycoon:whot';
 export const BOT_LEVELS: readonly BotLevel[] = ['cautious', 'balanced', 'aggressive'];
@@ -40,6 +42,7 @@ export function loadWhot(): WhotSession | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as WhotSession;
     if (!isGame(s.g) || s.g.winner !== null || !Array.isArray(s.cfg) || s.cfg.length < s.g.players || !BOT_LEVELS.includes(s.level) || !Number.isInteger(s.id)) return null;
+    s.moveSeconds = (MOVE_CHOICES as readonly unknown[]).includes(s.moveSeconds) ? s.moveSeconds : DEFAULT_MOVE_SECONDS;
     return s;
   } catch { return null; }
 }

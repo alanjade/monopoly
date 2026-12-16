@@ -573,3 +573,8 @@ button.wcard { cursor: pointer; opacity: .55; }
 button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #0004; transform: translateY(-6px); }
 .whand { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 0 16px; }
 .wshapes { display: flex; flex-direction: column; gap: 10px; }
+
+/* Whot!: the move clock on the dark table. */
+.whot-theme .clockbar { background: rgba(255, 255, 255, .16); }
+.whot-theme .clockbar span { background: var(--orange); }
+.whot-theme .lg-clock.low .clockbar span { background: #FF6B4A; }

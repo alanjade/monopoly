@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
 import { botPick, draw, newGame, play, viewFor } from '@/lib/whot';
 import type { Shape, Whot } from '@/lib/whot';
+import { clockText, useCountdown } from '@/lib/countdown';
+import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
 import { BOT_LEVELS, clearWhot, defaultConfig, loadWhot, saveWhot } from '@/lib/whot-session';
 import type { WhotSeatConfig, WhotSession } from '@/lib/whot-session';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
@@ -18,9 +20,10 @@ type T = ReturnType<typeof useT>;
 
 const RULE_LINES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.win'] as const;
 
-function Setup({ cfg, setCfg, count, setCount, level, setLevel, onStart, onContinue, t }: {
+function Setup({ cfg, setCfg, count, setCount, level, setLevel, moveSeconds, setMoveSeconds, onStart, onContinue, t }: {
   cfg: WhotSeatConfig[]; setCfg: (c: WhotSeatConfig[]) => void; count: number; setCount: (n: number) => void;
-  level: BotLevel; setLevel: (l: BotLevel) => void; onStart: () => void; onContinue: (() => void) | null; t: T;
+  level: BotLevel; setLevel: (l: BotLevel) => void; moveSeconds: number; setMoveSeconds: (s: number) => void;
+  onStart: () => void; onContinue: (() => void) | null; t: T;
 }) {
   return (
     <main className="screen light whot-theme" style={{ paddingTop: 28 }} aria-label={t('whot.title')}>
@@ -45,6 +48,12 @@ function Setup({ cfg, setCfg, count, setCount, level, setLevel, onStart, onConti
           {BOT_LEVELS.map((l) => <button key={l} className="chip" aria-pressed={level === l} onClick={() => setLevel(l)}>{t(`setup.${l}` as const)}</button>)}
         </div>
       </div>
+      <div className="light-levels">
+        <b style={{ fontSize: 14 }}>{t('opt.turnTime')}</b>
+        <div className="lg-levels" role="group" aria-label={t('opt.turnTime')}>
+          {MOVE_CHOICES.map((s) => <button key={s} className="chip" aria-pressed={moveSeconds === s} onClick={() => setMoveSeconds(s)}>{s ? `${s}s` : t('opt.off')}</button>)}
+        </div>
+      </div>
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         {onContinue && <button className="btn orange" onClick={onContinue}>{t('ludo.continue')}</button>}
         <button className={onContinue ? 'btn ghost' : 'btn orange'} onClick={onStart}>{t('ludo.start')}</button>
@@ -62,6 +71,10 @@ export default function WhotGame() {
   const [count, setCount] = useState(2);
   const [cfg, setCfg] = useState<WhotSeatConfig[]>(() => defaultConfig());
   const [level, setLevel] = useState<BotLevel>('balanced');
+  /** Seconds the person has for each move before one is played for them; 0 for no limit. */
+  const [moveSeconds, setMoveSeconds] = useState(DEFAULT_MOVE_SECONDS);
+  /** Shown for a few seconds after a move was played for a person whose time ran out. */
+  const [timeUp, setTimeUp] = useState<string | null>(null);
   const [g, setG] = useState<Whot>(() => newGame(2));
   const [id, setId] = useState(0);
   const [showRules, setShowRules] = useState(false);
@@ -84,24 +97,36 @@ export default function WhotGame() {
     return () => clearTimeout(timer);
   }, [screen, g, level]);
 
-  useEffect(() => { if (screen === 'play') saveWhot({ id, g, cfg, level }); }, [screen, id, g, cfg, level]);
+  useEffect(() => { if (screen === 'play') saveWhot({ id, g, cfg, level, moveSeconds }); }, [screen, id, g, cfg, level, moveSeconds]);
   useEffect(() => { if (screen === 'play' && g.winner !== null) recordGame(`whot:${id}`, g.winner === 0); }, [screen, g.winner, id]);
 
   const start = () => {
     const mineName = cfg[0]!.name.trim();
     if (mineName && mineName !== 'You') saveName(mineName);
     setG(newGame(count, Math.floor(Math.random() * 2 ** 31)));
+    setTimeUp(null);
     setId(Date.now());
     setScreen('play');
   };
   const resume = () => {
     if (!saved) return;
-    setG(saved.g); setCfg(saved.cfg); setLevel(saved.level); setCount(saved.g.players); setId(saved.id);
+    setG(saved.g); setCfg(saved.cfg); setLevel(saved.level); setMoveSeconds(saved.moveSeconds ?? DEFAULT_MOVE_SECONDS); setCount(saved.g.players); setId(saved.id);
     setScreen('play');
   };
 
+  // The clock on the person's move. Out of time, the move is played for them the way a balanced bot would play it.
+  const clock = useCountdown(moveSeconds, `${g.turn}:${g.pick}:${g.pile.length}:${g.market.length}:${g.hands[0]?.length ?? 0}`, moveSeconds > 0 && mine && !showRules, () => {
+    setTimeUp(t('ludo.timeUp', { name: name(0) }));
+    setTimeout(() => setTimeUp(null), 4000);
+    setG((cur) => {
+      if (cur.winner !== null || cur.turn !== 0) return cur;
+      const a = botPick(cur, 'balanced');
+      return a.type === 'play' ? play(cur, a.card, a.want) : draw(cur);
+    });
+  });
+
   if (screen === 'loading') return <main className="screen light whot-theme" aria-busy="true" />;
-  if (screen === 'setup') return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} onStart={start} onContinue={saved ? resume : null} t={t} />;
+  if (screen === 'setup') return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={start} onContinue={saved ? resume : null} t={t} />;
 
   const names = g.hands.map((_, i) => name(i));
   const v = viewFor(g, 0);
@@ -118,7 +143,14 @@ export default function WhotGame() {
 
       <div className="lg-tools"><button className="chip" onClick={() => setShowRules(true)}>{t('ludo.rules')}</button></div>
 
-      <WhotTable v={v} names={names} mine={mine} t={t}
+      {moveSeconds > 0 && mine && (
+        <div className={`lg-clock${clock <= 5 ? ' low' : ''}`}>
+          <p role="timer" aria-label={t('ludo.clock', { name: name(0), time: clockText(clock) })}>{t('ludo.clock', { name: name(0), time: clockText(clock) })}</p>
+          <div className="clockbar" aria-hidden="true"><span style={{ width: `${(clock / moveSeconds) * 100}%` }} /></div>
+        </div>
+      )}
+
+      <WhotTable v={v} names={names} mine={mine} t={t} note={timeUp}
         onPlay={(card: number, want?: Shape) => setG((cur) => play(cur, card, want))} onDraw={() => setG((cur) => draw(cur))} />
 
       {showRules && (
