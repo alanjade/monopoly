@@ -148,10 +148,10 @@ export default function DraughtsOnline({ room, me, problem, onMove, onRematch, o
           <div className="inner">
             <h1>{status}</h1>
             {g.end !== 'none' && <p>{t(`draughts.end.${g.end}` as `draughts.end.${'wiped' | 'blocked' | 'resigned' | 'quiet'}`)}</p>}
+            {onRematch && seats[other] && room.rematch.includes(seats[other]!.id) && <p className="rematch-note" role="status">{t('draughts.rematchAsked', { name: name(other) })}</p>}
             {onRematch && (room.rematch.includes(me)
               ? <button className="btn orange" disabled>{t('draughts.rematchWait', { name: name(other) })}</button>
               : <>
-                  {seats[other] && room.rematch.includes(seats[other]!.id) && <p>{t('draughts.rematchAsked', { name: name(other) })}</p>}
                   <button className="btn orange" autoFocus onClick={onRematch}>{t('draughts.rematch')}</button>
                 </>)}
             <button className={onRematch ? 'btn ghost' : 'btn orange'} onClick={onLeave}>{t('common.back')}</button>

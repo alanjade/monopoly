@@ -715,6 +715,7 @@ export const en = {
   "draughts.rematch": "Play again",
   "draughts.rematchWait": "Waiting for {name}…",
   "draughts.rematchAsked": "{name} wants a rematch",
+  "draughts.rematchAskedMany": "{name} want a rematch",
   "whot.l.intro": "Play your cards one by one. The first to play their last card wins. Let’s try a few moves.",
   "whot.l.match": "The card on the table is a circle. Tap your circle to play it: a card must match the shape or the number.",
   "whot.l.pick": "Nothing in your hand matches the square 10. Tap the market to pick a card.",

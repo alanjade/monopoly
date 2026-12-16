@@ -132,6 +132,9 @@ html[data-reduce-motion='on'] .sq-mark { animation: none; }
 .overlay { position: fixed; inset: 0; background: var(--forest); color: var(--cream); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 10; }
 .overlay .inner { width: 100%; max-width: 382px; display: flex; flex-direction: column; gap: 16px; }
 .overlay h1 { font-size: 36px; }
+.rematch-note { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--cream); color: var(--ink); font-weight: 700; text-align: center; box-shadow: 0 0 0 3px var(--gold); animation: rematch-pop .35s ease-out; }
+@keyframes rematch-pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rematch-note { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .dice.rolling .die { animation: none; }
@@ -594,8 +597,3 @@ button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #000
 @keyframes wland { from { transform: translateY(-46px) rotate(-8deg) scale(1.12); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes wdeal { from { transform: translateY(40px) scale(.85); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wland, .whand .wcard { animation: none; } }
-
-.picker-foot { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-.profile-chip { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.1); color: inherit; text-decoration: none; min-height: 56px; }
-.profile-chip b { display: block; font-size: 15px; }
-.profile-chip small { display: block; font-size: 12px; opacity: .8; }

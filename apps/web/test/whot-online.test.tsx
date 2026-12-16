@@ -116,6 +116,21 @@ describe('an online Whot! game', () => {
     act(() => { vi.advanceTimersByTime(800); });
     expect((screen.getByRole('button', { name: /Waiting for/ }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it('says loudly who wants a rematch', () => {
+    const done = room(0, hands, top, { winner: 1 });
+    const name = (id: number) => done.seats.find((s) => s.id === id)!.name;
+    const { unmount } = render(<WhotOnline {...props} room={{ ...done, rematch: [2] }} me={1} />);
+    act(() => { vi.advanceTimersByTime(800); });
+    expect(document.querySelector('.rematch-note')!.textContent).toBe(`${name(2)} wants a rematch`);
+    unmount();
+    const ids = done.seats.map((s) => s.id).filter((id) => id !== 1).slice(0, 2);
+    if (ids.length === 2) {
+      render(<WhotOnline {...props} room={{ ...done, rematch: ids }} me={1} />);
+      act(() => { vi.advanceTimersByTime(800); });
+      expect(document.querySelector('.rematch-note')!.textContent).toBe(`${ids.map(name).join(', ')} want a rematch`);
+    }
+  });
 });
 
 describe('Whot! in the online lobby', () => {

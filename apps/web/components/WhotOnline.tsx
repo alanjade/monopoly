@@ -63,6 +63,8 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
   const status = whotStatus(v, names, t, mine);
   const closed = over && v.last?.kind === 'draw' && v.last.n === 0;
   const asked = room.rematch.includes(me);
+  /** The others who want to play again, by name. */
+  const wanting = seats.filter((s) => s.id !== me && room.rematch.includes(s.id)).map((s) => s.name);
   const others = seats.filter((s, i) => i !== v.seat && !v.out[i] && !s.bot);
 
   return (
@@ -111,10 +113,10 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
           <div className="inner">
             <h1>{status}</h1>
             {closed && <p>{t('whot.closed')}</p>}
+            {wanting.length > 0 && <p className="rematch-note" role="status">{t(wanting.length > 1 ? 'draughts.rematchAskedMany' : 'draughts.rematchAsked', { name: wanting.join(', ') })}</p>}
             {asked
               ? <button className="btn orange" disabled>{t('draughts.rematchWait', { name: others.find((s) => !room.rematch.includes(s.id))?.name ?? '' })}</button>
               : <>
-                  {room.rematch.length > 0 && <p>{t('draughts.rematchAsked', { name: seats.find((s) => room.rematch.includes(s.id))?.name ?? '' })}</p>}
                   <button className="btn orange" autoFocus onClick={onRematch}>{t('draughts.rematch')}</button>
                 </>}
             <button className="btn ghost" onClick={onLeave}>{t('common.back')}</button>

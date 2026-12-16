@@ -717,6 +717,7 @@ export const ha: Dict = {
   "draughts.rematch": "Sake wasa",
   "draughts.rematchWait": "Ana jiran {name}…",
   "draughts.rematchAsked": "{name} yana son sake wasa",
+  "draughts.rematchAskedMany": "{name} suna son sake wasa",
   "whot.l.intro": "Play your cards one by one. The first to play their last card wins. Let’s try a few moves.",
   "whot.l.match": "The card on the table is a circle. Tap your circle to play it: a card must match the shape or the number.",
   "whot.l.pick": "Nothing in your hand matches the square 10. Tap the market to pick a card.",

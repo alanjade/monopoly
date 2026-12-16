@@ -717,6 +717,7 @@ export const yo: Dict = {
   "draughts.rematch": "Tún ṣeré",
   "draughts.rematchWait": "Ń dúró de {name}…",
   "draughts.rematchAsked": "{name} fẹ́ tún ṣeré",
+  "draughts.rematchAskedMany": "{name} fẹ́ tún ṣeré",
   "whot.l.intro": "Play your cards one by one. The first to play their last card wins. Let’s try a few moves.",
   "whot.l.match": "The card on the table is a circle. Tap your circle to play it: a card must match the shape or the number.",
   "whot.l.pick": "Nothing in your hand matches the square 10. Tap the market to pick a card.",
