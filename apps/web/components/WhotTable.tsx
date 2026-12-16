@@ -11,12 +11,32 @@ export const GLYPH: Record<Shape, string> = { circle: '●', triangle: '▲', cr
 
 export const cardName = (c: Card, t: T): string => (c.shape === 'whot' ? t('whot.whotCard') : t('whot.card', { n: c.n, shape: t(`whot.shape.${c.shape}` as const) }));
 
-/** One card, face up. A button when it can be tapped. */
+const SHAPE_PATH: Record<Shape, React.ReactNode> = {
+  circle: <circle cx="12" cy="12" r="9.5" />,
+  triangle: <polygon points="12,2.5 22.5,21 1.5,21" />,
+  cross: <path d="M9 1.5h6v7.5h7.5v6H15v7.5H9V15H1.5V9H9z" />,
+  square: <rect x="2.5" y="2.5" width="19" height="19" rx="1.5" />,
+  star: <polygon points="12,1.5 15,8.6 22.5,9.3 16.8,14.3 18.6,21.8 12,17.9 5.4,21.8 7.2,14.3 1.5,9.3 9,8.6" />,
+};
+
+/** One of the five Whot! shapes, drawn as a solid mark in the card colour (so it looks the same on every phone, unlike a font glyph). */
+export function ShapeIcon({ shape, className }: { shape: Shape; className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">{SHAPE_PATH[shape]}</svg>;
+}
+
+/** One card, face up, in the classic Whot! style: cream card in a red frame, the number and a small shape in two corners, a big shape in the middle. */
 export function CardFace({ card, t, playable = false, onTap, small = false }: { card: Card; t: T; playable?: boolean; onTap?: () => void; small?: boolean }) {
   const cls = `wcard${card.shape === 'whot' ? ' whot' : ` s-${card.shape}`}${playable ? ' can' : ''}${small ? ' small' : ''}`;
-  const face = card.shape === 'whot'
-    ? <><b>{card.n}</b><i aria-hidden="true">W</i></>
-    : <><b>{card.n}</b><i aria-hidden="true">{GLYPH[card.shape]}</i></>;
+  const corner = (
+    <span className="wc-corner" aria-hidden="true"><b>{card.n}</b>{card.shape !== 'whot' && <ShapeIcon shape={card.shape} />}</span>
+  );
+  const face = (
+    <>
+      {corner}
+      {card.shape === 'whot' ? <span className="wc-word" aria-hidden="true">WHOT</span> : <ShapeIcon shape={card.shape} className="wc-mid" />}
+      <span className="wc-corner flip" aria-hidden="true"><b>{card.n}</b>{card.shape !== 'whot' && <ShapeIcon shape={card.shape} />}</span>
+    </>
+  );
   if (!onTap) return <span className={cls} role="img" aria-label={cardName(card, t)}>{face}</span>;
   return <button type="button" className={cls} disabled={!playable} aria-label={cardName(card, t)} onClick={onTap}>{face}</button>;
 }
@@ -95,7 +115,7 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
             <h1>{t('whot.ask')}</h1>
             <div className="wshapes">
               {[best, ...SHAPES.filter((s) => s !== best)].map((s, i) => (
-                <button key={s} className={`btn ${i === 0 ? 'orange' : 'ghost'}`} autoFocus={i === 0} onClick={() => { onPlay(asking.id, s); setAsking(null); }}>{GLYPH[s]} {t(`whot.shape.${s}` as const)}</button>
+                <button key={s} className={`btn ${i === 0 ? 'orange' : 'ghost'}`} autoFocus={i === 0} onClick={() => { onPlay(asking.id, s); setAsking(null); }}><ShapeIcon shape={s} className="wc-btn" /> {t(`whot.shape.${s}` as const)}</button>
               ))}
             </div>
             <button className="btn ghost" onClick={() => setAsking(null)}>{t('common.cancel')}</button>
