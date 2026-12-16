@@ -97,5 +97,6 @@
 - [x] Draughts: English rules on 8×8 (compulsory capture, multi-jumps one hop at a time, crowning), a bot at three levels (changeable in the game), pass and play, rules dialog, resign, save and resume, picker tile
 - [x] Draughts online rooms (two players, a 60 second clock a step, bots for away players, resign), listed in the public rooms
 - [x] Draughts: Undo against the bot (back to before your last turn, kept when you leave and come back) and an online Play again button (both people ask, sides swap, it counts as a new game for the daily limit)
-- [ ] Draughts: rule options (flying kings, men capturing backwards, majority capture) if you play a local variant
+- [x] Draughts: flying kings (the default; One-step kings is a setup option and a game saved earlier keeps its own rule). Online rooms and rematches use flying kings
+- [ ] Draughts: more rule options (men capturing backwards, majority capture) if you play a local variant
 - [ ] Draughts translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers, especially the rules text and the words for a man and a king

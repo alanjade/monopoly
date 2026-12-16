@@ -47,6 +47,36 @@ describe('the game picker', () => {
   });
 });
 
+describe('flying kings', () => {
+  it('are the default in setup, can be switched off, and are saved with the game', () => {
+    render(<DraughtsGame />);
+    const flying = screen.getByRole('button', { name: 'Flying kings' }), stepping = screen.getByRole('button', { name: 'One-step kings' });
+    expect(flying.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/A king flies/)).toBeTruthy();
+    fireEvent.click(stepping);
+    expect(screen.getByText(/A king moves one square diagonally in any direction/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(read().g.flying).toBe(false);
+  });
+
+  it('lets a king slide the whole diagonal, and jump from afar', () => {
+    save({ ...position(['a1k'], ['d4', 'h8']), flying: true });
+    resume();
+    // The capture is compulsory: only the jumps over d4 are offered, landing on any empty square past it.
+    fireEvent.click(piece('Jump to f6'));
+    expect(read().g.board[sq('f6')]).toMatchObject({ king: true });
+    expect(read().g.board[sq('d4')]).toBeNull();
+  });
+
+  it('shows the one-step rule for a game saved before the option existed', () => {
+    const { flying: _f, ...old } = { ...position(['a1k'], ['h8']), flying: false };
+    save(old as Draughts);
+    resume();
+    fireEvent.click(screen.getByRole('button', { name: 'Rules' }));
+    expect(screen.getByText(/A king moves one square diagonally in any direction/)).toBeTruthy();
+  });
+});
+
 describe('undo against the bot', () => {
   const undo = () => screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
 

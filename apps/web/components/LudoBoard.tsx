@@ -3,6 +3,7 @@
 import { HOME, SEATS, TRACK, YARD, isSafe, pieceSpot } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
 import type { Cell } from '@/lib/ludo';
+import { Slide } from './Slide';
 
 export interface Pick { seat: number; piece: number }
 
@@ -61,11 +62,13 @@ export function stackTokens(pieces: number[][], seats: number[]): Token[] {
  * The Ludo board as one SVG, 15 x 15 cells. Pieces are drawn on top and slide between cells.
  * `movable` are the pieces the player may tap right now; they glow and take focus with the keyboard.
  */
-export function LudoBoard({ pieces, seats, locked = [], movable = [], onPick, onChoose, label, mode = 'flex', colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
+export function LudoBoard({ pieces, seats, locked = [], quick = false, movable = [], onPick, onChoose, label, mode = 'flex', colorOf = (s) => SEATS[s]!.color, nameOf = (s) => SEATS[s]!.name }: {
   pieces: number[][];
   seats: number[];
   /** Colours whose home column is still shut (Fasttrack, before a capture). */
   locked?: number[];
+  /** Pieces are hopping square by square: glide each hop faster. */
+  quick?: boolean;
   movable?: Pick[];
   onPick?: (p: Pick) => void;
   /** A tap on a cell where more than one movable piece stands: which one is meant is for the player to say. Without it the tapped piece moves. */
@@ -145,10 +148,10 @@ export function LudoBoard({ pieces, seats, locked = [], movable = [], onPick, on
         const r = tk.radius;
         const who = nameOf(tk.seat);
         return (
-          <g
+          <Slide
             key={`${tk.seat}-${tk.pieces[0]}`}
+            x={tk.x + fx} y={tk.y + fy} ms={quick ? 120 : 350}
             className={`lg-piece${can ? ' can' : ''}`}
-            style={{ transform: `translate(${tk.x + fx}px, ${tk.y + fy}px)` }}
             {...(can ? {
               role: 'button', tabIndex: 0,
               'aria-label': tk.pieces.length > 1 ? `${who} pieces ${tk.pieces.map((i) => i + 1).join(' and ')}` : `${who} piece ${tk.pieces[0]! + 1}`,
@@ -167,7 +170,7 @@ export function LudoBoard({ pieces, seats, locked = [], movable = [], onPick, on
                 <text x={r * 0.8} y={r * 0.8} fontSize="0.3" fontWeight="700" fill="#FFFBF0" textAnchor="middle" dominantBaseline="central">{tk.pieces.length}</text>
               </g>
             )}
-          </g>
+          </Slide>
         );
       })}
     </svg>

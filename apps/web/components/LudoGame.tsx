@@ -321,7 +321,7 @@ export default function LudoGame() {
 
       <div className={`lg-board-wrap${walking ? ' walking' : ''}`}>
         <LudoBoard
-          pieces={onBoard}
+          quick={walking} pieces={onBoard}
           seats={g.seats} locked={g.seats.filter((x) => barred(g, x))}
           label={t('ludo.boardAria')}
           movable={!mine ? [] : useBoth ? both : die !== null ? movable(g, die) : []}

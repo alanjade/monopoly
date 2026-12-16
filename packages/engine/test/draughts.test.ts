@@ -6,8 +6,8 @@ const sq = (name: string): number => (8 - Number(name[1])) * 8 + 'abcdefgh'.inde
 const names = (steps: d.Step[]): string[] => steps.map((s) => `${d.squareName(s.from)}-${d.squareName(s.to)}`).sort();
 
 /** A position from a list like ['c3', 'd4k'] for side 0 and the same for side 1. A trailing k makes a king. */
-function position(side0: string[], side1: string[], turn: d.Side = 0): d.Draughts {
-  const g = d.newGame();
+function position(side0: string[], side1: string[], turn: d.Side = 0, flying = false): d.Draughts {
+  const g = d.newGame(flying);
   const board: (Piece | null)[] = g.board.map(() => null);
   let id = 0;
   for (const [side, list] of [[0, side0], [1, side1]] as const) {
@@ -20,6 +20,8 @@ function position(side0: string[], side1: string[], turn: d.Side = 0): d.Draught
   }
   return { ...g, board, turn };
 }
+/** The same, with flying kings. */
+const flyer = (side0: string[], side1: string[], turn: d.Side = 0) => position(side0, side1, turn, true);
 
 /** A small seeded generator so games are repeatable. */
 function seeded(seed: number): () => number {
@@ -202,5 +204,52 @@ describe('the bot', () => {
       }
       expect(g.winner !== null || g.draw, `${a} v ${b} stopped at ${steps}`).toBe(true);
     }
+  });
+});
+
+describe('flying kings', () => {
+  it('are the default for a new game, and can be switched off', () => {
+    expect(d.newGame().flying).toBe(true);
+    expect(d.newGame(false).flying).toBe(false);
+  });
+
+  it('slide any distance along an empty diagonal, but men still step one square', () => {
+    expect(names(d.legalSteps(flyer(['a1k'], ['h8'])))).toEqual(['a1-b2', 'a1-c3', 'a1-d4', 'a1-e5', 'a1-f6', 'a1-g7']);
+    expect(names(d.legalSteps(flyer(['d4'], ['a7'])))).toEqual(['d4-c5', 'd4-e5']);
+    // Blocked by a friend: it stops short of it.
+    expect(names(d.legalSteps(flyer(['a1k', 'd4'], ['h8'])))).toContain('a1-c3');
+    expect(names(d.legalSteps(flyer(['a1k', 'd4'], ['h8']))).filter((n) => n.startsWith('a1-'))).toEqual(['a1-b2', 'a1-c3']);
+  });
+
+  it('capture from a distance, and may land on any empty square past the piece', () => {
+    const g = flyer(['a1k'], ['d4', 'h8']);
+    expect(names(d.legalSteps(g))).toEqual(['a1-e5', 'a1-f6', 'a1-g7']); // over d4; h8 is the edge
+    const jumped = d.play(g, { from: sq('a1'), to: sq('f6') });
+    expect(jumped.board[sq('d4')]).toBeNull();
+    expect(jumped.board[sq('f6')]).toMatchObject({ king: true, side: 0 });
+  });
+
+  it('cannot jump two pieces in a row, or a piece with another right behind it', () => {
+    expect(d.mustCapture(flyer(['a1k'], ['c3', 'd4', 'h8']))).toBe(false);
+    expect(d.mustCapture(flyer(['a1k', 'b2'], ['d4', 'h8']))).toBe(false); // a friend in the way
+  });
+
+  it('keep jumping after a capture, in any direction, one hop at a time', () => {
+    // a1 jumps d4 and lands on e5; from e5 it can jump g3 (down and to the right), landing on h2.
+    const g = flyer(['a1k'], ['d4', 'g3', 'a7']);
+    const first = d.play(g, { from: sq('a1'), to: sq('e5') });
+    expect(first).toMatchObject({ turn: 0, chain: sq('e5') });
+    expect(names(d.legalSteps(first))).toEqual(['e5-h2']);
+    const done = d.play(first, { from: sq('e5'), to: sq('h2') });
+    expect(done).toMatchObject({ turn: 1, chain: null });
+    expect(done.board[sq('g3')]).toBeNull();
+  });
+
+  it('are worth more to the bot, and the bot plays whole games with them', () => {
+    expect(d.evaluate(flyer(['a1k'], ['h8']), 0)).toBeGreaterThan(d.evaluate(position(['a1k'], ['h8']), 0));
+    const rand = seeded(11);
+    let g = d.newGame();
+    for (let i = 0; i < 1200 && g.winner === null && !g.draw; i++) g = d.play(g, d.botStep(g, i % 2 ? 'easy' : 'medium', rand));
+    expect(g.winner !== null || g.draw).toBe(true);
   });
 });

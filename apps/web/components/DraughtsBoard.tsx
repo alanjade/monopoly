@@ -2,6 +2,7 @@
 
 import { SIZE, colOf, isDark, rowOf, squareName } from '@/lib/draughts';
 import type { Draughts, Piece, Side, Step } from '@/lib/draughts';
+import { Slide } from './Slide';
 
 export const SIDE_COLOR: Record<Side, { fill: string; rim: string }> = {
   0: { fill: '#0B6B3A', rim: '#7FD6A4' },
@@ -51,8 +52,8 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
         const can = !!onSquare && movable.includes(i);
         const c = SIDE_COLOR[p.side];
         return (
-          <g
-            key={p.id} className={`dr-piece${can ? ' can' : ''}${selected === i ? ' sel' : ''}`} style={{ transform: `translate(${x + 0.5}px, ${y + 0.5}px)` }}
+          <Slide
+            key={p.id} x={x + 0.5} y={y + 0.5} ms={300} className={`dr-piece${can ? ' can' : ''}${selected === i ? ' sel' : ''}`}
             {...(can ? {
               role: 'button', tabIndex: 0, 'aria-label': pieceLabel(p, i), 'aria-pressed': selected === i,
               onClick: () => onSquare!(i),
@@ -60,12 +61,12 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
             } : { 'aria-hidden': true, pointerEvents: 'none' as const })}
           >
             {can && <circle r="0.5" fill="transparent" />}
-            <circle r="0.4" fill="#000" opacity="0.28" cy="0.05" />
+            <circle r="0.4" fill="#000" fillOpacity="0.28" cy="0.05" />
             <circle className="dr-body" r="0.38" fill={c.fill} stroke={c.rim} strokeWidth="0.06" />
             <circle r="0.25" fill="none" stroke={c.rim} strokeOpacity="0.55" strokeWidth="0.04" />
             {p.king && <path d="M-0.17 0.09 L-0.17 -0.1 L-0.08 -0.02 L0 -0.14 L0.08 -0.02 L0.17 -0.1 L0.17 0.09 Z" fill="#FFD23F" stroke="#3B2414" strokeWidth="0.03" strokeLinejoin="round" />}
             {can && <circle className="dr-ring" r="0.46" fill="none" stroke="#FFFBF0" strokeWidth="0.06" />}
-          </g>
+          </Slide>
         );
       })}
 
@@ -74,7 +75,7 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
         return (
           <g
             key={`${s.from}-${s.to}`} className="dr-target" role="button" tabIndex={0} aria-label={targetLabel(s)}
-            style={{ transform: `translate(${x + 0.5}px, ${y + 0.5}px)` }}
+            transform={`translate(${x + 0.5} ${y + 0.5})`}
             onClick={() => onSquare?.(s.to)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSquare?.(s.to); } }}
           >
             <circle r="0.5" fill="transparent" />

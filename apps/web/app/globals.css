@@ -392,13 +392,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .lg-top h1 { font-size: 22px; }
 .lg-board-wrap { width: 100%; max-width: 390px; align-self: center; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 0 #0A1D15; }
 .ludo-board { display: block; width: 100%; height: auto; touch-action: manipulation; }
-.lg-piece { transition: transform .35s cubic-bezier(.3, .7, .3, 1); }
 .lg-piece.can { cursor: pointer; }
-/* Fade only: scaling these tiny SVG circles can make some GPUs draw one many times too large. */
-.lg-piece.can .lg-ring { animation: lg-pulse 1s ease-in-out infinite; }
+/* Nothing on the boards is animated with CSS: a moving or pulsing SVG piece can be drawn many times too large on some GPUs. Pieces glide in components/Slide.tsx instead. */
+.lg-piece.can .lg-ring { stroke: var(--gold); stroke-width: .14; }
 .lg-piece:focus-visible { outline: none; }
 .lg-piece:focus-visible .lg-ring { stroke: var(--gold); stroke-width: .18; }
-@keyframes lg-pulse { 50% { opacity: .2; } }
 .lg-rules { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; }
 .lg-levels { display: flex; gap: 8px; }
 .lg-levels .chip { background: var(--moss); color: var(--cream); padding: 8px 0; font-size: 13px; }
@@ -425,9 +423,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 @media (max-width: 360px) { .lg-dock { gap: 8px; } .lg-dice { gap: 8px; } .lg-dock .lg-roll { min-width: 96px; } }
 .lg-die .die { animation: tumble .5s ease-in-out; }
 .lg-status { text-align: center; min-height: 20px; font-size: 15px; font-weight: 600; color: var(--cream); }
-@media (prefers-reduced-motion: reduce) { .lg-piece { transition: none; } .lg-piece.can .lg-ring, .lg-die .die { animation: none; } }
-html[data-reduce-motion='on'] .lg-piece { transition: none; }
-html[data-reduce-motion='on'] .lg-piece.can .lg-ring, html[data-reduce-motion='on'] .lg-die .die { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lg-die .die { animation: none; } }
+html[data-reduce-motion='on'] .lg-die .die { animation: none; }
 .light-levels { display: flex; flex-direction: column; gap: 8px; }
 .light .lg-levels .chip { background: var(--mist); color: var(--ink); }
 .light .lg-levels .chip[aria-pressed='true'] { background: var(--ink); color: #fff; }
@@ -454,7 +451,6 @@ body:has(.ludo-theme) { background: #15183A; }
 .lg-tools .lg-sound { flex: none; padding: 8px 12px; font-size: 13px; background: var(--moss); color: var(--cream); }
 .lg-tools .lg-sound[aria-pressed='true'] { background: var(--cream); color: var(--ink); }
 .lg-tools .lg-sound[aria-pressed='false'] { text-decoration: line-through; }
-.lg-board-wrap.walking .lg-piece { transition-duration: .12s; }
 
 /* Ludo: change a player mid-game, pick between stacked pieces */
 button.lg-player { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -526,10 +522,6 @@ button.lg-player { border: 0; font: inherit; color: inherit; text-align: left; c
 }
 .lg-away { opacity: .55; }
 
-/* Mouse devices: no animation on board pieces. Some desktop GPUs draw an animated SVG circle far too large. */
-@media (hover: hover) and (pointer: fine) {
-  .lg-piece.can .lg-ring { animation: none; stroke: var(--gold); stroke-width: .14; }
-}
 
 /* Draughts */
 .draughts-theme { --ink: #2A1A0E; --cream: #F8EEDC; --forest: #3B2414; --moss: #54341D; --green: #0B6B3A; --orange: #F0B23A; --sage: #D9C4A0; --mist: #EFE3CC; --line: #E3D3B5; --muted: #7A624A; }
@@ -539,14 +531,10 @@ body:has(.draughts-theme) { background: #26170C; }
 .draughts-screen .lg-board-wrap { width: var(--board); max-width: none; aspect-ratio: 1; }
 .draughts-screen .lg-status { margin-top: auto; }
 .game-tile.draughts { background: #3B2414; color: #F8EEDC; }
-.dr-piece { transition: transform .3s cubic-bezier(.3, .7, .3, 1); }
 .dr-piece.can { cursor: pointer; }
-.dr-piece.can .dr-ring { animation: lg-pulse 1s ease-in-out infinite; }
+.dr-piece.can .dr-ring { stroke: var(--gold); stroke-width: .08; }
 .dr-piece.sel .dr-ring { stroke: #FFD23F; stroke-width: .1; animation: none; }
 .dr-piece:focus-visible, .dr-target:focus-visible { outline: none; }
 .dr-piece:focus-visible .dr-ring { stroke: var(--gold); stroke-width: .12; }
 .dr-target { cursor: pointer; }
 .dr-target:focus-visible circle:last-child { stroke: #fff; stroke-width: .12; }
-@media (prefers-reduced-motion: reduce) { .dr-piece { transition: none; } .dr-piece.can .dr-ring { animation: none; } }
-html[data-reduce-motion='on'] .dr-piece { transition: none; }
-html[data-reduce-motion='on'] .dr-piece.can .dr-ring { animation: none; }
