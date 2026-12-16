@@ -462,5 +462,27 @@ describe('RoomCore', () => {
       expect(r.h.data.get('seatIds')).toEqual([ids[1], ids[0]]);
       expect(r.host.last('wstate')!.rematch).toBeUndefined();
     });
+
+    it('a player who has left does not hold up the rematch: a bot takes their seat', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      r.h.data.set('wstate', { ...stored(r.h), winner: 0 });
+      const ids = r.h.data.get('seatIds') as number[];
+      const away = r.ps[1]!;
+      await r.h.core.closed(away.s, 1001); r.h.sockets.delete(away.s);
+      await r.host.say({ t: 'rematch' });
+      expect(viewOf(r.host)).toMatchObject({ winner: null, counts: [6, 6] });
+      const lobby = r.h.data.get('lobby') as { members: { id: number; bot: unknown }[] };
+      expect(lobby.members.find((m) => m.id === ids[1])!.bot).toBeTruthy();
+    });
+
+    it('a rematch already asked for starts when the only other player leaves', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      r.h.data.set('wstate', { ...stored(r.h), winner: 0 });
+      await r.host.say({ t: 'rematch' });
+      expect(viewOf(r.host).winner).toBe(0);
+      const away = r.ps[1]!;
+      await r.h.core.closed(away.s, 1001); r.h.sockets.delete(away.s);
+      expect(viewOf(r.host)).toMatchObject({ winner: null, counts: [6, 6] });
+    });
   });
 });

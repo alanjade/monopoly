@@ -460,22 +460,31 @@ export class RoomCore {
     }
     const asked = (await this.io.storage.get<number[]>('wrematch')) ?? [];
     if (!asked.includes(id)) asked.push(id);
-    const everyone = seatIds.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot);
-    if (everyone) {
-      await this.settle(); // the game that just ended is counted before the next begins
-      const users: Record<number, string> = {};
-      for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-      const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-      await this.io.storage.put({ wstate: whot.newGame(seatIds.length, seed), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: { users, counted: [] } satisfies Ledger });
-      await this.io.storage.delete('wrematch');
-      await this.io.storage.delete('whotAt');
-    } else {
-      await this.io.storage.put('wrematch', asked);
-    }
+    await this.io.storage.put('wrematch', asked);
+    await this.startWhotRematch(l, seatIds);
     recordActivity(l, id);
     await this.io.storage.put('lobby', l);
     await this.schedule(l);
     await this.broadcast(l);
+  }
+
+  /**
+   * Starts the rematch when every person at the table has asked. A bot, or a player who is offline, does not hold it up:
+   * an offline player's seat goes to a bot for the new game (they can take it back when they return).
+   */
+  private async startWhotRematch(l: LobbyData, seatIds: number[]): Promise<void> {
+    const asked = (await this.io.storage.get<number[]>('wrematch')) ?? [];
+    const member = (sid: number) => l.members.find((m) => m.id === sid);
+    const ready = seatIds.every((sid) => asked.includes(sid) || member(sid)?.bot || !member(sid)?.connected);
+    if (!ready || asked.length === 0) return;
+    await this.settle(); // the game that just ended is counted before the next begins
+    const users: Record<number, string> = {};
+    for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+    for (const sid of seatIds) { const m = member(sid); if (m && !m.bot && !m.connected) m.bot = 'balanced'; }
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    await this.io.storage.put({ wstate: whot.newGame(seatIds.length, seed), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: { users, counted: [] } satisfies Ledger });
+    await this.io.storage.delete('wrematch');
+    await this.io.storage.delete('whotAt');
   }
 
   /** One alarm: the next seat hold or game clock to run out, or (with nobody connected) the end of the idle time. */
@@ -799,6 +808,11 @@ export class RoomCore {
     if (this.io.sockets().some((s) => s !== ws && this.idOf(s) === id)) return;
     const l = await this.lobby();
     const newHost = disconnect(l, id);
+    if (l.game === 'whot' && l.started && ((await this.io.storage.get<number[]>('wrematch')) ?? []).length > 0) {
+      // Someone left while the others were waiting to play again: they no longer hold it up.
+      const g = await this.io.storage.get<whot.Whot>('wstate');
+      if (g && g.winner !== null) await this.startWhotRematch(l, (await this.io.storage.get<number[]>('seatIds')) ?? []);
+    }
     await this.io.storage.put('lobby', l);
     await this.touch();
     await this.schedule(l, ws);

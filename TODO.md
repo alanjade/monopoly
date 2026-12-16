@@ -98,7 +98,7 @@
 - [x] Draughts online rooms (two players, a 60 second clock a step, bots for away players, resign), listed in the public rooms
 - [x] Draughts: Undo against the bot (back to before your last turn, kept when you leave and come back) and an online Play again button (both people ask, sides swap, it counts as a new game for the daily limit)
 - [x] Draughts: flying kings (the default; One-step kings is a setup option and a game saved earlier keeps its own rule). Online rooms and rematches use flying kings
-- [ ] Draughts: more rule options (men capturing backwards, majority capture) if you play a local variant
+- [x] Draughts: local-rule options in setup (men capture backwards; majority capture, the longest run of captures is compulsory). Off by default, one phone only for now (online rooms use the standard rules). Their text in Pidgin, Yorùbá, Igbo and Hausa is English and needs translating
 - [ ] Draughts translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers, especially the rules text and the words for a man and a king
 
 ## Whot!
@@ -111,4 +111,4 @@
 - [x] Whot!: sounds for each move (card laid, special card, market pick, penalty, win), through the Sound setting
 - [x] Whot!: a "How to play" tutorial from the setup screen (five guided taps: match, pick, a 2, the Whot card). Its text in Pidgin, Yorùbá, Igbo and Hausa is still English and needs translating
 - [x] Whot!: a time per move for offline games (Off/20/30/45s, default 30; when it runs out a move is played for the person; paused while the rules are open)
-- [ ] Whot! still to build: a rematch waits for a player who has left, so it cannot start with an absent person
+- [x] Whot!: a rematch no longer waits for a player who has left: their seat goes to a bot for the new game (Draughts keeps the old rule: it has only two seats)

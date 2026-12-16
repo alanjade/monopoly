@@ -306,3 +306,18 @@ describe('rules, resigning and the end of a game', () => {
     expect(screen.getByRole('button', { name: 'Start game' })).toBeTruthy();
   });
 });
+
+describe('local rules', () => {
+  it('are off by default, show in the rules when chosen, and are saved with the game', () => {
+    render(<DraughtsGame />);
+    const back = screen.getByRole('button', { name: 'Men capture backwards' }), most = screen.getByRole('button', { name: 'Take the most pieces' });
+    expect(back.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByText(/jump backwards to capture/)).toBeNull();
+    fireEvent.click(back); fireEvent.click(most);
+    expect(screen.getByText(/jump backwards to capture/)).toBeTruthy();
+    expect(screen.getByText(/longest run of captures/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(read().g).toMatchObject({ backward: true, majority: true });
+    expect(read().setup).toMatchObject({ backward: true, majority: true });
+  });
+});

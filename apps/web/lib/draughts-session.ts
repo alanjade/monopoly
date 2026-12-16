@@ -5,7 +5,7 @@ import type { Draughts, Level, Side } from './draughts';
  * `vs`: a bot or a second person on this phone. `you`: the side the person plays against the bot (side 0 moves first).
  * `names`: one per side.
  */
-export interface DraughtsSetup { vs: 'bot' | 'two'; you: Side; names: [string, string]; level: Level; /** Kings fly: they move and capture along a whole diagonal. */ flying: boolean }
+export interface DraughtsSetup { vs: 'bot' | 'two'; you: Side; names: [string, string]; level: Level; /** Kings fly: they move and capture along a whole diagonal. */ flying: boolean; /** Men may also jump backwards. */ backward: boolean; /** A turn must take the most pieces it can. */ majority: boolean }
 /** `undo`: the game as it stood before each of the player's turns against the bot, newest last. */
 export interface DraughtsSession { g: Draughts; setup: DraughtsSetup; undo: Draughts[]; savedAt: number }
 
@@ -13,7 +13,7 @@ export const UNDO_MAX = 20;
 
 const KEY = 'lagos-tycoon:draughts';
 
-export const defaultSetup = (you = 'You'): DraughtsSetup => ({ vs: 'bot', you: 0, names: [you, 'Bisi'], level: 'medium', flying: true });
+export const defaultSetup = (you = 'You'): DraughtsSetup => ({ vs: 'bot', you: 0, names: [you, 'Bisi'], level: 'medium', flying: true, backward: false, majority: false });
 
 const isSide = (n: unknown): n is Side => n === 0 || n === 1;
 
@@ -29,7 +29,7 @@ const isGame = (g: unknown): g is Draughts => {
     ids.add(p.id);
   }
   return ids.size > 0 && (x.chain === null || (Number.isInteger(x.chain) && x.board[x.chain as number]?.side === x.turn))
-    && (x.winner === null || isSide(x.winner)) && (x.flying === undefined || typeof x.flying === 'boolean') && typeof x.draw === 'boolean' && Number.isInteger(x.quiet) && Array.isArray(x.last) && Number.isInteger(x.turns);
+    && (x.winner === null || isSide(x.winner)) && (x.flying === undefined || typeof x.flying === 'boolean') && (x.backward === undefined || typeof x.backward === 'boolean') && (x.majority === undefined || typeof x.majority === 'boolean') && typeof x.draw === 'boolean' && Number.isInteger(x.quiet) && Array.isArray(x.last) && Number.isInteger(x.turns);
 };
 
 export function saveDraughts(s: Omit<DraughtsSession, 'savedAt'>): void {
@@ -48,6 +48,8 @@ export function loadDraughts(): DraughtsSession | null {
     if (!isGame(s.g) || s.g.winner !== null || s.g.draw) return null;
     const u = s.setup;
     if (u && typeof u.flying !== 'boolean') u.flying = true; // saved before the option: new games get the default
+    if (u && typeof u.backward !== 'boolean') u.backward = false;
+    if (u && typeof u.majority !== 'boolean') u.majority = false;
     if (!u || (u.vs !== 'bot' && u.vs !== 'two') || !isSide(u.you) || !LEVELS.includes(u.level)
       || !Array.isArray(u.names) || u.names.length !== 2 || !u.names.every((n) => typeof n === 'string')) return null;
     s.undo = Array.isArray(s.undo) ? s.undo.filter(isGame).slice(-UNDO_MAX) : [];

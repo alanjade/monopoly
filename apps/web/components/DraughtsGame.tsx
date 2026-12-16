@@ -16,25 +16,26 @@ type T = ReturnType<typeof useT>;
 const BOT_MS = 650;
 /** The next jump of a chain follows faster, so a double jump reads as one move. */
 const CHAIN_MS = 450;
-export const ruleLines = (flying: boolean) => ['draughts.r.board', flying ? 'draughts.r.moveFlying' : 'draughts.r.move', flying ? 'draughts.r.captureFlying' : 'draughts.r.capture', 'draughts.r.chain', 'draughts.r.crown', 'draughts.r.win'] as const;
+type Variants = { backward?: boolean; majority?: boolean };
+export const ruleLines = (flying: boolean, v: Variants = {}) => ['draughts.r.board', flying ? 'draughts.r.moveFlying' : 'draughts.r.move', flying ? 'draughts.r.captureFlying' : 'draughts.r.capture', ...(v.backward ? ['draughts.r.backward' as const] : []), ...(v.majority ? ['draughts.r.majority' as const] : []), 'draughts.r.chain', 'draughts.r.crown', 'draughts.r.win'] as const;
 export const colourKey = (side: Side): 'draughts.green' | 'draughts.gold' => (side === 0 ? 'draughts.green' : 'draughts.gold');
 
-function Rules({ t, flying }: { t: T; flying: boolean }) {
+function Rules({ t, flying, v }: { t: T; flying: boolean; v: Variants }) {
   return (
     <div className="card" aria-label={t('draughts.rulesTitle')}>
       <b style={{ fontSize: 14 }}>{t('draughts.rulesTitle')}</b>
-      <ul className="lg-rules">{ruleLines(flying).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+      <ul className="lg-rules">{ruleLines(flying, v).map((k) => <li key={k}>{t(k)}</li>)}</ul>
     </div>
   );
 }
 
 /** The rules in a dialog, for both the local and the online screen. */
-export function RulesDialog({ onClose, t, flying }: { onClose: () => void; t: T; flying: boolean }) {
+export function RulesDialog({ onClose, t, flying, variants }: { onClose: () => void; t: T; flying: boolean; variants?: Variants }) {
   return (
     <div className="overlay draughts-theme" role="dialog" aria-modal="true" aria-label={t('draughts.rulesTitle')}>
       <div className="inner">
         <h1>{t('draughts.title')}</h1>
-        <ul className="lg-rules">{ruleLines(flying).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+        <ul className="lg-rules">{ruleLines(flying, variants).map((k) => <li key={k}>{t(k)}</li>)}</ul>
         <button className="btn orange" autoFocus onClick={onClose}>{t('draughts.close')}</button>
       </div>
     </div>
@@ -81,7 +82,7 @@ function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup
         <button className="chip" aria-pressed={setup.vs === 'bot'} onClick={() => pickVs('bot')}>{t('draughts.vsBot')}</button>
         <button className="chip" aria-pressed={setup.vs === 'two'} onClick={() => pickVs('two')}>{t('draughts.vsTwo')}</button>
       </div>
-      <Rules t={t} flying={setup.flying} />
+      <Rules t={t} flying={setup.flying} v={setup} />
       {setup.vs === 'bot' && (
         <div className="light-levels">
           <b style={{ fontSize: 14 }}>{t('draughts.youPlay')}</b>
@@ -96,6 +97,13 @@ function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup
         <div className="btns" role="group" aria-label={t('draughts.kings')}>
           <button className="chip" aria-pressed={setup.flying} onClick={() => set({ flying: true })}>{t('draughts.flying')}</button>
           <button className="chip" aria-pressed={!setup.flying} onClick={() => set({ flying: false })}>{t('draughts.stepping')}</button>
+        </div>
+      </div>
+      <div className="light-levels">
+        <b style={{ fontSize: 14 }}>{t('draughts.variants')}</b>
+        <div className="btns" role="group" aria-label={t('draughts.variants')}>
+          <button className="chip" aria-pressed={setup.backward} onClick={() => set({ backward: !setup.backward })}>{t('draughts.backward')}</button>
+          <button className="chip" aria-pressed={setup.majority} onClick={() => set({ majority: !setup.majority })}>{t('draughts.majority')}</button>
         </div>
       </div>
       <div className="card">
@@ -180,7 +188,7 @@ export default function DraughtsGame() {
     setUndo(undo.slice(0, -1)); setG(back); setSelected(null);
   };
 
-  const start = () => { setG(newGame(setup.flying)); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
+  const start = () => { setG(newGame(setup.flying, { backward: setup.backward, majority: setup.majority })); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
 
   if (screen === 'loading') return <main className="screen dark draughts-theme" aria-label={t('draughts.title')} />;
 
@@ -258,7 +266,7 @@ export default function DraughtsGame() {
 
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
 
-      {showRules && <RulesDialog onClose={() => setShowRules(false)} t={t} flying={!!g.flying} />}
+      {showRules && <RulesDialog onClose={() => setShowRules(false)} t={t} flying={!!g.flying} variants={g} />}
 
       {resigning && <ResignDialog onYes={() => { setResigning(false); setG(resign(g, vsBot ? setup.you : g.turn)); }} onNo={() => setResigning(false)} t={t} />}
 

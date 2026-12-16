@@ -253,3 +253,35 @@ describe('flying kings', () => {
     expect(g.winner !== null || g.draw).toBe(true);
   });
 });
+
+describe('rule options', () => {
+  it('men jump backwards only when the option is on', () => {
+    const g = position(['d4'], ['c3', 'h8']);
+    expect(names(d.legalSteps(g))).toEqual(['d4-c5', 'd4-e5']);
+    const on = { ...g, backward: true };
+    expect(names(d.legalSteps(on))).toEqual(['d4-b2']);
+    // Moving stays forwards: with nothing to capture a man still only slides ahead.
+    expect(names(d.legalSteps({ ...position(['d4'], ['h8']), backward: true }))).toEqual(['d4-c5', 'd4-e5']);
+  });
+
+  it('majority capture leaves only the jumps that start the longest run', () => {
+    const g = position(['c3'], ['d4', 'f6', 'b4']);
+    expect(names(d.legalSteps(g))).toEqual(['c3-a5', 'c3-e5']);
+    const on = { ...g, majority: true };
+    expect(names(d.legalSteps(on))).toEqual(['c3-e5']);
+    const one = d.play(on, { from: sq('c3'), to: sq('e5') });
+    expect(one.chain).toBe(sq('e5'));
+    expect(names(d.legalSteps(one))).toEqual(['e5-g7']);
+  });
+
+  it('newGame carries the options and bots still play whole games with them', () => {
+    expect(d.newGame(true, { backward: true, majority: true })).toMatchObject({ backward: true, majority: true });
+    expect(d.newGame().backward).toBeUndefined();
+    for (const seed of [1, 2, 3]) {
+      let g = d.newGame(seed % 2 === 0, { backward: true, majority: true });
+      const rand = seeded(seed);
+      for (let n = 0; n < 600 && g.winner === null && !g.draw; n++) g = d.play(g, d.botStep(g, 'easy', rand));
+      expect(g.winner !== null || g.draw || g.turns > 100).toBe(true);
+    }
+  });
+});

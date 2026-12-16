@@ -42,6 +42,10 @@ export interface Draughts {
   turns: number;
   /** Kings fly: they move and capture along a whole diagonal. Missing on a game saved before the option existed, which means no. */
   flying?: boolean;
+  /** Men may also jump backwards (they still only move forwards). */
+  backward?: boolean;
+  /** A turn must take the most pieces it can: of the jumps on offer only those that start the longest run are legal. */
+  majority?: boolean;
 }
 
 export const SIZE = 8;
@@ -55,7 +59,7 @@ export const squareName = (i: number): string => `${'abcdefgh'[colOf(i)]}${SIZE 
 /** The row a man of this side must reach to be crowned. */
 const kingRow = (side: Side): number => (side === 0 ? 0 : SIZE - 1);
 
-export function newGame(flying = true): Draughts {
+export function newGame(flying = true, options: { backward?: boolean; majority?: boolean } = {}): Draughts {
   const board: (Piece | null)[] = Array.from({ length: SIZE * SIZE }, () => null);
   let id = 0;
   for (let i = 0; i < board.length; i++) {
@@ -66,7 +70,7 @@ export function newGame(flying = true): Draughts {
     if (!isDark(i)) continue;
     if (rowOf(i) > 4) board[i] = { id: id++, side: 0, king: false };
   }
-  return { board, turn: 0, chain: null, winner: null, draw: false, end: 'none', quiet: 0, last: [], turns: 0, flying };
+  return { board, turn: 0, chain: null, winner: null, draw: false, end: 'none', quiet: 0, last: [], turns: 0, flying, ...(options.backward ? { backward: true } : {}), ...(options.majority ? { majority: true } : {}) };
 }
 
 const ALL: readonly (readonly [number, number])[] = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
@@ -75,12 +79,12 @@ const dirsOf = (p: Piece) => (p.king ? ALL : FORWARD[p.side]);
 const inside = (r: number, c: number): boolean => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
 
 /** The jumps the piece on `from` could make now. A flying king may jump from afar and land on any empty square beyond. */
-export function jumpsFrom(board: readonly (Piece | null)[], from: number, flying = false): Step[] {
+export function jumpsFrom(board: readonly (Piece | null)[], from: number, flying = false, backward = false): Step[] {
   const p = board[from];
   if (!p) return [];
   const out: Step[] = [];
   const far = flying && p.king;
-  for (const [dr, dc] of dirsOf(p)) {
+  for (const [dr, dc] of backward ? ALL : dirsOf(p)) {
     let r = rowOf(from) + dr, c = colOf(from) + dc;
     // A flying king first runs over the empty squares in front of it.
     while (far && inside(r, c) && board[r * SIZE + c] === null) { r += dr; c += dc; }
@@ -114,17 +118,36 @@ export function slidesFrom(board: readonly (Piece | null)[], from: number, flyin
   return out;
 }
 
+/** The most pieces the piece that has just taken `step` could capture in all, counting that step. A crowning ends the run. */
+function runLength(g: Draughts, step: Step): number {
+  const board = g.board.slice();
+  const piece = board[step.from]!;
+  board[step.from] = null; board[step.over!] = null;
+  const crowned = !piece.king && rowOf(step.to) === kingRow(piece.side);
+  board[step.to] = crowned ? { ...piece, king: true } : piece;
+  if (crowned) return 1;
+  let best = 0;
+  for (const j of jumpsFrom(board, step.to, g.flying, g.backward)) best = Math.max(best, runLength({ ...g, board }, j));
+  return 1 + best;
+}
+
 /** Every step the player to move may take. When any jump exists only jumps are legal (and only by the piece mid-chain). */
 export function legalSteps(g: Draughts): Step[] {
   if (g.winner !== null || g.draw) return [];
-  if (g.chain !== null) return jumpsFrom(g.board, g.chain, g.flying);
+  const only = (jumps: Step[]): Step[] => {
+    if (!g.majority || jumps.length < 2) return jumps;
+    const len = jumps.map((j) => runLength(g, j));
+    const most = Math.max(...len);
+    return jumps.filter((_, k) => len[k] === most);
+  };
+  if (g.chain !== null) return only(jumpsFrom(g.board, g.chain, g.flying, g.backward));
   const jumps: Step[] = [], slides: Step[] = [];
   g.board.forEach((p, i) => {
     if (!p || p.side !== g.turn) return;
-    jumps.push(...jumpsFrom(g.board, i, g.flying));
+    jumps.push(...jumpsFrom(g.board, i, g.flying, g.backward));
     slides.push(...slidesFrom(g.board, i, g.flying));
   });
-  return jumps.length > 0 ? jumps : slides;
+  return jumps.length > 0 ? only(jumps) : slides;
 }
 
 /** Squares of the pieces that can move right now. */
@@ -154,7 +177,7 @@ export function play(g: Draughts, step: Step): Draughts {
   const base: Draughts = { ...g, board, quiet, last, chain: null };
 
   // A piece that has just jumped carries on while it can, unless it was crowned on the way.
-  if (legal.over !== undefined && !crowned && jumpsFrom(board, legal.to, g.flying).length > 0) return { ...base, chain: legal.to };
+  if (legal.over !== undefined && !crowned && jumpsFrom(board, legal.to, g.flying, g.backward).length > 0) return { ...base, chain: legal.to };
 
   const next: Draughts = { ...base, turn: (1 - g.turn) as Side, turns: g.turns + 1 };
   if (!next.board.some((p) => p?.side === next.turn)) return { ...next, winner: g.turn, end: 'wiped' };
