@@ -11,6 +11,8 @@ import type { LimitInfo } from './gate';
 export type ClientMsg =
   | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
   | { t: 'ready'; ready: boolean }
+  /** Host only, Whot! rooms: set the house rules before the game starts; everyone in the lobby sees them. */
+  | { t: 'wrules'; rules: WhotRules }
   | { t: 'start'; /** Ludo: how the game is played (default Naija). */ mode?: 'naija' | 'flex' | 'fasttrack'; /** Whot!: the house rules (default: the classic game). */ whot?: WhotRules; options?: Pick<GameOptions, 'startCash' | 'jackpot' | 'auctionOnDecline' | 'buildEvenly' | 'turnSeconds'> }
   | { t: 'act'; action: Action }
   /** Ludo: roll the die on your turn. */

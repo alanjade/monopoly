@@ -358,6 +358,17 @@ describe('RoomCore', () => {
       expect(late.last('error')?.code).toBe('full');
     });
 
+    it('the host sets the rules in the lobby, everyone sees them, a guest cannot, and Start uses them', async () => {
+      const r = await whotRoom(2);
+      await r.host.say({ t: 'wrules', rules: { passOn: false, defend3: true } });
+      expect(r.host.last('lobby')?.lobby.whot).toEqual({ passOn: false, defend3: true });
+      expect(r.ps[1]!.last('lobby')?.lobby.whot).toEqual({ passOn: false, defend3: true });
+      await r.ps[1]!.say({ t: 'wrules', rules: { passOn: true, defend3: false } });
+      expect(r.ps[1]!.last('error')?.code).toBe('not_host');
+      await r.host.say({ t: 'start' });
+      expect(stored(r.h).rules).toEqual({ passOn: false, defend3: true });
+    });
+
     it('starts with the house rules the host chose (classic when none or rubbish is sent), and every player’s view carries them', async () => {
       const r = await whotRoom(2); await r.host.say({ t: 'start', whot: { passOn: false, defend3: true } });
       expect(stored(r.h).rules).toEqual({ passOn: false, defend3: true });

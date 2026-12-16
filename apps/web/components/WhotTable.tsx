@@ -9,9 +9,11 @@ type T = ReturnType<typeof useT>;
 
 const BASE_RULES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.win'] as const;
 /** The rules to show: the classic lines, then one line for each house rule that is switched on. */
-export function ruleLines(rules?: WhotRules) {
+export function ruleLines(rules?: WhotRules) { return [...BASE_RULES, ...houseRuleLines(rules)]; }
+/** Only the lines for house rules that are switched on (none for the classic game). */
+export function houseRuleLines(rules?: WhotRules) {
   const r = cleanRules(rules);
-  return [...BASE_RULES, ...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : [])];
+  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : [])];
 }
 
 /** The two house rules as switches, for the screen where a game is set up. */

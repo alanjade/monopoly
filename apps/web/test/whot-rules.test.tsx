@@ -26,23 +26,33 @@ it('the setup screen starts the classic game, and the two house rules can be swi
   expect(loadWhot()!.g.rules).toEqual({ passOn: false, defend3: true });
 });
 
-it('the host picks the rules in the lobby and they go to the room with Start', () => {
-  const lobby: PublicLobby = { code: 'KQ7M2X', game: 'whot', max: 4, started: false, members: [
-    { id: 1, name: 'Tunde', color: '#0B6B3A', ready: true, connected: true, host: true },
-    { id: 2, name: 'Amaka', color: '#D4468B', ready: true, connected: true, host: false },
-  ] };
-  const onStart = vi.fn();
-  render(<LobbyScreen lobby={lobby} me={1} reconnecting={false} problem={null} onReady={() => {}} onStart={onStart} onLeave={() => {}} />);
+const lobby = (whot?: { passOn: boolean; defend3: boolean }): PublicLobby => ({ code: 'KQ7M2X', game: 'whot', max: 4, started: false, ...(whot ? { whot } : {}), members: [
+  { id: 1, name: 'Tunde', color: '#0B6B3A', ready: true, connected: true, host: true },
+  { id: 2, name: 'Amaka', color: '#D4468B', ready: true, connected: true, host: false },
+] });
+
+it('the host switches the rules in the lobby and the room is told (Start itself sends nothing extra)', () => {
+  const onStart = vi.fn(); const onWhotRules = vi.fn();
+  render(<LobbyScreen lobby={lobby()} me={1} reconnecting={false} problem={null} onReady={() => {}} onStart={onStart} onWhotRules={onWhotRules} onLeave={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: 'Defend Pick three with a 5' }));
+  expect(onWhotRules).toHaveBeenCalledWith({ passOn: true, defend3: true });
   fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
-  expect(onStart).toHaveBeenCalledWith(undefined, undefined, { passOn: true, defend3: true });
+  expect(onStart).toHaveBeenCalledWith();
 });
 
-it('a guest does not get the switches', () => {
-  const lobby: PublicLobby = { code: 'KQ7M2X', game: 'whot', max: 4, started: false, members: [
-    { id: 1, name: 'Tunde', color: '#0B6B3A', ready: true, connected: true, host: true },
-    { id: 2, name: 'Amaka', color: '#D4468B', ready: true, connected: true, host: false },
-  ] };
-  render(<LobbyScreen lobby={lobby} me={2} reconnecting={false} problem={null} onReady={() => {}} onStart={() => {}} onLeave={() => {}} />);
+it('the switches show what the room has: the host’s choice comes back from the server', () => {
+  render(<LobbyScreen lobby={lobby({ passOn: false, defend3: true })} me={1} reconnecting={false} problem={null} onReady={() => {}} onStart={() => {}} onWhotRules={() => {}} onLeave={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Pass on Pick two and Pick three' }).getAttribute('aria-pressed')).toBe('false');
+  expect(screen.getByRole('button', { name: 'Defend Pick three with a 5' }).getAttribute('aria-pressed')).toBe('true');
+});
+
+it('a guest sees the rules but gets no switches', () => {
+  const guest = (w?: { passOn: boolean; defend3: boolean }) => render(<LobbyScreen lobby={lobby(w)} me={2} reconnecting={false} problem={null} onReady={() => {}} onStart={() => {}} onLeave={() => {}} />);
+  guest({ passOn: false, defend3: true });
   expect(screen.queryByRole('button', { name: 'Defend Pick three with a 5' })).toBeNull();
+  expect(screen.getByText(/cannot be passed on/)).toBeTruthy();
+  expect(screen.getByText(/defends it/)).toBeTruthy();
+  cleanup();
+  guest();
+  expect(screen.getByText('Classic rules: nothing changed.')).toBeTruthy();
 });

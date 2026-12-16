@@ -4,7 +4,7 @@ import { canAct, clone, createGame, reduce, resign } from './engine';
 import type { GameOptions } from './engine';
 import { botAction, playBots, waitingFor } from './bots';
 import type { BotLevel } from './bots';
-import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, takeBack, takeover, toPublic } from './lobby';
+import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setWhotRules, takeBack, takeover, toPublic } from './lobby';
 import type { GameKind, LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
@@ -604,7 +604,11 @@ export class RoomCore {
       if (id === null) { this.send(ws, { t: 'error', code: 'bad_request', message: 'Say hello first.' }); return; }
       const l = await this.lobby();
 
-      if (msg.t === 'ready') {
+      if (msg.t === 'wrules') {
+        setWhotRules(l, id, msg.rules);
+        await this.io.storage.put('lobby', l);
+        await this.broadcast(l);
+      } else if (msg.t === 'ready') {
         setReady(l, id, msg.ready === true);
         await this.io.storage.put('lobby', l);
         await this.broadcast(l);
@@ -636,7 +640,7 @@ export class RoomCore {
           l.started = true;
           const users: Record<number, string> = {};
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-          await this.io.storage.put({ lobby: l, wstate: whot.newGame(l.members.length, seed, whot.cleanRules(msg.whot)), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, wstate: whot.newGame(l.members.length, seed, whot.cleanRules(l.whot ?? msg.whot)), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
           await this.schedule(l);
           await this.broadcast(l);
           return;

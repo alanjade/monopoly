@@ -67,7 +67,7 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
   }
   if (lobby && me !== null) {
     return <LobbyScreen lobby={lobby} me={me} reconnecting={room.link === 'reconnecting'} problem={room.problem}
-      onReady={room.setReady} onStart={room.start}
+      onReady={room.setReady} onStart={room.start} onWhotRules={room.setWhotRules}
       onLeave={() => { forgetRoom(code); router.push('/online'); }} />;
   }
   return <Connecting code={code} />;

@@ -767,5 +767,6 @@ export const ig: Dict = {
   "whot.r.noPass": "House rule: a 2 or a 5 cannot be passed on. Whoever is hit picks every card.",
   "whot.r.defend3": "House rule: a 5 played on Pick three defends it. Nobody picks and play moves on.",
   "whot.ev.defend": "{name} defended with a 5. Nobody picks.",
+  "whot.classic": "Classic rules: nothing changed.",
   "online.gameWhot": "Whot!",
 };
