@@ -15,6 +15,7 @@
     "e2e:away": "node scripts/away.mjs",
     "e2e:list": "node scripts/list.mjs",
     "e2e:ludo": "node scripts/ludo.mjs",
+    "e2e:draughts": "node scripts/draughts.mjs",
     "e2e:chat": "node scripts/chat.mjs",
     "e2e:bots": "node scripts/bots.mjs",
     "e2e:saver": "node scripts/saver.mjs", "e2e:limit": "node scripts/limit.mjs",

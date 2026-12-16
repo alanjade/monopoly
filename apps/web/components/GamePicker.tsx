@@ -5,18 +5,21 @@ import { useEffect, useState } from 'react';
 import { GROUP_COLOR } from '@/lib/geo';
 import { newGame } from '@/lib/ludo';
 import { loadLudo } from '@/lib/ludo-session';
+import { newGame as newDraughts } from '@/lib/draughts';
+import { loadDraughts } from '@/lib/draughts-session';
 import { loadSession } from '@/lib/session';
 import { useT } from '@/lib/use-t';
+import { DraughtsBoard } from './DraughtsBoard';
 import { LudoBoard } from './LudoBoard';
 
 /** The front door: one tile per game, each in that game's own colours. */
 export default function GamePicker() {
   const t = useT();
-  const [saved, setSaved] = useState({ tycoon: false, ludo: false });
+  const [saved, setSaved] = useState({ tycoon: false, ludo: false, draughts: false });
 
   useEffect(() => {
     const s = loadSession();
-    setSaved({ tycoon: !!s && s.state.phase !== 'over', ludo: !!loadLudo() });
+    setSaved({ tycoon: !!s && s.state.phase !== 'over', ludo: !!loadLudo(), draughts: !!loadDraughts() });
   }, []);
 
   return (
@@ -35,6 +38,13 @@ export default function GamePicker() {
         <b>{t('ludo.title')}</b>
         <span>{t('home.ludoNote')}</span>
         {saved.ludo && <em>{t('picker.saved')}</em>}
+      </Link>
+
+      <Link href="/draughts" className="game-tile draughts">
+        <span className="tile-board" aria-hidden="true"><DraughtsBoard g={newDraughts()} label="" pieceLabel={() => ''} targetLabel={() => ''} /></span>
+        <b>{t('draughts.title')}</b>
+        <span>{t('home.draughtsNote')}</span>
+        {saved.draughts && <em>{t('picker.saved')}</em>}
       </Link>
     </main>
   );

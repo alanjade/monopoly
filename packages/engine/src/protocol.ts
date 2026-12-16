@@ -1,5 +1,6 @@
 import type { Action, GameState } from './types';
 import type { Ludo } from './ludo';
+import type { Draughts } from './draughts';
 import type { GameOptions } from './engine';
 import type { LobbyErrorCode, PublicLobby } from './lobby';
 import type { ChatMsg } from './chat';
@@ -7,7 +8,7 @@ import type { LimitInfo } from './gate';
 
 /** Messages a browser sends to a room. */
 export type ClientMsg =
-  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
+  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo' | 'draughts'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
   | { t: 'ready'; ready: boolean }
   | { t: 'start'; /** Ludo: how the game is played (default Naija). */ mode?: 'naija' | 'flex' | 'fasttrack'; options?: Pick<GameOptions, 'startCash' | 'jackpot' | 'auctionOnDecline' | 'buildEvenly' | 'turnSeconds'> }
   | { t: 'act'; action: Action }
@@ -17,6 +18,8 @@ export type ClientMsg =
   | { t: 'lmove'; seat: number; piece: number; die: number }
   /** Ludo (Naija): move one piece by both dice at once. */
   | { t: 'lsum'; seat: number; piece: number }
+  /** Draughts: take one step (a slide, or one jump of a capture) with the piece on `from`. */
+  | { t: 'dmove'; from: number; to: number }
   /** Leave the game for good, on or off your turn. Your streets go back to the bank. */
   | { t: 'resign' }
   /** Say one of the quick replies (index into QUICK_CHATS) to the table. */
@@ -37,6 +40,8 @@ export type ServerMsg =
   | { t: 'state'; state: GameState; seats: RoomSeat[]; hostId: number | null; logFrom?: number }
   /** Ludo rooms send this instead of `state`. */
   | { t: 'lstate'; g: Ludo; seats: RoomSeat[]; hostId: number | null }
+  /** Draughts rooms send this instead of `state`. `seats[0]` plays side 0 (Green, moves first), `seats[1]` side 1. */
+  | { t: 'dstate'; g: Draughts; seats: RoomSeat[]; hostId: number | null }
   | { t: 'host'; id: number; name: string }
   | { t: 'chat'; msg: ChatMsg }
   /** The recent messages, sent to a player who has just joined or rejoined a game. */

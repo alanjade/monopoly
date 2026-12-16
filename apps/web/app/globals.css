@@ -530,3 +530,23 @@ button.lg-player { border: 0; font: inherit; color: inherit; text-align: left; c
 @media (hover: hover) and (pointer: fine) {
   .lg-piece.can .lg-ring { animation: none; stroke: var(--gold); stroke-width: .14; }
 }
+
+/* Draughts */
+.draughts-theme { --ink: #2A1A0E; --cream: #F8EEDC; --forest: #3B2414; --moss: #54341D; --green: #0B6B3A; --orange: #F0B23A; --sage: #D9C4A0; --mist: #EFE3CC; --line: #E3D3B5; --muted: #7A624A; }
+body:has(.draughts-theme) { background: #26170C; }
+.draughts-theme .lg-board-wrap { box-shadow: 0 8px 0 #1A0F07; }
+.draughts-screen { gap: 10px; padding-top: 16px; --board: min(100%, max(240px, calc(100dvh - 340px))); max-width: min(100%, 560px); }
+.draughts-screen .lg-board-wrap { width: var(--board); max-width: none; aspect-ratio: 1; }
+.draughts-screen .lg-status { margin-top: auto; }
+.game-tile.draughts { background: #3B2414; color: #F8EEDC; }
+.dr-piece { transition: transform .3s cubic-bezier(.3, .7, .3, 1); }
+.dr-piece.can { cursor: pointer; }
+.dr-piece.can .dr-ring { animation: lg-pulse 1s ease-in-out infinite; }
+.dr-piece.sel .dr-ring { stroke: #FFD23F; stroke-width: .1; animation: none; }
+.dr-piece:focus-visible, .dr-target:focus-visible { outline: none; }
+.dr-piece:focus-visible .dr-ring { stroke: var(--gold); stroke-width: .12; }
+.dr-target { cursor: pointer; }
+.dr-target:focus-visible circle:last-child { stroke: #fff; stroke-width: .12; }
+@media (prefers-reduced-motion: reduce) { .dr-piece { transition: none; } .dr-piece.can .dr-ring { animation: none; } }
+html[data-reduce-motion='on'] .dr-piece { transition: none; }
+html[data-reduce-motion='on'] .dr-piece.can .dr-ring { animation: none; }

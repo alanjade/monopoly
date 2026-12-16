@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { RoomCore, ludo } from '../src';
+import { RoomCore, draughts, ludo } from '../src';
 import type { RoomIO, RoomSocket, RoomStorage, ServerMsg } from '../src';
 
 /** A room with in-memory storage and fake sockets: no network, no timers. */
-function harness(idleMs?: number) {
+function harness(idleMs?: number, extra: Partial<RoomIO> = {}) {
   const data = new Map<string, unknown>();
   let alarm: number | null = null;
   const storage: RoomStorage = {
@@ -16,7 +16,7 @@ function harness(idleMs?: number) {
   } as RoomStorage;
   const sockets = new Set<RoomSocket>();
   const listed = new Set<string>();
-  const io: RoomIO = { storage, sockets: () => [...sockets], registry: { upsert: async (e) => { listed.add(e.code); }, remove: async (c) => { listed.delete(c); } }, idleMs, botStepMs: 1 };
+  const io: RoomIO = { storage, sockets: () => [...sockets], registry: { upsert: async (e) => { listed.add(e.code); }, remove: async (c) => { listed.delete(c); } }, idleMs, botStepMs: 1, ...extra };
   const core = new RoomCore(io);
   const connect = () => {
     const got: ServerMsg[] = []; let note: { id?: number; saver?: boolean } | null = null;
@@ -165,6 +165,157 @@ describe('RoomCore', () => {
       await players[0]!.say({ t: 'start' });
       await players[0]!.say({ t: 'act', action: { type: 'ROLL' } });
       expect(players[0]!.last('error')).toBeDefined();
+    });
+  });
+
+  describe('Draughts rooms', () => {
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    async function draughtsRoom(extra: Partial<RoomIO> = {}) {
+      const h = harness(undefined, extra); await h.core.setCode('DRA234');
+      const host = h.connect(); await host.say({ t: 'hello', name: 'Tunde', create: true, game: 'draughts', public: true });
+      const guest = h.connect(); await guest.say({ t: 'hello', name: 'Amaka' }); await guest.say({ t: 'ready', ready: true });
+      return { h, host, guest };
+    }
+    type P = Awaited<ReturnType<typeof draughtsRoom>>['host'];
+    const gameOf = (p: P) => p.last('dstate')!.g;
+    const seatsOf = (p: P) => p.last('dstate')!.seats;
+    /** The player who has `side`, whoever the server gave it to. */
+    const sideOf = (r: { host: P; guest: P }, side: 0 | 1): P => (seatsOf(r.host)[side]!.id === r.host.last('welcome')!.id ? r.host : r.guest);
+    const first = (g: draughts.Draughts) => draughts.legalSteps(g)[0]!;
+
+    it('is listed as Draughts for two players, and refuses a third', async () => {
+      const { h, host } = await draughtsRoom();
+      expect(host.last('lobby')?.lobby).toMatchObject({ game: 'draughts', max: 2 });
+      expect(h.listed.size).toBe(0); // full, so no longer listed
+      const third = h.connect(); await third.say({ t: 'hello', name: 'Late' });
+      expect(third.last('error')?.code).toBe('full');
+    });
+
+    it('starts with both players seated on opposite sides and Green to move', async () => {
+      const r = await draughtsRoom();
+      await r.host.say({ t: 'start' });
+      for (const p of [r.host, r.guest]) {
+        expect(gameOf(p)).toMatchObject({ turn: 0, winner: null, draw: false });
+        expect(seatsOf(p).map((s) => s.name).sort()).toEqual(['Amaka', 'Tunde']);
+      }
+      expect(seatsOf(r.host)).toEqual(seatsOf(r.guest));
+    });
+
+    it('does not start with a player who is not ready, or twice', async () => {
+      const h = harness(); await h.core.setCode('DRA234');
+      const host = h.connect(); await host.say({ t: 'hello', name: 'Tunde', create: true, game: 'draughts' });
+      const guest = h.connect(); await guest.say({ t: 'hello', name: 'Amaka' });
+      await host.say({ t: 'start' });
+      expect(host.last('error')?.code).toBe('not_ready');
+      await guest.say({ t: 'ready', ready: true }); await host.say({ t: 'start' });
+      const before = JSON.stringify(gameOf(host));
+      await host.say({ t: 'start' });
+      expect(host.last('error')?.code).toBe('started');
+      expect(JSON.stringify(gameOf(host))).toBe(before);
+    });
+
+    it('plays by turns: the other player is refused, and so is a move the rules do not allow', async () => {
+      const r = await draughtsRoom(); await r.host.say({ t: 'start' });
+      const green = sideOf(r, 0), gold = sideOf(r, 1);
+      const step = first(gameOf(green));
+      await gold.say({ t: 'dmove', from: step.from, to: step.to });
+      expect(gold.last('error')?.code).toBe('not_your_turn');
+      await green.say({ t: 'dmove', from: step.from, to: step.from }); // goes nowhere
+      expect(green.last('error')).toMatchObject({ code: 'bad_request' });
+      await green.say({ t: 'dmove', from: 'a' as never, to: 3 });
+      expect(green.last('error')?.code).toBe('bad_request');
+      expect(gameOf(green).turns).toBe(0);
+      await green.say({ t: 'dmove', from: step.from, to: step.to });
+      expect(gameOf(gold)).toMatchObject({ turns: 1, turn: 1 });
+      expect(gameOf(gold).board[step.to]).not.toBeNull();
+      await green.say({ t: 'dmove', ...first(gameOf(green)) }); // it is Gold's turn now
+      expect(green.last('error')?.code).toBe('not_your_turn');
+    });
+
+    it('keeps a jump going until the chain ends, for the same player', async () => {
+      const r = await draughtsRoom(); await r.host.say({ t: 'start' });
+      // Put a double jump on the board directly: the room only needs a stored game.
+      const green = sideOf(r, 0);
+      const board = draughts.newGame().board.map(() => null) as draughts.Draughts['board'];
+      const sq = (n: string) => (8 - Number(n[1])) * 8 + 'abcdefgh'.indexOf(n[0]!);
+      board[sq('c3')] = { id: 0, side: 0, king: false }; board[sq('d4')] = { id: 1, side: 1, king: false }; board[sq('f6')] = { id: 2, side: 1, king: false }; board[sq('a7')] = { id: 3, side: 1, king: false };
+      r.h.data.set('dstate', { ...draughts.newGame(), board });
+      await green.say({ t: 'dmove', from: sq('c3'), to: sq('e5') });
+      expect(gameOf(green)).toMatchObject({ turn: 0, chain: sq('e5') });
+      await sideOf(r, 1).say({ t: 'dmove', from: sq('a7'), to: sq('b6') });
+      expect(sideOf(r, 1).last('error')?.code).toBe('not_your_turn');
+      await green.say({ t: 'dmove', from: sq('e5'), to: sq('g7') });
+      expect(gameOf(green)).toMatchObject({ turn: 1, chain: null });
+    });
+
+    it('plays a whole game to its end, one legal step at a time', async () => {
+      const r = await draughtsRoom(); await r.host.say({ t: 'start' });
+      const rand = (() => { let x = 7; return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 2 ** 32; }; })();
+      let steps = 0;
+      for (; steps < 1500; steps++) {
+        const g = gameOf(r.host);
+        if (g.winner !== null || g.draw) break;
+        await sideOf(r, g.turn).say({ t: 'dmove', ...draughts.botStep(g, g.turn === 0 ? 'medium' : 'easy', rand) });
+      }
+      const end = gameOf(r.host);
+      expect(end.winner !== null || end.draw, `still going after ${steps} steps`).toBe(true);
+      expect(gameOf(r.guest)).toEqual(end);
+    });
+
+    it('a player who resigns loses', async () => {
+      const r = await draughtsRoom(); await r.host.say({ t: 'start' });
+      await sideOf(r, 1).say({ t: 'resign' });
+      expect(gameOf(r.host)).toMatchObject({ winner: 0, end: 'resigned' });
+      await sideOf(r, 0).say({ t: 'dmove', from: 0, to: 1 });
+      expect(sideOf(r, 0).last('error')).toBeDefined(); // the game is over
+    });
+
+    it('plays a step for a person who lets the clock run out, and after two misses a bot takes the seat', async () => {
+      const r = await draughtsRoom({ draughtsMoveMs: 1 }); await r.host.say({ t: 'start' });
+      const green = sideOf(r, 0), gold = sideOf(r, 1);
+      await sleep(4); await r.h.core.alarm();                 // Green's clock ran out: a step is played for them
+      expect(gameOf(green).turns).toBe(1);
+      const goldMove = first(gameOf(gold));
+      await gold.say({ t: 'dmove', from: goldMove.from, to: goldMove.to });  // Gold keeps up
+      await sleep(4); await r.h.core.alarm();                 // Green misses again
+      expect(gameOf(green).turns).toBe(3);
+      expect(seatsOf(green)[0]!.bot).toBe(true);              // a bot now plays Green
+      await sleep(4); await r.h.core.alarm();                 // ...and Gold's clock still has to be beaten
+      expect(gameOf(green).turns).toBeGreaterThanOrEqual(3);
+    });
+
+    it('a bot plays the seat of a player who is away, one step per alarm, and they can come back', async () => {
+      const r = await draughtsRoom(); await r.host.say({ t: 'start' });
+      const away = sideOf(r, 0), stays = sideOf(r, 1);
+      const awayId = seatsOf(away)[0]!.id, token = away.last('welcome')!.token;
+      await r.h.core.closed(away.s, 1001); r.h.sockets.delete(away.s);
+      // The host is whoever is still here; only the host can hand an away seat to a bot.
+      const host = stays;
+      await host.say({ t: 'bot', id: awayId });
+      const before = JSON.stringify(gameOf(host));
+      await sleep(4); await r.h.core.alarm();
+      expect(JSON.stringify(gameOf(host))).not.toBe(before);
+      expect(gameOf(host).turns).toBe(1);
+      // They return with their token and take the seat back.
+      const back = r.h.connect(); await back.say({ t: 'hello', name: 'Whoever', token });
+      expect(back.last('welcome')?.id).toBe(awayId);
+      expect(back.last('dstate')).toBeDefined();
+      expect(seatsOf(back)[0]!.bot).toBe(false);
+    });
+
+    it('does not let Monopoly or Ludo messages cross into a Draughts room', async () => {
+      const r = await draughtsRoom(); await r.host.say({ t: 'start' });
+      await r.host.say({ t: 'act', action: { type: 'ROLL' } });
+      expect(r.host.last('error')).toBeDefined();
+      await r.host.say({ t: 'lroll' });
+      expect(r.host.last('error')).toBeDefined();
+    });
+
+    it('a Draughts move in a Monopoly room is refused', async () => {
+      const h = harness(); await h.core.setCode('MON234');
+      const a = h.connect(); await a.say({ t: 'hello', name: 'Tunde', create: true });
+      await a.say({ t: 'dmove', from: 1, to: 2 });
+      expect(a.last('error')).toBeDefined();
     });
   });
 });

@@ -191,6 +191,13 @@ describe('public room list', () => {
     expect(listing(l, 'ABC234')).toEqual({ code: 'ABC234', host: 'Tunde', players: 2, max: 6, game: 'monopoly' });
     l.game = 'ludo';
     expect(listing(l, 'ABC234')).toEqual({ code: 'ABC234', host: 'Tunde', players: 2, max: 4, game: 'ludo' });
+    // Two seats is all a Draughts room has, so with two in it, it is full and not listed.
+    l.game = 'draughts';
+    expect(listing(l, 'ABC234')).toBeNull();
+    const one = emptyLobby(); add(one, 'Tunde'); one.public = true; one.game = 'draughts';
+    expect(listing(one, 'ABC234')).toEqual({ code: 'ABC234', host: 'Tunde', players: 1, max: 2, game: 'draughts' });
+    expect(toPublic(one, 'ABC234')).toMatchObject({ game: 'draughts', max: 2 });
+    expect(() => { join(one, { name: 'Amaka' }, 't2'); join(one, { name: 'Late' }, 't3'); }).toThrow(/full/);
     l.game = undefined;
     l.started = true;
     expect(listing(l, 'ABC234')).toBeNull();

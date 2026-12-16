@@ -5,11 +5,13 @@ import { pushSoon } from '@/lib/cloud';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Game from './Game';
+import DraughtsOnline from './DraughtsOnline';
 import LudoOnline from './LudoOnline';
 import { ludo } from '@lagos/engine';
 import { GuestLimitScreen, LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
 import { guestBlocked, noteOnlineFinish } from '@/lib/limits';
 import { forgetRoom, loadName, saveName, useRoom } from '@/lib/online';
+import type { GameKind } from '@/lib/online';
 import type { SeatConfig } from '@/lib/session';
 
 const hasSeat = (code: string): boolean => { try { return window.localStorage.getItem(`lagos-tycoon:room:${code}`) !== null; } catch { return false; } };
@@ -23,7 +25,7 @@ function Connecting({ code }: { code: string }) {
   );
 }
 
-function Connected({ code, name, create, listed, game: kind }: { code: string; name: string; create: boolean; listed: boolean; game: 'monopoly' | 'ludo' }) {
+function Connected({ code, name, create, listed, game: kind }: { code: string; name: string; create: boolean; listed: boolean; game: GameKind }) {
   const router = useRouter();
   const [color] = useState(() => loadProfile().color); // my token colour; the room gives the next free one if it is taken
   const room = useRoom(code, name, { create, listed, color, game: kind });
@@ -42,6 +44,14 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
     const leave = () => { if (recordGame(`room:${code}`, room.ludo!.g.winner !== null && room.ludo!.g.hands.indexOf(ludo.handOf(room.ludo!.g, room.ludo!.g.winner!)) === room.ludo!.seats.findIndex((s) => s.id === me))) { pushSoon(); noteOnlineFinish(); } if (room.ludo!.g.winner === null) room.resign(); forgetRoom(code); router.push('/online'); };
     return <LudoOnline room={room.ludo} me={me} problem={room.problem} onRoll={room.ludoRoll} onMove={room.ludoMove} onSum={room.ludoSum} onLeave={leave} />;
   }
+  if (room.draughts && me !== null && room.draughts.seats.some((s) => s.id === me)) {
+    const d = room.draughts;
+    const finished = d.g.winner !== null || d.g.draw;
+    // A finished game counts for whoever won it; giving one up counts as a loss.
+    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won)) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push('/online'); };
+    const iWon = d.g.winner !== null && d.seats[d.g.winner]?.id === me;
+    return <DraughtsOnline room={d} me={me} problem={room.problem} onMove={room.draughtsMove} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
+  }
   const viewer = game ? game.seats.findIndex((s) => s.id === me) : -1;
   if (game && seats && viewer >= 0) {
     return <Game remote={{ state: game.state, seats, viewer, send: room.act, connected, problem: room.problem, holdUntil, isHost: game.seats[viewer]!.id === game.hostId, onBot: (seat) => room.letBot(game.seats[seat]!.id), onBack: room.takeBack, chat: room.chat, me: room.me, onChat: room.sendChat, gameId: `room:${code}`, onResign: () => { if (recordGame(`room:${code}`, false)) { pushSoon(); noteOnlineFinish(); } room.resign(); forgetRoom(code); router.push('/online'); } }} />;
@@ -54,7 +64,7 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
   return <Connecting code={code} />;
 }
 
-export default function RoomView({ code, create, listed = false, game = 'monopoly' }: { code: string; create: boolean; listed?: boolean; game?: 'monopoly' | 'ludo' }) {
+export default function RoomView({ code, create, listed = false, game = 'monopoly' }: { code: string; create: boolean; listed?: boolean; game?: GameKind }) {
   const [name, setName] = useState<string | null>(null); // null = still reading it from this phone
   const [typed, setTyped] = useState('');
   useEffect(() => { setName(loadName().trim()); }, []);
