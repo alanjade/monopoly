@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { whot } from '../src';
+import type { BotLevel } from '../src';
+
+const c = (id: number, shape: whot.Card['shape'], n: number): whot.Card => ({ id, shape, n });
+/** A game with set hands and a set top card, for rule tests. */
+const rig = (hands: whot.Card[][], top: whot.Card, extra: Partial<whot.Whot> = {}): whot.Whot => {
+  const g = whot.newGame(hands.length, 7);
+  return { ...g, hands, pile: [top], market: Array.from({ length: 20 }, (_, i) => c(100 + i, 'star', 3)), turn: 0, want: null, pick: 0, pickN: null, ...extra };
+};
+
+describe('whot deck and deal', () => {
+  it('has the 54 cards of a Whot deck', () => {
+    const d = whot.buildDeck();
+    expect(d).toHaveLength(54);
+    expect(new Set(d.map((x) => x.id)).size).toBe(54);
+    expect(d.filter((x) => x.shape === 'whot')).toHaveLength(5);
+    expect(d.filter((x) => x.shape === 'star')).toHaveLength(7);
+    expect(d.filter((x) => x.shape === 'circle')).toHaveLength(12);
+  });
+  it('deals six each and starts on a plain card, the same for the same seed', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const g = whot.newGame(4, seed);
+      expect(g.hands.map((h) => h.length)).toEqual([6, 6, 6, 6]);
+      expect(whot.isSpecial(whot.topCard(g))).toBe(false);
+      expect(g.hands.flat().length + g.market.length + g.pile.length).toBe(54);
+    }
+    expect(whot.newGame(3, 5)).toEqual(whot.newGame(3, 5));
+    expect(() => whot.newGame(1)).toThrow();
+  });
+});
+
+describe('whot rules', () => {
+  it('plays a matching shape or number, not anything else', () => {
+    const g = rig([[c(1, 'circle', 4), c(2, 'cross', 9), c(3, 'cross', 4), c(4, 'star', 7)], [c(5, 'star', 1)]], c(50, 'circle', 10));
+    expect(whot.playable(g).map((x) => x.id)).toEqual([1]);
+    expect(() => whot.play(g, 2)).toThrow();
+    const h = whot.play(g, 1);
+    expect(h.turn).toBe(1);
+    expect(whot.topCard(h).id).toBe(1);
+  });
+  it('lets Whot be played on anything and makes the next player follow the shape asked for', () => {
+    const g = rig([[c(1, 'whot', 20), c(2, 'cross', 9)], [c(3, 'star', 7), c(4, 'square', 3)]], c(50, 'circle', 10));
+    const h = whot.play(g, 1, 'square');
+    expect(h.want).toBe('square');
+    expect(whot.playable(h).map((x) => x.id)).toEqual([4]);
+    const i = whot.play(h, 4);
+    expect(i.want).toBeNull();
+  });
+  it('Hold on: the same player plays again', () => {
+    const g = rig([[c(1, 'circle', 1), c(2, 'circle', 4)], [c(3, 'star', 7)]], c(50, 'circle', 10));
+    expect(whot.play(g, 1).turn).toBe(0);
+  });
+  it('Suspension: the next player misses a turn (and with two players you go again)', () => {
+    const g3 = rig([[c(1, 'circle', 8), c(2, 'circle', 4)], [c(3, 'star', 7)], [c(4, 'star', 7)]], c(50, 'circle', 10));
+    expect(whot.play(g3, 1).turn).toBe(2);
+    const g2 = rig([[c(1, 'circle', 8), c(2, 'circle', 4)], [c(3, 'star', 7)]], c(50, 'circle', 10));
+    expect(whot.play(g2, 1).turn).toBe(0);
+  });
+  it('Pick two: the next player picks two, or passes it on with another 2 (then 4 are owed)', () => {
+    const g = rig([[c(1, 'circle', 2), c(2, 'circle', 4)], [c(3, 'star', 2), c(4, 'circle', 9)], [c(5, 'star', 7)]], c(50, 'circle', 10));
+    const h = whot.play(g, 1);
+    expect(h.pick).toBe(2);
+    expect(whot.playable(h).map((x) => x.id)).toEqual([3]); // a plain circle does not defend
+    const passed = whot.play(h, 3);
+    expect(passed.pick).toBe(4);
+    expect(passed.turn).toBe(2);
+    const took = whot.draw(passed);
+    expect(took.hands[2]).toHaveLength(5);
+    expect(took.pick).toBe(0);
+    expect(took.turn).toBe(0);
+    expect(took.last?.kind).toBe('penalty');
+    const direct = whot.draw(h);
+    expect(direct.hands[1]).toHaveLength(4);
+  });
+  it('Pick three: only another 5 passes it on, and Whot does not', () => {
+    const g = rig([[c(1, 'circle', 5), c(2, 'circle', 4)], [c(3, 'whot', 20), c(4, 'star', 2), c(5, 'square', 5)]], c(50, 'circle', 10));
+    const h = whot.play(g, 1);
+    expect(h.pick).toBe(3);
+    expect(whot.playable(h).map((x) => x.id)).toEqual([5]);
+  });
+  it('General market: everyone else picks one and you play again', () => {
+    const g = rig([[c(1, 'circle', 14), c(2, 'circle', 4)], [c(3, 'star', 7)], [c(4, 'star', 7)]], c(50, 'circle', 10));
+    const h = whot.play(g, 1);
+    expect(h.hands.map((x) => x.length)).toEqual([1, 2, 2]);
+    expect(h.turn).toBe(0);
+  });
+  it('picking one card when nothing is owed passes the turn', () => {
+    const g = rig([[c(1, 'cross', 4)], [c(3, 'star', 7)]], c(50, 'circle', 10));
+    const h = whot.draw(g);
+    expect(h.hands[0]).toHaveLength(2);
+    expect(h.turn).toBe(1);
+  });
+  it('the player who empties their hand wins, and nothing more can be played', () => {
+    const g = rig([[c(1, 'circle', 4)], [c(3, 'star', 7)]], c(50, 'circle', 10));
+    const h = whot.play(g, 1);
+    expect(h.winner).toBe(0);
+    expect(whot.playable(h)).toEqual([]);
+    expect(() => whot.draw(h)).toThrow();
+  });
+  it('closes the game when someone must pick from an empty market: the lowest hand wins', () => {
+    const g = rig([[c(1, 'cross', 4), c(2, 'cross', 9)], [c(3, 'star', 7), c(4, 'star', 3)]], c(50, 'circle', 10), { market: [] });
+    const h = whot.draw(g);
+    expect(h.winner).toBe(1);
+    expect(whot.playable(h)).toEqual([]);
+  });
+});
+
+describe('whot bots', () => {
+  for (const level of ['cautious', 'balanced', 'aggressive'] as BotLevel[]) {
+    for (const players of [2, 3, 4]) {
+      it(`${level} bots finish ${players}-player games with legal moves only`, () => {
+        for (let seed = 1; seed <= 25; seed++) {
+          let g = whot.newGame(players, seed);
+          let moves = 0;
+          while (g.winner === null) {
+            const a = whot.botPick(g, level);
+            if (a.type === 'play') expect(whot.playable(g).some((x) => x.id === a.card)).toBe(true);
+            g = whot.reduce(g, a);
+            expect(g.hands.flat().length + g.market.length + g.pile.length).toBe(54);
+            if (++moves > 3000) throw new Error(`stalled: seed ${seed}`);
+          }
+          expect(g.winner).toBeGreaterThanOrEqual(0);
+        }
+      });
+    }
+  }
+});

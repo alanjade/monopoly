@@ -538,3 +538,38 @@ body:has(.draughts-theme) { background: #26170C; }
 .dr-piece:focus-visible .dr-ring { stroke: var(--gold); stroke-width: .12; }
 .dr-target { cursor: pointer; }
 .dr-target:focus-visible circle:last-child { stroke: #fff; stroke-width: .12; }
+/* Mouse devices: no animation on board pieces. Some desktop GPUs draw an animated SVG circle far too large. */
+@media (hover: hover) and (pointer: fine) {
+  .lg-piece.can .lg-ring { animation: none; stroke: var(--gold); stroke-width: .14; }
+}
+
+/* Whot! has its own colours (the red of the cards). Overriding the tokens keeps every shared button and chip in step. */
+.game-tile.whot { background: #6E1424; color: #FBF3EA; }
+.tile-cards { display: flex; gap: 6px; margin: 0 0 32px; font-size: 22px; }
+.tile-cards i { font-style: normal; width: 34px; height: 46px; border-radius: 6px; background: #FBF3EA; color: #A3202F; display: flex; align-items: center; justify-content: center; }
+.whot-theme { --ink: #2A0F12; --cream: #FBF3EA; --forest: #5A1220; --moss: #7A1F2F; --green: #A3202F; --orange: #FFC83D; --sage: #E4C3C0; --mist: #F3E1DC; --line: #EACFCA; --muted: #7A5058; }
+body:has(.whot-theme) { background: #3E0C17; }
+.whot-screen { gap: 10px; padding-top: 16px; max-width: min(100%, 560px); }
+.wopps { flex-wrap: wrap; }
+.wplayer .lg-avatar { background: var(--sage); color: var(--ink); }
+.wlastcard { font-style: normal; font-size: 11px; font-weight: 700; background: var(--orange); color: var(--ink); border-radius: 8px; padding: 2px 6px; }
+.wtable { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 14px 0; }
+.wmarket { width: 84px; height: 116px; border-radius: 10px; border: 3px solid var(--cream); background: repeating-linear-gradient(45deg, var(--green), var(--green) 8px, var(--moss) 8px, var(--moss) 16px); color: var(--cream); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 700; }
+.wmarket span { font-size: 26px; }
+.wmarket small { font-size: 11px; font-weight: 600; text-align: center; padding: 0 4px; }
+.wmarket:disabled { opacity: .85; }
+.wmarket:not(:disabled) { box-shadow: 0 0 0 4px var(--orange); }
+.wpile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wwant { font-size: 13px; font-weight: 600; color: var(--orange); }
+.wowed { position: absolute; top: -10px; right: -14px; background: var(--orange); color: var(--ink); font-weight: 800; border-radius: 12px; padding: 2px 8px; }
+.wlast { min-height: 20px; text-align: center; font-size: 13px; opacity: .85; }
+.wcard { width: 64px; height: 92px; border-radius: 9px; background: #fff; color: var(--ink); border: 2px solid #fff; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 6px 7px; font-family: inherit; box-shadow: 0 2px 0 #0004; }
+.wcard b { font-size: 20px; line-height: 1; }
+.wcard i { font-style: normal; font-size: 30px; line-height: 1; align-self: center; }
+.wcard.small { width: 46px; height: 66px; }
+.wcard.s-circle { color: #C8442F; } .wcard.s-triangle { color: #0B6B3A; } .wcard.s-cross { color: #6B3FA0; } .wcard.s-square { color: #1F6FA8; } .wcard.s-star { color: #A87A00; }
+.wcard.whot { background: var(--green); color: var(--cream); } .wcard.whot i { font-weight: 800; }
+button.wcard { cursor: pointer; opacity: .55; }
+button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #0004; transform: translateY(-6px); }
+.whand { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 0 16px; }
+.wshapes { display: flex; flex-direction: column; gap: 10px; }

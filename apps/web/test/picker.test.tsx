@@ -15,6 +15,7 @@ describe('game picker', () => {
     render(<GamePicker />);
     expect(screen.getByRole('link', { name: /Lagos Tycoon/ }).getAttribute('href')).toBe('/tycoon');
     expect(screen.getByRole('link', { name: /Ludo/ }).getAttribute('href')).toBe('/ludo');
+    expect(screen.getByRole('link', { name: /Whot!/ }).getAttribute('href')).toBe('/whot');
     expect(screen.queryByText('Game saved')).toBeNull();
   });
 

@@ -100,3 +100,10 @@
 - [x] Draughts: flying kings (the default; One-step kings is a setup option and a game saved earlier keeps its own rule). Online rooms and rematches use flying kings
 - [ ] Draughts: more rule options (men capturing backwards, majority capture) if you play a local variant
 - [ ] Draughts translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers, especially the rules text and the words for a man and a king
+
+## Whot!
+- [x] Whot! engine (`packages/engine/src/whot.ts`, exported as `whot`): the 54-card deck, six cards each, match shape or number, 1 Hold on, 2 Pick two and 5 Pick three (a same-number card passes the pick on), 8 Suspension, 14 General market (everyone else picks one, you play again), 20 Whot (name the shape), a seeded shuffle, three bot levels. When the market is empty and someone must pick, the game ends and the lowest hand wins. Tested in `test/whot.test.ts` (rules, plus 25 bot games per level and size that must finish with legal moves only)
+- [x] Whot! screen (`/whot`, `components/WhotGame.tsx`): setup (2 to 4 players, you against bots, bot level), table with the market, the top card and the shape asked for, your hand with the playable cards lifted, a shape chooser for Whot, last-card badge, rules dialog, saved game with Continue, counted in the profile. A tile on the game picker
+- [ ] Whot! translations: the new `whot.*` and `home.whotNote` strings in Pidgin, Yorùbá, Igbo and Hausa are English placeholders and need translating
+- [ ] Whot! rules to confirm against how you play it: General market (built as: others pick one, then you play again), pick passing (built as: only the same number passes it on), game end on an empty market (built as: lowest hand wins, no reshuffle), no "Check up" call or penalty for forgetting "Last card"
+- [ ] Whot! still to build: online rooms (`RoomCore` is Ludo and Tycoon only), resign, a time per move, sounds, a how-to-play tutorial, card animation

@@ -7,6 +7,7 @@ import { newGame } from '@/lib/ludo';
 import { loadLudo } from '@/lib/ludo-session';
 import { newGame as newDraughts } from '@/lib/draughts';
 import { loadDraughts } from '@/lib/draughts-session';
+import { loadWhot } from '@/lib/whot-session';
 import { loadSession } from '@/lib/session';
 import { useT } from '@/lib/use-t';
 import { DraughtsBoard } from './DraughtsBoard';
@@ -15,11 +16,11 @@ import { LudoBoard } from './LudoBoard';
 /** The front door: one tile per game, each in that game's own colours. */
 export default function GamePicker() {
   const t = useT();
-  const [saved, setSaved] = useState({ tycoon: false, ludo: false, draughts: false });
+  const [saved, setSaved] = useState({ tycoon: false, ludo: false, draughts: false, whot: false });
 
   useEffect(() => {
     const s = loadSession();
-    setSaved({ tycoon: !!s && s.state.phase !== 'over', ludo: !!loadLudo(), draughts: !!loadDraughts() });
+    setSaved({ tycoon: !!s && s.state.phase !== 'over', ludo: !!loadLudo(), draughts: !!loadDraughts(), whot: !!loadWhot() });
   }, []);
 
   return (
@@ -45,6 +46,13 @@ export default function GamePicker() {
         <b>{t('draughts.title')}</b>
         <span>{t('home.draughtsNote')}</span>
         {saved.draughts && <em>{t('picker.saved')}</em>}
+      </Link>
+
+      <Link href="/whot" className="game-tile whot">
+        <span className="tile-cards" aria-hidden="true"><i>●</i><i>▲</i><i>✚</i><i>■</i><i>★</i></span>
+        <b>{t('whot.title')}</b>
+        <span>{t('home.whotNote')}</span>
+        {saved.whot && <em>{t('picker.saved')}</em>}
       </Link>
     </main>
   );

@@ -14,3 +14,4 @@ export type * from './protocol';
 export * from './room';
 export * as ludo from './ludo';
 export * as draughts from './draughts';
+export * as whot from './whot';
