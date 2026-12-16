@@ -86,4 +86,26 @@ describe('Whot! screen', () => {
       expect(timer()).toBeNull();
     });
   });
+
+  it('walks through a how-to-play tutorial one tap at a time', () => {
+    render(<WhotGame />);
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
+    const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    next(); // intro
+    expect(status()).toMatch(/Tap your circle/);
+    fireEvent.click(screen.getByRole('button', { name: /Pick from the market/ })); // wrong move
+    expect(status()).toMatch(/Not that one/);
+    fireEvent.click(handButtons().find((b) => !b.disabled)!);
+    next();
+    expect(status()).toMatch(/Tap the market/);
+    fireEvent.click(screen.getByRole('button', { name: /Pick from the market/ }));
+    expect(handButtons()).toHaveLength(4);
+    next();
+    expect(status()).toMatch(/triangle 2/);
+    fireEvent.click(handButtons().find((b) => !b.disabled)!);
+    next();
+    expect(status()).toMatch(/Whot card/);
+    fireEvent.click(handButtons().find((b) => !b.disabled)!);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
 });

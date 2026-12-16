@@ -13,6 +13,7 @@ import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
 import { WhotTable, whotStatus } from './WhotTable';
+import { WhotTutorial } from './WhotTutorial';
 
 const BOT_MS = 900;
 const PLAYER_COUNTS = [2, 3, 4] as const;
@@ -20,10 +21,10 @@ type T = ReturnType<typeof useT>;
 
 const RULE_LINES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.win'] as const;
 
-function Setup({ cfg, setCfg, count, setCount, level, setLevel, moveSeconds, setMoveSeconds, onStart, onContinue, t }: {
+function Setup({ cfg, setCfg, count, setCount, level, setLevel, moveSeconds, setMoveSeconds, onStart, onContinue, onLearn, t }: {
   cfg: WhotSeatConfig[]; setCfg: (c: WhotSeatConfig[]) => void; count: number; setCount: (n: number) => void;
   level: BotLevel; setLevel: (l: BotLevel) => void; moveSeconds: number; setMoveSeconds: (s: number) => void;
-  onStart: () => void; onContinue: (() => void) | null; t: T;
+  onStart: () => void; onContinue: (() => void) | null; onLearn: () => void; t: T;
 }) {
   return (
     <main className="screen light whot-theme" style={{ paddingTop: 28 }} aria-label={t('whot.title')}>
@@ -57,6 +58,7 @@ function Setup({ cfg, setCfg, count, setCount, level, setLevel, moveSeconds, set
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         {onContinue && <button className="btn orange" onClick={onContinue}>{t('ludo.continue')}</button>}
         <button className={onContinue ? 'btn ghost' : 'btn orange'} onClick={onStart}>{t('ludo.start')}</button>
+        <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
     </main>
@@ -66,7 +68,7 @@ function Setup({ cfg, setCfg, count, setCount, level, setLevel, moveSeconds, set
 export default function WhotGame() {
   const t = useT();
   useSettings();
-  const [screen, setScreen] = useState<'loading' | 'setup' | 'play'>('loading');
+  const [screen, setScreen] = useState<'loading' | 'setup' | 'play' | 'learn'>('loading');
   const [saved, setSaved] = useState<WhotSession | null>(null);
   const [count, setCount] = useState(2);
   const [cfg, setCfg] = useState<WhotSeatConfig[]>(() => defaultConfig());
@@ -126,7 +128,8 @@ export default function WhotGame() {
   });
 
   if (screen === 'loading') return <main className="screen light whot-theme" aria-busy="true" />;
-  if (screen === 'setup') return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={start} onContinue={saved ? resume : null} t={t} />;
+  if (screen === 'learn') return <WhotTutorial onDone={() => setScreen('setup')} />;
+  if (screen === 'setup') return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={start} onContinue={saved ? resume : null} onLearn={() => setScreen('learn')} t={t} />;
 
   const names = g.hands.map((_, i) => name(i));
   const v = viewFor(g, 0);
