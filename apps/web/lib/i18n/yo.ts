@@ -702,4 +702,8 @@ export const yo: Dict = {
   "draughts.leave": "Kúrò nínú eré",
   "draughts.clock": "{name}: {time} ló kù",
   "draughts.takeBack": "Gba ìjókòó mi padà",
+  "draughts.undo": "Dá padà",
+  "draughts.rematch": "Tún ṣeré",
+  "draughts.rematchWait": "Ń dúró de {name}…",
+  "draughts.rematchAsked": "{name} fẹ́ tún ṣeré",
 };

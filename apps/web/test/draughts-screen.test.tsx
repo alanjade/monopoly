@@ -9,6 +9,7 @@ import DraughtsGame from '@/components/DraughtsGame';
 import GamePicker from '@/components/GamePicker';
 import { loadDraughts } from '@/lib/draughts-session';
 import { newGame } from '@/lib/draughts';
+import * as draughts from '@/lib/draughts';
 import type { Draughts, Piece } from '@/lib/draughts';
 
 const KEY = 'lagos-tycoon:draughts';
@@ -43,6 +44,54 @@ describe('the game picker', () => {
     save(newGame());
     render(<GamePicker />);
     expect(within(screen.getByRole('link', { name: /Draughts/ })).getByText('Game saved')).toBeTruthy();
+  });
+});
+
+describe('undo against the bot', () => {
+  const undo = () => screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
+
+  it('remembers the board before your turn, takes your move and the bot reply back, and is saved with the game', () => {
+    save(newGame());
+    resume();
+    expect(undo().disabled).toBe(true);
+    fireEvent.click(piece('Green man on c3')); fireEvent.click(piece('Move to d4'));
+    expect(read().undo).toHaveLength(1);
+    act(() => { vi.advanceTimersByTime(700); }); // the bot answers
+    expect(read().g.turns).toBe(2);
+    fireEvent.click(undo());
+    expect(read().g.turns).toBe(0);
+    expect(read().undo).toHaveLength(0);
+    expect(piece('Green man on c3')).toBeTruthy();
+    expect(undo().disabled).toBe(true);
+  });
+
+  it('goes back one turn at a time through a saved history', () => {
+    const one = draughts.play(newGame(), { from: sq('c3'), to: sq('d4') });
+    save(newGame());
+    const raw = JSON.parse(window.localStorage.getItem(KEY)!);
+    window.localStorage.setItem(KEY, JSON.stringify({ ...raw, g: { ...one, turn: 0, turns: 2 }, undo: [newGame(), { ...one, turn: 0, turns: 2 }] }));
+    resume();
+    fireEvent.click(undo());
+    expect(read().undo).toHaveLength(1);
+    fireEvent.click(undo());
+    expect(read().undo).toHaveLength(0);
+    expect(read().g.turns).toBe(0);
+  });
+
+  it('goes back before the whole turn when you undo in the middle of a double jump', () => {
+    save(position(['c3'], ['d4', 'f6', 'a7']));
+    resume();
+    fireEvent.click(piece('Jump to e5'));
+    expect(screen.getByRole('status').textContent).toBe('Keep jumping');
+    fireEvent.click(undo());
+    expect(piece('Green man on c3')).toBeTruthy();
+    expect(read().g.chain).toBeNull();
+  });
+
+  it('is not offered when two people share the phone', () => {
+    save(newGame(), { vs: 'two' });
+    resume();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
 

@@ -700,6 +700,10 @@ export const en = {
   "draughts.leave": "Leave game",
   "draughts.clock": "{name}: {time} left",
   "draughts.takeBack": "Take my seat back",
+  "draughts.undo": "Undo",
+  "draughts.rematch": "Play again",
+  "draughts.rematchWait": "Waiting for {name}…",
+  "draughts.rematchAsked": "{name} wants a rematch",
 } as const;
 
 export type Key = keyof typeof en;

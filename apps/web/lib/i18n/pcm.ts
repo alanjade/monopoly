@@ -702,4 +702,8 @@ export const pcm: Dict = {
   "draughts.leave": "Leave game",
   "draughts.clock": "{name}: {time} remain",
   "draughts.takeBack": "Take my seat back",
+  "draughts.undo": "Undo",
+  "draughts.rematch": "Play again",
+  "draughts.rematchWait": "Dey wait for {name}…",
+  "draughts.rematchAsked": "{name} wan play again",
 };

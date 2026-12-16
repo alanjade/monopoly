@@ -50,7 +50,7 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
     // A finished game counts for whoever won it; giving one up counts as a loss.
     const leave = (won: boolean) => { if (recordGame(`room:${code}`, won)) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push('/online'); };
     const iWon = d.g.winner !== null && d.seats[d.g.winner]?.id === me;
-    return <DraughtsOnline room={d} me={me} problem={room.problem} onMove={room.draughtsMove} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
+    return <DraughtsOnline room={d} me={me} problem={room.problem} onMove={room.draughtsMove} onRematch={room.draughtsRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
   const viewer = game ? game.seats.findIndex((s) => s.id === me) : -1;
   if (game && seats && viewer >= 0) {

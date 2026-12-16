@@ -20,6 +20,8 @@ export type ClientMsg =
   | { t: 'lsum'; seat: number; piece: number }
   /** Draughts: take one step (a slide, or one jump of a capture) with the piece on `from`. */
   | { t: 'dmove'; from: number; to: number }
+  /** Draughts: ask to play again with the same opponent, sides swapped. It starts once everyone at the table has asked. */
+  | { t: 'rematch' }
   /** Leave the game for good, on or off your turn. Your streets go back to the bank. */
   | { t: 'resign' }
   /** Say one of the quick replies (index into QUICK_CHATS) to the table. */
@@ -41,7 +43,7 @@ export type ServerMsg =
   /** Ludo rooms send this instead of `state`. */
   | { t: 'lstate'; g: Ludo; seats: RoomSeat[]; hostId: number | null }
   /** Draughts rooms send this instead of `state`. `seats[0]` plays side 0 (Green, moves first), `seats[1]` side 1. */
-  | { t: 'dstate'; g: Draughts; seats: RoomSeat[]; hostId: number | null }
+  | { t: 'dstate'; g: Draughts; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   | { t: 'host'; id: number; name: string }
   | { t: 'chat'; msg: ChatMsg }
   /** The recent messages, sent to a player who has just joined or rejoined a game. */

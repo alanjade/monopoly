@@ -70,7 +70,7 @@ export type RoomError = Extract<ServerMsg, { t: 'error' }>;
 export interface RoomGame { state: GameState; seats: RoomSeat[]; hostId: number | null }
 export interface RoomLudo { g: ludo.Ludo; seats: RoomSeat[]; hostId: number | null }
 /** `seats[0]` plays Green (side 0, moves first) and `seats[1]` Gold. */
-export interface RoomDraughts { g: draughts.Draughts; seats: RoomSeat[]; hostId: number | null }
+export interface RoomDraughts { g: draughts.Draughts; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked to play again. */ rematch: number[] }
 export type GameKind = 'monopoly' | 'ludo' | 'draughts';
 export type Link = 'connecting' | 'open' | 'reconnecting';
 
@@ -91,6 +91,8 @@ export interface RoomApi {
   draughts: RoomDraughts | null;
   /** Draughts: take one step with the piece on `from` (a slide, or one jump). */
   draughtsMove: (step: { from: number; to: number }) => void;
+  /** Draughts: ask to play again; the room starts it once everyone has asked. */
+  draughtsRematch: () => void;
   /** Set when hosting moved to me; clear it with dismissHost. */
   hostNotice: string | null;
   /** A reason the room will not let me in. Final: no more retries. */
@@ -168,7 +170,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
             setGame((g) => ({ state: m.logFrom === undefined ? m.state : { ...m.state, log: restoreLog(g?.state.log, m.state.log, m.logFrom) }, seats: m.seats, hostId: m.hostId }));
             setProblem(null); break;
           case 'lstate': setLudoGame({ g: m.g, seats: m.seats, hostId: m.hostId }); setProblem(null); break;
-          case 'dstate': setDraughtsGame({ g: m.g, seats: m.seats, hostId: m.hostId }); setProblem(null); break;
+          case 'dstate': setDraughtsGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'chats': setChat(m.list); break;
           case 'chat': setChat((c) => [...c, m.msg].slice(-30)); break;
           case 'host': if (m.id === meRef.current) setHostNotice(m.name); break;
@@ -193,7 +195,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
 
   const send = useCallback((m: ClientMsg) => { const ws = wsRef.current; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); }, []);
   return {
-    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), hostNotice, fatal, problem,
+    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), hostNotice, fatal, problem,
     setReady: (ready) => send({ t: 'ready', ready }),
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     act: (action) => send({ t: 'act', action }),

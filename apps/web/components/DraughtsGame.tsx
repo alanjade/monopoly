@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LEVELS, botStep, count, legalSteps, movablePieces, mustCapture, newGame, play, resign, squareName } from '@/lib/draughts';
 import type { Draughts, Level, Side, Step } from '@/lib/draughts';
-import { clearDraughts, defaultSetup, loadDraughts, saveDraughts } from '@/lib/draughts-session';
+import { UNDO_MAX, clearDraughts, defaultSetup, loadDraughts, saveDraughts } from '@/lib/draughts-session';
 import type { DraughtsSetup } from '@/lib/draughts-session';
 import { NAME_MAX, loadName } from '@/lib/profile';
 import { playCue } from '@/lib/sound';
@@ -115,6 +115,7 @@ export default function DraughtsGame() {
   const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'play'>('loading');
   const [setup, setSetup] = useState<DraughtsSetup>(() => defaultSetup());
   const [g, setG] = useState<Draughts>(() => newGame());
+  const [undo, setUndo] = useState<Draughts[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [showRules, setShowRules] = useState(false);
@@ -123,12 +124,12 @@ export default function DraughtsGame() {
 
   useEffect(() => {
     const saved = loadDraughts();
-    if (saved) { setSetup(saved.setup); setG(saved.g); setScreen('resume'); return; }
+    if (saved) { setSetup(saved.setup); setG(saved.g); setUndo(saved.undo); setScreen('resume'); return; }
     setSetup((s) => ({ ...s, names: [loadName() || s.names[0], s.names[1]] }));
     setScreen('setup');
   }, []);
 
-  useEffect(() => { if (screen === 'play') saveDraughts({ g, setup }); }, [g, setup, screen]);
+  useEffect(() => { if (screen === 'play') saveDraughts({ g, setup, undo }); }, [g, setup, undo, screen]);
 
   const over = g.winner !== null || g.draw;
   const vsBot = setup.vs === 'bot';
@@ -137,6 +138,8 @@ export default function DraughtsGame() {
   const name = (side: Side) => setup.names[side].trim() || t(colourKey(side));
 
   const step = (s: Step) => {
+    // Against the bot, remember the board before each of your turns (not each jump of a chain) so Undo can go back to it.
+    if (vsBot && mine && g.chain === null) setUndo((u) => [...u, g].slice(-UNDO_MAX));
     const next = play(g, s);
     setG(next);
     playCue(next.winner !== null ? 'win' : s.over !== undefined ? 'cash' : 'hop');
@@ -164,7 +167,13 @@ export default function DraughtsGame() {
     return () => clearTimeout(id);
   }, [over]);
 
-  const start = () => { setG(newGame()); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
+  const undoMove = () => {
+    const back = undo[undo.length - 1];
+    if (!back) return;
+    setUndo(undo.slice(0, -1)); setG(back); setSelected(null);
+  };
+
+  const start = () => { setG(newGame()); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
 
   if (screen === 'loading') return <main className="screen dark draughts-theme" aria-label={t('draughts.title')} />;
 
@@ -215,6 +224,7 @@ export default function DraughtsGame() {
 
       <div className="lg-tools">
         <button className="chip" onClick={() => setShowRules(true)}>{t('draughts.rules')}</button>
+        {vsBot && !over && <button className="chip" disabled={undo.length === 0} onClick={undoMove}>{t('draughts.undo')}</button>}
         {!over && <button className="chip" onClick={() => setResigning(true)}>{t('draughts.resign')}</button>}
         {!vsBot && <button className="chip" aria-pressed={flipped} onClick={() => setFlipped((f) => !f)}>{t('draughts.flip')}</button>}
         <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>

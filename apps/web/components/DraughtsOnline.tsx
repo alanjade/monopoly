@@ -31,9 +31,9 @@ function AwayNotice({ name, until, isHost, onBot, t }: { name: string; until: nu
  * An online Draughts game. The room owns the rules and the clock; this shows what it sends and sends back one step at a
  * time. You always sit at the bottom, whichever colour the room gave you.
  */
-export default function DraughtsOnline({ room, me, problem, onMove, onTakeBack, onBot, onResign, onLeave }: {
+export default function DraughtsOnline({ room, me, problem, onMove, onRematch, onTakeBack, onBot, onResign, onLeave }: {
   room: RoomDraughts; me: number; problem: string | null;
-  onMove: (step: { from: number; to: number }) => void; onTakeBack: () => void; onBot: (id: number) => void;
+  onMove: (step: { from: number; to: number }) => void; onRematch?: () => void; onTakeBack: () => void; onBot: (id: number) => void;
   onResign: () => void; onLeave: () => void;
 }) {
   const t = useT();
@@ -148,7 +148,13 @@ export default function DraughtsOnline({ room, me, problem, onMove, onTakeBack, 
           <div className="inner">
             <h1>{status}</h1>
             {g.end !== 'none' && <p>{t(`draughts.end.${g.end}` as `draughts.end.${'wiped' | 'blocked' | 'resigned' | 'quiet'}`)}</p>}
-            <button className="btn orange" onClick={onLeave}>{t('common.back')}</button>
+            {onRematch && (room.rematch.includes(me)
+              ? <button className="btn orange" disabled>{t('draughts.rematchWait', { name: name(other) })}</button>
+              : <>
+                  {seats[other] && room.rematch.includes(seats[other]!.id) && <p>{t('draughts.rematchAsked', { name: name(other) })}</p>}
+                  <button className="btn orange" autoFocus onClick={onRematch}>{t('draughts.rematch')}</button>
+                </>)}
+            <button className={onRematch ? 'btn ghost' : 'btn orange'} onClick={onLeave}>{t('common.back')}</button>
           </div>
         </div>
       )}

@@ -96,5 +96,6 @@
 - [x] Resign in both games on one phone. Lagos Tycoon: the pause menu has Resign next to Leave (the person at the table; the others play on, a winner is declared when one is left, and if no person is left the game ends and counts as a loss). Ludo: a Resign chip on the board asks first, then takes that player's colours off (the last player left wins; no person left ends the game). Tested in `test/resign-local.test.tsx`. New strings `ludo.resign`, `ludo.resignConfirm`, `ludo.resignYes` in yo/ig/ha/pcm need a native-speaker check
 - [x] Draughts: English rules on 8×8 (compulsory capture, multi-jumps one hop at a time, crowning), a bot at three levels (changeable in the game), pass and play, rules dialog, resign, save and resume, picker tile
 - [x] Draughts online rooms (two players, a 60 second clock a step, bots for away players, resign), listed in the public rooms
-- [ ] Draughts: an undo for the last move against the bot, a rematch button online, and rule options (flying kings, men capturing backwards, majority capture) if you play a local variant
+- [x] Draughts: Undo against the bot (back to before your last turn, kept when you leave and come back) and an online Play again button (both people ask, sides swap, it counts as a new game for the daily limit)
+- [ ] Draughts: rule options (flying kings, men capturing backwards, majority capture) if you play a local variant
 - [ ] Draughts translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers, especially the rules text and the words for a man and a king

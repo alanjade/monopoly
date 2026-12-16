@@ -333,6 +333,41 @@ export class RoomCore {
     await this.broadcast(l);
   }
 
+  /**
+   * A player asks to play again. Once every person at the table has asked (bots always agree) a new game starts with the
+   * same seats, sides swapped, and it counts as a game of its own against the daily limit.
+   */
+  private async draughtsRematch(ws: RoomSocket, l: LobbyData, id: number): Promise<void> {
+    const g = await this.io.storage.get<draughts.Draughts>('dstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g || (g.winner === null && !g.draw) || !seatIds.includes(id)) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is no finished game to play again.' }); return; }
+    const gate = this.io.gate;
+    const userId = l.members.find((m) => m.id === id)?.userId;
+    if (gate && userId) {
+      try {
+        const v = await gate.check(userId);
+        if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit }); return; }
+      } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
+    }
+    const asked = (await this.io.storage.get<number[]>('drematch')) ?? [];
+    if (!asked.includes(id)) asked.push(id);
+    const everyone = seatIds.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot);
+    if (everyone) {
+      await this.settle(); // the game that just ended is counted before the next begins
+      const users: Record<number, string> = {};
+      for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+      await this.io.storage.put({ dstate: draughts.newGame(), seatIds: [...seatIds].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.delete('drematch');
+      await this.io.storage.delete('draughtsAt');
+    } else {
+      await this.io.storage.put('drematch', asked);
+    }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
   /** One alarm: the next seat hold or game clock to run out, or (with nobody connected) the end of the idle time. */
   private async schedule(l: LobbyData, closing?: RoomSocket): Promise<void> {
     const open = this.io.sockets().filter((s) => s !== closing).length;
@@ -406,7 +441,8 @@ export class RoomCore {
     if (l.game === 'draughts') {
       const g = await this.io.storage.get<draughts.Draughts>('dstate');
       if (!g) return;
-      this.everyone({ t: 'dstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId });
+      const asked = (await this.io.storage.get<number[]>('drematch')) ?? [];
+      this.everyone({ t: 'dstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
       if (g.winner !== null || g.draw) await this.settle();
       return;
     }
@@ -491,6 +527,8 @@ export class RoomCore {
       } else if (msg.t === 'dmove') {
         if (l.game !== 'draughts') throw new Error('This is not a Draughts room.');
         await this.draughtsAct(ws, l, id, msg);
+      } else if (msg.t === 'rematch' && l.game === 'draughts') {
+        await this.draughtsRematch(ws, l, id);
       } else if (msg.t === 'resign' && l.game === 'draughts') {
         const g = await this.io.storage.get<draughts.Draughts>('dstate');
         const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];

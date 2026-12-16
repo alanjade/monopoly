@@ -702,4 +702,8 @@ export const ig: Dict = {
   "draughts.leave": "Hapụ egwuregwu",
   "draughts.clock": "{name}: {time} fọdụrụ",
   "draughts.takeBack": "Weghachite m oche m",
+  "draughts.undo": "Wepụ",
+  "draughts.rematch": "Gwuo ọzọ",
+  "draughts.rematchWait": "Na-echere {name}…",
+  "draughts.rematchAsked": "{name} chọrọ igwu ọzọ",
 };

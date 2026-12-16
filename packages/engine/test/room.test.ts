@@ -303,6 +303,21 @@ describe('RoomCore', () => {
       expect(seatsOf(back)[0]!.bot).toBe(false);
     });
 
+    it('plays again with the sides swapped once both people have asked, and not before the game is over', async () => {
+      const r = await draughtsRoom(); await r.host.say({ t: 'start' });
+      await r.host.say({ t: 'rematch' });
+      expect(r.host.last('error')?.code).toBe('bad_request'); // nothing has finished
+      const before = seatsOf(r.host).map((s) => s.id);
+      await sideOf(r, 1).say({ t: 'resign' });
+      await r.host.say({ t: 'rematch' });
+      expect(r.host.last('dstate')!.rematch).toEqual([r.host.last('welcome')!.id]);
+      expect(gameOf(r.host).winner).toBe(0); // still the old game
+      await r.guest.say({ t: 'rematch' });
+      expect(gameOf(r.host)).toMatchObject({ turns: 0, winner: null });
+      expect(r.host.last('dstate')!.rematch).toBeUndefined();
+      expect(seatsOf(r.host).map((s) => s.id)).toEqual([...before].reverse());
+    });
+
     it('does not let Monopoly or Ludo messages cross into a Draughts room', async () => {
       const r = await draughtsRoom(); await r.host.say({ t: 'start' });
       await r.host.say({ t: 'act', action: { type: 'ROLL' } });

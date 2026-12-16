@@ -6,7 +6,10 @@ import type { Draughts, Level, Side } from './draughts';
  * `names`: one per side.
  */
 export interface DraughtsSetup { vs: 'bot' | 'two'; you: Side; names: [string, string]; level: Level }
-export interface DraughtsSession { g: Draughts; setup: DraughtsSetup; savedAt: number }
+/** `undo`: the game as it stood before each of the player's turns against the bot, newest last. */
+export interface DraughtsSession { g: Draughts; setup: DraughtsSetup; undo: Draughts[]; savedAt: number }
+
+export const UNDO_MAX = 20;
 
 const KEY = 'lagos-tycoon:draughts';
 
@@ -46,6 +49,7 @@ export function loadDraughts(): DraughtsSession | null {
     const u = s.setup;
     if (!u || (u.vs !== 'bot' && u.vs !== 'two') || !isSide(u.you) || !LEVELS.includes(u.level)
       || !Array.isArray(u.names) || u.names.length !== 2 || !u.names.every((n) => typeof n === 'string')) return null;
+    s.undo = Array.isArray(s.undo) ? s.undo.filter(isGame).slice(-UNDO_MAX) : [];
     return s;
   } catch { return null; }
 }

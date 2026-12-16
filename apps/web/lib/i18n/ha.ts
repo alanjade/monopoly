@@ -702,4 +702,8 @@ export const ha: Dict = {
   "draughts.leave": "Bar wasa",
   "draughts.clock": "{name}: saura {time}",
   "draughts.takeBack": "Mayar mini da kujerata",
+  "draughts.undo": "Janye",
+  "draughts.rematch": "Sake wasa",
+  "draughts.rematchWait": "Ana jiran {name}…",
+  "draughts.rematchAsked": "{name} yana son sake wasa",
 };
