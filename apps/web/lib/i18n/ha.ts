@@ -36,6 +36,7 @@ export const ha: Dict = {
 
   'profile.aria': 'Bayani', 'profile.player': 'Ɗan wasa', 'profile.since': 'Yana wasa tun {date}', 'profile.new': 'Sabon ɗan wasa',
   'profile.record': 'Bayanan wasanka', 'profile.games': 'Wasanni', 'profile.wins': 'Nasara', 'profile.rate': 'Kashi na nasara',
+  'profile.byGame': 'Ta wasa', 'profile.gameLine': '{wins} nasara cikin {games}',
   'profile.token': 'Alama', 'profile.tokenAria': 'Launin alama', 'profile.tokenNote': 'Za a yi amfani da shi a wasanni sababbi, a wannan wayar da kuma ta intanet.',
   'profile.savedHere': 'An ajiye bayanan wasanka a wannan wayar.',
   'profile.signedInAs': 'Ka shiga a matsayin', 'profile.keptOnline': 'Ana adana maka bayanan wasanka ta intanet.', 'profile.signOut': 'Fita',

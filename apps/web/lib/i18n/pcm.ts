@@ -36,6 +36,7 @@ export const pcm: Dict = {
 
   'profile.aria': 'Profile', 'profile.player': 'Player', 'profile.since': 'E start since {date}', 'profile.new': 'New player',
   'profile.record': 'Your record', 'profile.games': 'Games', 'profile.wins': 'Wins', 'profile.rate': 'Win rate',
+  'profile.byGame': 'By game', 'profile.gameLine': '{wins} win for {games}',
   'profile.token': 'Token', 'profile.tokenAria': 'Token colour', 'profile.tokenNote': 'Dem go use am for you for new games, for dis phone and online.',
   'profile.savedHere': 'Dem save your record for dis phone.',
   'profile.signedInAs': 'You don sign in as', 'profile.keptOnline': 'Dem dey keep your record for you online.', 'profile.signOut': 'Sign out',

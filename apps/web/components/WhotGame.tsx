@@ -112,7 +112,7 @@ export default function WhotGame() {
   }, [screen, g]);
 
   useEffect(() => { if (screen === 'play') saveWhot({ id, g, cfg, level, moveSeconds }); }, [screen, id, g, cfg, level, moveSeconds]);
-  useEffect(() => { if (screen === 'play' && g.winner !== null) recordGame(`whot:${id}`, g.winner === 0); }, [screen, g.winner, id]);
+  useEffect(() => { if (screen === 'play' && g.winner !== null) recordGame(`whot:${id}`, g.winner === 0, 'whot'); }, [screen, g.winner, id]);
 
   const start = () => {
     const mineName = cfg[0]!.name.trim();

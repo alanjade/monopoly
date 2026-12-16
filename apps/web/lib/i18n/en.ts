@@ -34,6 +34,7 @@ export const en = {
 
   'profile.aria': 'Profile', 'profile.player': 'Player', 'profile.since': 'Plays since {date}', 'profile.new': 'New player',
   'profile.record': 'Your record', 'profile.games': 'Games', 'profile.wins': 'Wins', 'profile.rate': 'Win rate',
+  'profile.byGame': 'By game', 'profile.gameLine': '{wins} won of {games}',
   'profile.token': 'Token', 'profile.tokenAria': 'Token colour', 'profile.tokenNote': 'Used for you in new games, on this phone and online.',
   'profile.savedHere': 'Your record is saved on this phone.',
   'profile.signedInAs': 'Signed in as', 'profile.keptOnline': 'Your record is kept for you online.', 'profile.signOut': 'Sign out',

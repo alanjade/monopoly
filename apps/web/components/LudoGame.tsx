@@ -10,8 +10,8 @@ import { clockText, useCountdown } from '@/lib/countdown';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
+import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
-import { NAME_MAX, gameId, loadName, recordGame, saveName } from '@/lib/profile';
 import { useLudoWalk } from '@/lib/ludo-walk';
 import { playCue } from '@/lib/sound';
 import { Die } from './Dice';
@@ -170,6 +170,8 @@ export default function LudoGame() {
   const [choose, setChoose] = useState<Pick[] | null>(null);
   /** The player whose pill was tapped, to change them in the middle of the game. */
   const [editing, setEditing] = useState<number | null>(null);
+  /** Names this game for the profile's record, so it is counted once. */
+  const gameKey = useRef('');
 
   const { shown: onBoard, walking } = useLudoWalk(g.pieces, g.hands);
 
@@ -221,24 +223,23 @@ export default function LudoGame() {
     setG(next); setPicked(null); setTimeUp(null);
   };
 
-  const gid = useRef(gameId()); // names this game for the profile's record
   const start = (n = count) => {
-    keepName();
-    gid.current = gameId();
+    keepName(); gameKey.current = `ludo:${Date.now()}`;
     const game = newGame(n, 1, mode);
     setCount(n); setG(game); setShown([1, 1]); setPicked(null); setScreen('play');
     saveLudo({ g: game, cfg, level, moveSeconds });
   };
-  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setMoveSeconds(s.moveSeconds ?? DEFAULT_MOVE_SECONDS); setCount(s.g.hands.length); setMode(s.g.mode); setG(s.g); setShown(s.g.dice ?? [1, 1]); setScreen('play'); };
+  const resume = (s: LudoSession) => { setCfg(s.cfg); setLevel(s.level); setMoveSeconds(s.moveSeconds ?? DEFAULT_MOVE_SECONDS); setCount(s.g.hands.length); setMode(s.g.mode); setG(s.g); setShown(s.g.dice ?? [1, 1]); gameKey.current = `ludo:${s.savedAt}`; setScreen('play'); };
+
+  // A finished game goes on the profile once: it is the first person's (the first human seat's) win or loss.
+  useEffect(() => {
+    if (screen !== 'play' || g.winner === null || !gameKey.current) return;
+    const me = g.hands.find((h) => !cfg[h[0]!]!.bot)?.[0];
+    if (me === undefined) return;
+    if (recordGame(gameKey.current, handOf(g, g.winner)[0] === me, 'ludo')) pushSoon();
+  }, [screen, g.winner]);
 
   useEffect(() => { if (screen === 'play') saveLudo({ g, cfg, level, moveSeconds }); }, [g, cfg, level, moveSeconds, screen]);
-  // A finished game goes on the profile once. The profile belongs to the first person at the table; a game of bots alone does not count.
-  useEffect(() => {
-    if (screen !== 'play' || g.winner === null) return;
-    const mine = g.hands.findIndex((h) => human(h[0]!));
-    if (mine >= 0 && recordGame(`ludo:${gid.current}`, g.hands[mine]!.includes(g.winner))) pushSoon();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, g.winner]);
 
   const doRoll = (auto = false) => {
     if (!auto) setTimeUp(null);

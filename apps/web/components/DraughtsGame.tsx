@@ -6,7 +6,7 @@ import { LEVELS, botStep, count, legalSteps, movablePieces, mustCapture, newGame
 import type { Draughts, Level, Side, Step } from '@/lib/draughts';
 import { UNDO_MAX, clearDraughts, defaultSetup, loadDraughts, saveDraughts } from '@/lib/draughts-session';
 import type { DraughtsSetup } from '@/lib/draughts-session';
-import { NAME_MAX, gameId, loadName, recordGame } from '@/lib/profile';
+import { NAME_MAX, loadName, recordGame } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
 import { playCue } from '@/lib/sound';
 import { useSettings } from '@/lib/use-settings';
@@ -148,13 +148,15 @@ export default function DraughtsGame() {
   useEffect(() => { if (screen === 'play') saveDraughts({ g, setup, undo }); }, [g, setup, undo, screen]);
 
   const over = g.winner !== null || g.draw;
+  // A finished game against the bot goes on the profile once (a draw counts as no win). Two people sharing a phone: nobody's record.
+  const gameKey = useRef('');
+  useEffect(() => {
+    if (screen !== 'play' || !over || setup.vs !== 'bot') return;
+    gameKey.current ||= `draughts:${Date.now()}`;
+    if (recordGame(gameKey.current, g.winner === setup.you, 'draughts')) pushSoon();
+  }, [screen, over]);
   const vsBot = setup.vs === 'bot';
   const mine = screen === 'play' && !over && (!vsBot || g.turn === setup.you);
-  // A finished game, a draw or a resignation goes on the profile once. The profile belongs to you against the bot, otherwise to the first player.
-  useEffect(() => {
-    if (screen === 'play' && over && recordGame(`draughts:${gid.current}`, g.winner === (vsBot ? setup.you : 0))) pushSoon();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, over]);
   const perspective: Side = vsBot ? setup.you : flipped ? 1 : 0;
   const name = (side: Side) => setup.names[side].trim() || t(colourKey(side));
 
@@ -194,8 +196,7 @@ export default function DraughtsGame() {
     setUndo(undo.slice(0, -1)); setG(back); setSelected(null);
   };
 
-  const gid = useRef(gameId()); // names this game for the profile's record
-  const start = () => { gid.current = gameId(); setG(newGame(setup.flying, { backward: setup.backward, majority: setup.majority })); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
+  const start = () => { gameKey.current = ''; setG(newGame(setup.flying, { backward: setup.backward, majority: setup.majority })); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
 
   if (screen === 'loading') return <main className="screen dark draughts-theme" aria-label={t('draughts.title')} />;
 

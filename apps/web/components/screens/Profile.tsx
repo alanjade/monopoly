@@ -1,14 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PLAYER_COLORS } from '@lagos/engine';
 import { authConfigured, loadAuth, signOut } from '@/lib/auth';
 import type { Key } from '@/lib/i18n';
 import type { AuthSession } from '@/lib/auth';
 import { pushSoon, syncProfile } from '@/lib/cloud';
-import { NAME_MAX, loadName, loadProfile, saveColor, saveName, sinceLabel, winRate } from '@/lib/profile';
+import { GAME_IDS, NAME_MAX, loadName, loadProfile, saveColor, saveName, sinceLabel, winRate } from '@/lib/profile';
 import type { Profile } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
 
@@ -24,9 +23,6 @@ function Stat({ figure, label }: { figure: string; label: string }) {
 /** Name, token colour and record, saved on this phone. Wins and games are counted when a game ends. */
 export function ProfileScreen() {
   const t = useT();
-  const router = useRouter();
-  // The profile belongs to every game, so Back goes to wherever it was opened from, or to the game list.
-  const back = () => (window.history.length > 1 ? router.back() : router.push('/'));
   const [name, setName] = useState('');
   const [p, setP] = useState<Profile | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the draft while the name is being edited
@@ -63,6 +59,20 @@ export function ProfileScreen() {
         <Stat figure={`${winRate(p)}%`} label={t('profile.rate')} />
       </div>
 
+      {GAME_IDS.some((id) => p.by[id]) && (
+        <div className="card" aria-label={t('profile.byGame')}>
+          <b style={{ fontSize: 13 }}>{t('profile.byGame')}</b>
+          <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {GAME_IDS.filter((id) => p.by[id]).map((id) => (
+              <li key={id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14 }}>
+                <span>{id === 'tycoon' ? 'Lagos Tycoon' : t(`${id}.title` as Key)}</span>
+                <span>{t('profile.gameLine', { wins: p.by[id]!.wins, games: p.by[id]!.games })}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="card">
         <b style={{ fontSize: 13 }}>{t('profile.token')}</b>
         <div role="radiogroup" aria-label={t('profile.tokenAria')} style={{ display: 'flex', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
@@ -87,7 +97,7 @@ export function ProfileScreen() {
 
       {editing === null ? (
         <div className="btns spacer">
-          <button className="btn ghost" onClick={back}>{t('common.back')}</button>
+          <Link href="/" className="btn ghost">{t('common.back')}</Link>
           <button className="btn orange" onClick={() => setEditing(name)}>{t('profile.editName')}</button>
         </div>
       ) : (

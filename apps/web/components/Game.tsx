@@ -236,7 +236,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     const me = viewer ?? over.seats.findIndex((x) => !x.bot);
     if (me < 0) return;
     const key = remote?.gameId ?? over.id ?? `local:${over.seats.map((x) => x.name).join(',')}:${over.state.round}:${over.state.log.length}`;
-    if (recordGame(key, over.state.winner === me)) { pushSoon(); if (remote) noteOnlineFinish(); }
+    if (recordGame(key, over.state.winner === me, 'tycoon')) { pushSoon(); if (remote) noteOnlineFinish(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over?.state.winner, viewer]);
 
@@ -296,7 +296,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
     const rest = seats.some((x, i) => !x.bot && !next.players[i]!.bankrupt);
     if (!rest && next.phase !== 'over') {
       const key = session!.id ?? `local:${seats.map((x) => x.name).join(',')}:${state.round}:${state.log.length}`;
-      if (recordGame(key, false)) pushSoon();
+      if (recordGame(key, false, 'tycoon')) pushSoon();
       clearSession();
       router.push('/tycoon');
       return;

@@ -36,6 +36,7 @@ export const ig: Dict = {
 
   'profile.aria': 'Profaịlụ', 'profile.player': 'Onye egwuregwu', 'profile.since': 'Na-egwu kemgbe {date}', 'profile.new': 'Onye egwuregwu ọhụrụ',
   'profile.record': 'Ndekọ gị', 'profile.games': 'Egwuregwu', 'profile.wins': 'Mmeri', 'profile.rate': 'Pasent mmeri',
+  'profile.byGame': 'Site na egwuregwu', 'profile.gameLine': '{wins} meriri n’ime {games}',
   'profile.token': 'Token', 'profile.tokenAria': 'Agba token', 'profile.tokenNote': 'A ga-eji ya maka gị n’egwuregwu ọhụrụ, na ekwentị a na n’ịntanetị.',
   'profile.savedHere': 'Echekwara ndekọ gị na ekwentị a.',
   'profile.signedInAs': 'Ị banyela dị ka', 'profile.keptOnline': 'A na-edebe ndekọ gị maka gị n’ịntanetị.', 'profile.signOut': 'Pụọ',

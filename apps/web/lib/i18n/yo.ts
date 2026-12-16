@@ -36,6 +36,7 @@ export const yo: Dict = {
 
   'profile.aria': 'Àkọọ́lẹ̀', 'profile.player': 'Ẹlẹ́ṣeré', 'profile.since': 'Ń ṣeré láti {date}', 'profile.new': 'Ẹlẹ́ṣeré tuntun',
   'profile.record': 'Ìkọsílẹ̀ rẹ', 'profile.games': 'Ìṣeré', 'profile.wins': 'Ìṣẹ́gun', 'profile.rate': 'Ìpín ìṣẹ́gun',
+  'profile.byGame': 'Ní ìṣeré kọ̀ọ̀kan', 'profile.gameLine': '{wins} ìṣẹ́gun nínú {games}',
   'profile.token': 'Àmì ẹni', 'profile.tokenAria': 'Àwọ̀ àmì ẹni', 'profile.tokenNote': 'A máa lò ó fún ọ nínú ìṣeré tuntun, lórí fóònù yìí àti lórí íńtánẹ́ẹ̀tì.',
   'profile.savedHere': 'A fi ìkọsílẹ̀ rẹ pamọ́ sórí fóònù yìí.',
   'profile.signedInAs': 'O ti wọlé gẹ́gẹ́ bí', 'profile.keptOnline': 'A ń pa ìkọsílẹ̀ rẹ mọ́ fún ọ lórí íńtánẹ́ẹ̀tì.', 'profile.signOut': 'Jáde',

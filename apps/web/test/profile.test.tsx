@@ -78,3 +78,23 @@ describe('profile in games', () => {
     expect(screen.getByDisplayValue('Ife')).toBeTruthy();
   });
 });
+
+describe('record by game', () => {
+  it('keeps each game on its own as well as in the totals', () => {
+    recordGame('a', true, 'ludo'); recordGame('b', false, 'ludo'); recordGame('c', true, 'whot'); recordGame('d', true);
+    const p = loadProfile();
+    expect([p.games, p.wins]).toEqual([4, 3]);
+    expect(p.by).toEqual({ ludo: { games: 2, wins: 1 }, whot: { games: 1, wins: 1 } });
+    expect(recordGame('a', true, 'ludo')).toBe(false);
+    expect(loadProfile().by.ludo!.games).toBe(2);
+  });
+  it('the profile screen lists the games played and goes back to the games list', () => {
+    recordGame('a', true, 'ludo'); recordGame('b', false, 'tycoon');
+    render(<ProfileScreen />);
+    const by = screen.getByLabelText('By game');
+    expect(by.textContent).toContain('Ludo');
+    expect(by.textContent).toContain('1 won of 1');
+    expect(by.textContent).toContain('Lagos Tycoon');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/');
+  });
+});
