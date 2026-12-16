@@ -13,7 +13,7 @@ export function ruleLines(rules?: WhotRules) { return [...BASE_RULES, ...houseRu
 /** Only the lines for house rules that are switched on (none for the classic game). */
 export function houseRuleLines(rules?: WhotRules) {
   const r = cleanRules(rules);
-  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : [])];
+  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : []), ...(r.noSpecialOut ? (['whot.r.noSpecialOut'] as const) : []), ...(r.replenish ? (['whot.r.replenish'] as const) : [])];
 }
 
 /** The two house rules as switches, for the screen where a game is set up. */
@@ -24,6 +24,8 @@ export function RuleSwitches({ rules, onChange, t }: { rules: WhotRules; onChang
       <div className="lg-levels" role="group" aria-label={t('whot.houseRules')}>
         <button className="chip" aria-pressed={rules.passOn} onClick={() => onChange({ ...rules, passOn: !rules.passOn })}>{t('whot.rule.passOn')}</button>
         <button className="chip" aria-pressed={rules.defend3} onClick={() => onChange({ ...rules, defend3: !rules.defend3 })}>{t('whot.rule.defend3')}</button>
+        <button className="chip" aria-pressed={rules.noSpecialOut} onClick={() => onChange({ ...rules, noSpecialOut: !rules.noSpecialOut })}>{t('whot.rule.noSpecialOut')}</button>
+        <button className="chip" aria-pressed={rules.replenish} onClick={() => onChange({ ...rules, replenish: !rules.replenish })}>{t('whot.rule.replenish')}</button>
       </div>
     </div>
   );

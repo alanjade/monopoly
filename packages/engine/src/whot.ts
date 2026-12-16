@@ -18,6 +18,9 @@ import type { BotLevel } from './bots';
  * House rules (`WhotRules`, chosen when the game starts; the default is the classic game described above):
  *   passOn   off: a 2 or a 5 cannot be passed on, whoever is hit picks the whole pile
  *   defend3  on: a 5 played on Pick three defends: nobody picks and play goes on to the next player, instead of passing it on
+ *   noSpecialOut  on (the default): the last card cannot be 1, 2, 5, 8, 14 or Whot. A player left with one of those must pick instead
+ *   replenish     on: when the market runs out, the played cards (all but the top one) are shuffled back into it, so the game
+ *                 goes on until someone wins. Off: an empty market closes the game (lowest hand wins)
  *
  * The first to play their last card wins. When the market is empty and someone has to pick, the market is closed: the
  * game ends and the player with the lowest total in hand wins (Whot counts 20).
@@ -32,12 +35,17 @@ export interface WhotRules {
   passOn: boolean;
   /** Pick three can be defended with another 5: nobody picks (false unless switched on). */
   defend3: boolean;
+  /** The last card may not be a special one (1, 2, 5, 8, 14 or Whot): you cannot go out on it (true unless switched off). */
+  noSpecialOut: boolean;
+  /** An empty market is refilled from the played cards instead of closing the game (false unless switched on). */
+  replenish: boolean;
 }
-export const CLASSIC: WhotRules = { passOn: true, defend3: false };
+export const CLASSIC: WhotRules = { passOn: true, defend3: false, noSpecialOut: true, replenish: false };
 /** Whatever a client or an old save sent, as a complete set of rules. */
 export const cleanRules = (r: unknown): WhotRules => {
   const x = (r && typeof r === 'object' ? r : {}) as Partial<WhotRules>;
-  return { passOn: typeof x.passOn === 'boolean' ? x.passOn : CLASSIC.passOn, defend3: typeof x.defend3 === 'boolean' ? x.defend3 : CLASSIC.defend3 };
+  return { passOn: typeof x.passOn === 'boolean' ? x.passOn : CLASSIC.passOn, defend3: typeof x.defend3 === 'boolean' ? x.defend3 : CLASSIC.defend3,
+    noSpecialOut: typeof x.noSpecialOut === 'boolean' ? x.noSpecialOut : CLASSIC.noSpecialOut, replenish: typeof x.replenish === 'boolean' ? x.replenish : CLASSIC.replenish };
 };
 
 /** The numbers each shape has in a standard Whot deck. */
@@ -63,6 +71,8 @@ export const buildDeck = (): Card[] => {
 
 /** Numbers that do something when played. The first card turned over is never one of these. */
 export const isSpecial = (c: Card): boolean => c.n === 1 || c.n === 2 || c.n === 5 || c.n === 8 || c.n === 14 || c.shape === 'whot';
+/** Cards you cannot go out on (when `noSpecialOut` is on): Hold on, Pick two, Pick three, Suspension, General market and Whot. */
+export const noOut = (c: Card): boolean => c.shape === 'whot' || c.n === 1 || c.n === 2 || c.n === 5 || c.n === 8 || c.n === 14;
 export const isPick = (c: Card): boolean => c.shape !== 'whot' && (c.n === 2 || c.n === 5);
 
 export interface LastEvent {
@@ -127,10 +137,12 @@ export const clone = (g: Whot): Whot => ({ ...g, hands: g.hands.map((h) => [...h
 export const topCard = (g: Whot): Card => g.pile[g.pile.length - 1]!;
 
 /** What decides whether a card can be played: the same in the full game and in one player's view of it. */
-interface Table { winner: number | null; pick: number; pickN: number | null; want: Shape | null; top: Card; rules?: WhotRules }
+interface Table { /** Cards the player holds, including this one. */ size: number; winner: number | null; pick: number; pickN: number | null; want: Shape | null; top: Card; rules?: WhotRules }
 
 const fits = (t: Table, c: Card): boolean => {
   if (t.winner !== null) return false;
+  // Going out on a special card is not allowed: with one card left, a special one cannot be played.
+  if (t.size === 1 && cleanRules(t.rules).noSpecialOut && noOut(c)) return false;
   // Owing cards: only the same number passes it on (Whot does not), unless the rules take that away. A 5 may still defend Pick three.
   if (t.pick > 0) {
     const r = cleanRules(t.rules);
@@ -142,7 +154,7 @@ const fits = (t: Table, c: Card): boolean => {
 };
 
 /** Can the player on turn play this card now? */
-export const canPlay = (g: Whot, c: Card): boolean => fits({ winner: g.winner, pick: g.pick, pickN: g.pickN, want: g.want, top: topCard(g), rules: g.rules }, c);
+export const canPlay = (g: Whot, c: Card): boolean => fits({ size: g.hands[g.turn]!.length, winner: g.winner, pick: g.pick, pickN: g.pickN, want: g.want, top: topCard(g), rules: g.rules }, c);
 
 export const playable = (g: Whot): Card[] => g.hands[g.turn]!.filter((c) => canPlay(g, c));
 
@@ -159,10 +171,19 @@ export function bestShape(hand: readonly Card[]): Shape {
   return best;
 }
 
+/** With `replenish` on and the market empty: shuffle the played cards, all but the top one, back into it. */
+function refill(g: Whot): void {
+  if (g.market.length > 0 || g.pile.length < 2 || !cleanRules(g.rules).replenish) return;
+  const top = g.pile.pop()!;
+  const [cards, seed] = shuffle(g.pile, g.seed);
+  g.market = cards; g.pile = [top]; g.seed = seed;
+}
+
 /** Take up to `n` cards from the market for a seat. Returns how many were taken. */
 function take(g: Whot, seat: number, n: number): number {
   let got = 0;
   for (let i = 0; i < n; i++) {
+    refill(g);
     const c = g.market.pop();
     if (!c) break;
     g.hands[seat]!.push(c);
@@ -227,6 +248,7 @@ export function draw(g: Whot): Whot {
   if (g.winner !== null) throw new Error('game over');
   const x = clone(g);
   const seat = x.turn;
+  refill(x);
   if (x.market.length === 0) { x.winner = blockedWinner(x); x.last = { seat, kind: 'draw', n: 0 }; return x; }
   const owed = x.pick > 0;
   const got = take(x, seat, owed ? x.pick : 1);
@@ -286,7 +308,7 @@ export function viewFor(g: Whot, seat: number): WhotView {
 }
 
 /** Can this card be played on the table the view shows? (Only the player on turn may, and the room checks that.) */
-export const canPlayView = (v: WhotView, c: Card): boolean => fits(v, c);
+export const canPlayView = (v: WhotView, c: Card): boolean => fits({ ...v, size: v.hand.length }, c);
 
 export function reduce(g: Whot, a: Action): Whot {
   return a.type === 'play' ? play(g, a.card, a.want) : draw(g);
