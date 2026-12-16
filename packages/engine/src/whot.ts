@@ -22,8 +22,9 @@ import type { BotLevel } from './bots';
  *   replenish     on: when the market runs out, the played cards (all but the top one) are shuffled back into it, so the game
  *                 goes on until someone wins. Off: an empty market closes the game (lowest hand wins)
  *
- * The first to play their last card wins. When the market is empty and someone has to pick, the market is closed: the
- * game ends and the player with the lowest total in hand wins (Whot counts 20).
+ * The first to play their last card wins. When someone has to pick more cards than the market has left (one card, the
+ * whole Pick two or Pick three owed, or a General market for everyone), the market is closed: the game ends at once,
+ * nobody picks, and the player with the lowest total in hand wins (Whot counts 20).
  */
 export type Shape = 'circle' | 'triangle' | 'cross' | 'square' | 'star';
 export const SHAPES: readonly Shape[] = ['circle', 'triangle', 'cross', 'square', 'star'];
@@ -179,6 +180,15 @@ function refill(g: Whot): void {
   g.market = cards; g.pile = [top]; g.seed = seed;
 }
 
+/** Cards that can still be picked: what is in the market, plus (with `replenish`) the played cards below the top one. */
+const supply = (g: Whot): number => g.market.length + (cleanRules(g.rules).replenish ? Math.max(0, g.pile.length - 1) : 0);
+
+/** The market is closed: the game ends and the lowest hand wins. */
+function close(g: Whot, seat: number): Whot {
+  g.winner = blockedWinner(g); g.pick = 0; g.pickN = null; g.last = { seat, kind: 'draw', n: 0 };
+  return g;
+}
+
 /** Take up to `n` cards from the market for a seat. Returns how many were taken. */
 function take(g: Whot, seat: number, n: number): number {
   let got = 0;
@@ -231,7 +241,8 @@ export function play(g: Whot, cardId: number, want?: Shape): Whot {
   if (card.n === 1) { return x; } // hold on: the same player plays again
   if (card.n === 8) { x.turn = next(x, 2); return x; } // suspension: the next player misses a turn
   if (card.n === 14) {
-    // General market: everyone else picks one card, then the player plays again.
+    // General market: everyone else picks one card, then the player plays again. Too few cards left: the market closes.
+    if (supply(x) < active(x).length - 1) return close(x, seat);
     for (let p = 0; p < x.players; p++) if (p !== seat && !isOut(x, p)) take(x, p, 1);
     x.last = { seat, kind: 'market', card };
     return x;
@@ -248,9 +259,8 @@ export function draw(g: Whot): Whot {
   if (g.winner !== null) throw new Error('game over');
   const x = clone(g);
   const seat = x.turn;
-  refill(x);
-  if (x.market.length === 0) { x.winner = blockedWinner(x); x.last = { seat, kind: 'draw', n: 0 }; return x; }
   const owed = x.pick > 0;
+  if (supply(x) < (owed ? x.pick : 1)) return close(x, seat);
   const got = take(x, seat, owed ? x.pick : 1);
   x.last = { seat, kind: owed ? 'penalty' : 'draw', n: got };
   x.pick = 0; x.pickN = null;

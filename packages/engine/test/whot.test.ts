@@ -269,3 +269,29 @@ describe('whot: replenishing the market', () => {
     expect(whot.draw(spent({ rules, pile: [c(50, 'circle', 4)] })).winner).not.toBeNull();
   });
 });
+
+describe('whot: the market closes when a player has to pick more than is left', () => {
+  const hands = () => [[c(1, 'circle', 3), c(2, 'cross', 7)], [c(3, 'star', 3), c(4, 'star', 2), c(5, 'star', 7)]];
+  const top = c(50, 'circle', 4);
+  it('owing more than the market holds: the game ends, nobody picks, the lowest hand wins', () => {
+    const g = whot.draw(rig(hands(), top, { market: [c(100, 'star', 3)], pick: 3, pickN: 2 }));
+    expect(g.winner).toBe(0);
+    expect(g.hands[0]).toHaveLength(2);
+    expect(g.market).toHaveLength(1);
+  });
+  it('one card to pick and none left: the game ends', () => {
+    expect(whot.draw(rig(hands(), top, { market: [] })).winner).toBe(0);
+  });
+  it('a General market that the market cannot cover ends the game before anyone picks', () => {
+    const g = rig([[c(1, 'circle', 14), c(2, 'cross', 7)], hands()[1]!, [c(6, 'star', 1), c(7, 'star', 5)]], top, { market: [c(100, 'star', 3)] });
+    const end = whot.play(g, 1);
+    expect(end.winner).not.toBeNull();
+    expect(end.hands.map((h) => h.length)).toEqual([1, 3, 2]);
+  });
+  it('a General market the market can cover is dealt as usual', () => {
+    const g = rig([[c(1, 'circle', 14), c(2, 'cross', 7)], hands()[1]!], top, { market: [c(100, 'star', 3)] });
+    const after = whot.play(g, 1);
+    expect(after.winner).toBeNull();
+    expect(after.hands[1]).toHaveLength(4);
+  });
+});

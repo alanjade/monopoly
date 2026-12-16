@@ -145,7 +145,7 @@ export default function WhotGame() {
 
   const names = g.hands.map((_, i) => name(i));
   const v = viewFor(g, 0);
-  const closed = g.winner !== null && g.market.length === 0 && g.last?.kind === 'draw' && g.last.n === 0;
+  const closed = g.winner !== null && g.last?.kind === 'draw' && g.last.n === 0;
   const status = whotStatus(v, names, t, mine);
 
   return (

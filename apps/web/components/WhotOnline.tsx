@@ -61,7 +61,7 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
   }, [seats, v.seat, v.out]);
 
   const status = whotStatus(v, names, t, mine);
-  const closed = over && v.marketN === 0 && v.last?.kind === 'draw' && v.last.n === 0;
+  const closed = over && v.last?.kind === 'draw' && v.last.n === 0;
   const asked = room.rematch.includes(me);
   const others = seats.filter((s, i) => i !== v.seat && !v.out[i] && !s.bot);
 
