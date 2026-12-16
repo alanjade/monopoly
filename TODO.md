@@ -112,3 +112,5 @@
 - [x] Whot!: a "How to play" tutorial from the setup screen (five guided taps: match, pick, a 2, the Whot card). Its text in Pidgin, Yorùbá, Igbo and Hausa is still English and needs translating
 - [x] Whot!: a time per move for offline games (Off/20/30/45s, default 30; when it runs out a move is played for the person; paused while the rules are open)
 - [x] Whot!: a rematch no longer waits for a player who has left: their seat goes to a bot for the new game (Draughts keeps the old rule: it has only two seats)
+- [x] Site would not load on some networks: the page loaded Google Fonts with a render-blocking stylesheet, so where `fonts.googleapis.com` is blocked or slow it stayed blank until a timeout. Inter and Space Grotesk (latin and latin-ext, for the Yoruba and Igbo letters) are now bundled from `@fontsource/*` and served from our own origin. No third-party host is left in the page
+- [ ] Still to check on a bad network: whether the host names themselves are blocked (`*.vercel.app` for the site, `*.workers.dev` for rooms). If so, put both behind a custom domain

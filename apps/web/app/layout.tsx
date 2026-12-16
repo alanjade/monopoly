@@ -1,4 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+// Fonts are served from our own origin (bundled at build time), so the page never waits on a third-party host that some networks block.
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-ext-400.css';
+import '@fontsource/inter/latin-ext-600.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/space-grotesk/latin-ext-600.css';
+import '@fontsource/space-grotesk/latin-ext-700.css';
 import './globals.css';
 import { SettingsApplier } from '@/components/SettingsApplier';
 
@@ -12,13 +21,6 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* Loaded in the browser, so the build never depends on the network. Fallback stacks are in globals.css. */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-      </head>
       <body><SettingsApplier /><div id="sr-live" className="sr-only" role="status" aria-live="polite" />{children}</body>
     </html>
   );
