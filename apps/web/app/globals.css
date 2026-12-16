@@ -578,3 +578,12 @@ button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #000
 .whot-theme .clockbar { background: rgba(255, 255, 255, .16); }
 .whot-theme .clockbar span { background: var(--orange); }
 .whot-theme .lg-clock.low .clockbar span { background: #FF6B4A; }
+
+/* Whot! card motion: a played card drops onto the pile, a picked or dealt card slides into the hand. */
+.wland { display: inline-block; animation: wland .32s cubic-bezier(.2,.8,.3,1.2); }
+.whand .wcard { animation: wdeal .35s ease-out backwards; }
+.whand .wcard:nth-child(2) { animation-delay: .04s; } .whand .wcard:nth-child(3) { animation-delay: .08s; }
+.whand .wcard:nth-child(4) { animation-delay: .12s; } .whand .wcard:nth-child(5) { animation-delay: .16s; } .whand .wcard:nth-child(6) { animation-delay: .2s; }
+@keyframes wland { from { transform: translateY(-46px) rotate(-8deg) scale(1.12); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wdeal { from { transform: translateY(40px) scale(.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wland, .whand .wcard { animation: none; } }

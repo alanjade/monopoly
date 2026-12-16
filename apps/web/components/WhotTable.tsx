@@ -76,7 +76,7 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
           <small>{v.marketN === 0 ? t('whot.marketEmpty') : t('whot.market')}</small>
         </button>
         <div className="wpile">
-          <CardFace card={v.top} t={t} />
+          <span className="wland" key={v.top.id}><CardFace card={v.top} t={t} /></span>
           {v.want && <p className="wwant" role="status">{t('whot.want', { shape: `${GLYPH[v.want]} ${t(`whot.shape.${v.want}` as const)}` })}</p>}
           {v.pick > 0 && <p className="wowed" aria-hidden="true">+{v.pick}</p>}
         </div>
