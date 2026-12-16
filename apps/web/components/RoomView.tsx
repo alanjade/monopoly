@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Game from './Game';
 import DraughtsOnline from './DraughtsOnline';
+import WhotOnline from './WhotOnline';
 import LudoOnline from './LudoOnline';
 import { ludo } from '@lagos/engine';
 import { GuestLimitScreen, LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
@@ -51,6 +52,14 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
     const leave = (won: boolean) => { if (recordGame(`room:${code}`, won)) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push('/online'); };
     const iWon = d.g.winner !== null && d.seats[d.g.winner]?.id === me;
     return <DraughtsOnline room={d} me={me} problem={room.problem} onMove={room.draughtsMove} onRematch={room.draughtsRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
+  }
+  if (room.whot && me !== null && room.whot.seats.some((s) => s.id === me)) {
+    const w = room.whot;
+    const finished = w.v.winner !== null;
+    // A finished game counts for whoever won it; giving one up counts as a loss.
+    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won)) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push('/online'); };
+    const iWon = w.v.winner !== null && w.seats[w.v.winner]?.id === me;
+    return <WhotOnline room={w} me={me} problem={room.problem} onPlay={room.whotPlay} onDraw={room.whotDraw} onRematch={room.whotRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
   const viewer = game ? game.seats.findIndex((s) => s.id === me) : -1;
   if (game && seats && viewer >= 0) {

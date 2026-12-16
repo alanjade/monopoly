@@ -50,7 +50,7 @@ export const isPick = (c: Card): boolean => c.shape !== 'whot' && (c.n === 2 || 
 
 export interface LastEvent {
   seat: number;
-  kind: 'play' | 'draw' | 'penalty' | 'market';
+  kind: 'play' | 'draw' | 'penalty' | 'market' | 'resign';
   card?: Card;
   /** play of Whot: the shape asked for. penalty: cards picked. */
   shape?: Shape;
@@ -72,6 +72,8 @@ export interface Whot {
   /** The number that started the pick (2 or 5): only that number passes it on. */
   pickN: number | null;
   winner: number | null;
+  /** Seats that have left the game (their cards went back to the market). Absent in older saves: nobody has left. */
+  out?: boolean[];
   seed: number;
   last: LastEvent | null;
 }
@@ -98,23 +100,27 @@ export function newGame(players = 2, seed = 1): Whot {
   // Turn over a plain card to start: specials go back under the market.
   let top = market.pop()!;
   while (isSpecial(top)) { market.unshift(top); top = market.pop()!; }
-  return { players, hands, market, pile: [top], turn: 0, want: null, pick: 0, pickN: null, winner: null, seed: s, last: null };
+  return { players, hands, market, pile: [top], turn: 0, want: null, pick: 0, pickN: null, winner: null, out: Array.from({ length: players }, () => false), seed: s, last: null };
 }
 
-export const clone = (g: Whot): Whot => ({ ...g, hands: g.hands.map((h) => [...h]), market: [...g.market], pile: [...g.pile] });
+export const clone = (g: Whot): Whot => ({ ...g, hands: g.hands.map((h) => [...h]), market: [...g.market], pile: [...g.pile], ...(g.out ? { out: [...g.out] } : {}) });
 
 export const topCard = (g: Whot): Card => g.pile[g.pile.length - 1]!;
 
-/** Can the player on turn play this card now? */
-export function canPlay(g: Whot, c: Card): boolean {
-  if (g.winner !== null) return false;
+/** What decides whether a card can be played: the same in the full game and in one player's view of it. */
+interface Table { winner: number | null; pick: number; pickN: number | null; want: Shape | null; top: Card }
+
+const fits = (t: Table, c: Card): boolean => {
+  if (t.winner !== null) return false;
   // Owing cards: only the same number passes it on (Whot does not).
-  if (g.pick > 0) return c.shape !== 'whot' && c.n === g.pickN;
+  if (t.pick > 0) return c.shape !== 'whot' && c.n === t.pickN;
   if (c.shape === 'whot') return true;
-  if (g.want) return c.shape === g.want;
-  const top = topCard(g);
-  return c.shape === top.shape || c.n === top.n;
-}
+  if (t.want) return c.shape === t.want;
+  return c.shape === t.top.shape || c.n === t.top.n;
+};
+
+/** Can the player on turn play this card now? */
+export const canPlay = (g: Whot, c: Card): boolean => fits({ winner: g.winner, pick: g.pick, pickN: g.pickN, want: g.want, top: topCard(g) }, c);
 
 export const playable = (g: Whot): Card[] => g.hands[g.turn]!.filter((c) => canPlay(g, c));
 
@@ -143,12 +149,21 @@ function take(g: Whot, seat: number, n: number): number {
   return got;
 }
 
-const next = (g: Whot, by = 1): number => (g.turn + by) % g.players;
+const isOut = (g: Whot, p: number): boolean => g.out?.[p] === true;
+/** The seat `by` steps on from the one on turn, skipping seats that have left. */
+function next(g: Whot, by = 1): number {
+  let t = g.turn;
+  for (let i = 0; i < by; i++) { do { t = (t + 1) % g.players; } while (isOut(g, t) && t !== g.turn); }
+  return t;
+}
+/** Seats still in the game. */
+export const active = (g: Whot): number[] => Array.from({ length: g.players }, (_, p) => p).filter((p) => !isOut(g, p));
 
 /** The player with the lowest hand wins when the market closes (ties: the earliest seat). */
 function blockedWinner(g: Whot): number {
-  let best = 0;
-  for (let p = 1; p < g.players; p++) if (score(g.hands[p]!) < score(g.hands[best]!)) best = p;
+  const left = active(g);
+  let best = left[0]!;
+  for (const p of left) if (score(g.hands[p]!) < score(g.hands[best]!)) best = p;
   return best;
 }
 
@@ -174,7 +189,7 @@ export function play(g: Whot, cardId: number, want?: Shape): Whot {
   if (card.n === 8) { x.turn = next(x, 2); return x; } // suspension: the next player misses a turn
   if (card.n === 14) {
     // General market: everyone else picks one card, then the player plays again.
-    for (let p = 0; p < x.players; p++) if (p !== seat) take(x, p, 1);
+    for (let p = 0; p < x.players; p++) if (p !== seat && !isOut(x, p)) take(x, p, 1);
     x.last = { seat, kind: 'market', card };
     return x;
   }
@@ -197,6 +212,56 @@ export function draw(g: Whot): Whot {
   return x;
 }
 
+/** A player leaves the game: their cards go back under the market, they are skipped, and the last one left wins. */
+export function resign(g: Whot, seat: number): Whot {
+  if (g.winner !== null || !Number.isInteger(seat) || seat < 0 || seat >= g.players || isOut(g, seat)) return g;
+  const x = clone(g);
+  x.out = x.out ?? Array.from({ length: x.players }, () => false);
+  x.out[seat] = true;
+  x.market.unshift(...x.hands[seat]!);
+  x.hands[seat] = [];
+  x.last = { seat, kind: 'resign' };
+  const left = active(x);
+  if (left.length === 1) { x.winner = left[0]!; x.pick = 0; x.pickN = null; return x; }
+  if (x.turn === seat) { x.pick = 0; x.pickN = null; x.turn = next(x); }
+  return x;
+}
+
+/**
+ * What one player may see: their own cards, how many the others hold, how many are in the market and the top of the
+ * played pile. Everything is shown once the game is over. The room sends this, never the full game.
+ */
+export interface WhotView {
+  players: number;
+  /** The viewer's seat, or -1 for someone who is not playing. */
+  seat: number;
+  hand: Card[];
+  counts: number[];
+  marketN: number;
+  pileN: number;
+  top: Card;
+  turn: number;
+  want: Shape | null;
+  pick: number;
+  pickN: number | null;
+  winner: number | null;
+  out: boolean[];
+  last: LastEvent | null;
+  /** Every hand, once the game is over. */
+  hands: Card[][] | null;
+}
+
+export function viewFor(g: Whot, seat: number): WhotView {
+  return {
+    players: g.players, seat, hand: seat >= 0 && seat < g.players ? [...g.hands[seat]!] : [], counts: g.hands.map((h) => h.length),
+    marketN: g.market.length, pileN: g.pile.length, top: topCard(g), turn: g.turn, want: g.want, pick: g.pick, pickN: g.pickN, winner: g.winner,
+    out: Array.from({ length: g.players }, (_, p) => isOut(g, p)), last: g.last, hands: g.winner !== null ? g.hands.map((h) => [...h]) : null,
+  };
+}
+
+/** Can this card be played on the table the view shows? (Only the player on turn may, and the room checks that.) */
+export const canPlayView = (v: WhotView, c: Card): boolean => fits(v, c);
+
 export function reduce(g: Whot, a: Action): Whot {
   return a.type === 'play' ? play(g, a.card, a.want) : draw(g);
 }
@@ -207,7 +272,7 @@ export function botPick(g: Whot, level: BotLevel = 'balanced'): Action {
   const options = playable(g);
   if (options.length === 0) return { type: 'draw' };
   const style = { cautious: { attack: 0, keep: 40 }, balanced: { attack: 10, keep: 25 }, aggressive: { attack: 30, keep: 10 } }[level];
-  const nextHand = g.hands[(g.turn + 1) % g.players]!;
+  const nextHand = g.hands[next(g)]!;
   let best = options[0]!;
   let bestScore = -Infinity;
   for (const c of options) {

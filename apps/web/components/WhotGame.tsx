@@ -1,45 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { SHAPES, WHOT, bestShape, botPick, canPlay, draw, newGame, play, topCard } from '@/lib/whot';
-import type { Card, Shape, Whot } from '@/lib/whot';
+import { botPick, draw, newGame, play, viewFor } from '@/lib/whot';
+import type { Shape, Whot } from '@/lib/whot';
 import { BOT_LEVELS, clearWhot, defaultConfig, loadWhot, saveWhot } from '@/lib/whot-session';
 import type { WhotSeatConfig, WhotSession } from '@/lib/whot-session';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
+import { WhotTable, whotStatus } from './WhotTable';
 
 const BOT_MS = 900;
 const PLAYER_COUNTS = [2, 3, 4] as const;
 type T = ReturnType<typeof useT>;
 
-export const GLYPH: Record<Shape, string> = { circle: '●', triangle: '▲', cross: '✚', square: '■', star: '★' };
 const RULE_LINES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.win'] as const;
-
-const cardName = (c: Card, t: T): string => (c.shape === 'whot' ? t('whot.whotCard') : t('whot.card', { n: c.n, shape: t(`whot.shape.${c.shape}` as const) }));
-
-/** One card, face up. A button when it can be tapped. */
-export function CardFace({ card, t, playable = false, onTap, small = false }: { card: Card; t: T; playable?: boolean; onTap?: () => void; small?: boolean }) {
-  const cls = `wcard${card.shape === 'whot' ? ' whot' : ` s-${card.shape}`}${playable ? ' can' : ''}${small ? ' small' : ''}`;
-  const face = card.shape === 'whot'
-    ? <><b>{card.n}</b><i aria-hidden="true">W</i></>
-    : <><b>{card.n}</b><i aria-hidden="true">{GLYPH[card.shape]}</i></>;
-  if (!onTap) return <span className={cls} role="img" aria-label={cardName(card, t)}>{face}</span>;
-  return <button type="button" className={cls} disabled={!playable} aria-label={cardName(card, t)} onClick={onTap}>{face}</button>;
-}
-
-function Opponent({ g, seat, name, active, t }: { g: Whot; seat: number; name: string; active: boolean; t: T }) {
-  const n = g.hands[seat]!.length;
-  return (
-    <div className={`lg-player wplayer${active ? ' active' : ''}`} aria-current={active ? 'true' : undefined}>
-      <span className="lg-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
-      <span className="lg-pname"><b>{name}</b><small>{n === 1 ? t('whot.cardOne') : t('whot.cardsN', { n })}</small></span>
-      {n === 1 && g.winner === null && <em className="wlastcard">{t('whot.lastCard')}</em>}
-    </div>
-  );
-}
 
 function Setup({ cfg, setCfg, count, setCount, level, setLevel, onStart, onContinue, t }: {
   cfg: WhotSeatConfig[]; setCfg: (c: WhotSeatConfig[]) => void; count: number; setCount: (n: number) => void;
@@ -87,8 +64,6 @@ export default function WhotGame() {
   const [level, setLevel] = useState<BotLevel>('balanced');
   const [g, setG] = useState<Whot>(() => newGame(2));
   const [id, setId] = useState(0);
-  /** The Whot card the person tapped, while they choose the shape to ask for. */
-  const [asking, setAsking] = useState<Card | null>(null);
   const [showRules, setShowRules] = useState(false);
 
   useEffect(() => {
@@ -117,7 +92,6 @@ export default function WhotGame() {
     if (mineName && mineName !== 'You') saveName(mineName);
     setG(newGame(count, Math.floor(Math.random() * 2 ** 31)));
     setId(Date.now());
-    setAsking(null);
     setScreen('play');
   };
   const resume = () => {
@@ -126,34 +100,13 @@ export default function WhotGame() {
     setScreen('play');
   };
 
-  const hand = g.hands[0]!;
-  const sorted = useMemo(() => [...hand].sort((a, b) => (a.shape === b.shape ? a.n - b.n : a.shape < b.shape ? -1 : 1)), [hand]);
-
   if (screen === 'loading') return <main className="screen light whot-theme" aria-busy="true" />;
   if (screen === 'setup') return <Setup cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} onStart={start} onContinue={saved ? resume : null} t={t} />;
 
-  const tap = (c: Card) => {
-    if (!mine || !canPlay(g, c)) return;
-    if (c.shape === 'whot') { setAsking(c); return; }
-    setG(play(g, c.id));
-  };
-  const ask = (s: Shape) => { if (asking) { setG(play(g, asking.id, s)); setAsking(null); } };
-  const pickMarket = () => { if (mine) setG(draw(g)); };
-
-  const top = topCard(g);
+  const names = g.hands.map((_, i) => name(i));
+  const v = viewFor(g, 0);
   const closed = g.winner !== null && g.market.length === 0 && g.last?.kind === 'draw' && g.last.n === 0;
-  const ev = g.last;
-  let last = '';
-  if (ev) {
-    const who = name(ev.seat);
-    if (ev.kind === 'play' && ev.card) last = ev.card.shape === 'whot' ? t('whot.ev.whot', { name: who, shape: t(`whot.shape.${ev.shape ?? 'circle'}` as const) }) : t('whot.ev.play', { name: who, card: cardName(ev.card, t) });
-    else if (ev.kind === 'market') last = t('whot.ev.market', { name: who });
-    else if (ev.kind === 'penalty') last = t('whot.ev.penalty', { name: who, n: ev.n ?? 0 });
-    else if (ev.n !== 0) last = t('whot.ev.draw', { name: who });
-  }
-  const status = g.winner !== null ? t('whot.won', { name: name(g.winner) })
-    : mine ? (g.pick > 0 ? t('whot.pickOwed', { num: g.pickN ?? 2, n: g.pick }) : t('whot.yourTurn'))
-      : t('whot.thinking', { name: name(g.turn) });
+  const status = whotStatus(v, names, t, mine);
 
   return (
     <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
@@ -165,42 +118,8 @@ export default function WhotGame() {
 
       <div className="lg-tools"><button className="chip" onClick={() => setShowRules(true)}>{t('ludo.rules')}</button></div>
 
-      <div className="lg-row wopps">
-        {g.hands.slice(1).map((_, i) => <Opponent key={i + 1} g={g} seat={i + 1} name={name(i + 1)} active={g.turn === i + 1 && g.winner === null} t={t} />)}
-      </div>
-
-      <div className="wtable">
-        <button type="button" className="wmarket" disabled={!mine} aria-label={t('whot.marketAria', { n: g.market.length })} onClick={pickMarket}>
-          <span aria-hidden="true">{g.market.length}</span>
-          <small>{g.market.length === 0 ? t('whot.marketEmpty') : t('whot.market')}</small>
-        </button>
-        <div className="wpile">
-          <CardFace card={top} t={t} />
-          {g.want && <p className="wwant" role="status">{t('whot.want', { shape: `${GLYPH[g.want]} ${t(`whot.shape.${g.want}` as const)}` })}</p>}
-          {g.pick > 0 && <p className="wowed" aria-hidden="true">+{g.pick}</p>}
-        </div>
-      </div>
-
-      <p className="wlast" aria-live="polite">{last}</p>
-      <p className="lg-status" role="status" aria-live="polite">{status}</p>
-
-      <div className={`whand${mine ? ' mine' : ''}`} role="group" aria-label={name(0)}>
-        {sorted.map((c) => <CardFace key={c.id} card={c} t={t} playable={mine && canPlay(g, c)} onTap={() => tap(c)} />)}
-      </div>
-
-      {asking && (
-        <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.ask')} onKeyDown={(e) => { if (e.key === 'Escape') setAsking(null); }}>
-          <div className="inner">
-            <h1>{t('whot.ask')}</h1>
-            <div className="wshapes">
-              {[bestShape(hand.filter((c) => c.id !== asking.id)), ...SHAPES.filter((s) => s !== bestShape(hand.filter((c) => c.id !== asking.id)))].map((s, i) => (
-                <button key={s} className={`btn ${i === 0 ? 'orange' : 'ghost'}`} autoFocus={i === 0} onClick={() => ask(s)}>{GLYPH[s]} {t(`whot.shape.${s}` as const)}</button>
-              ))}
-            </div>
-            <button className="btn ghost" onClick={() => setAsking(null)}>{t('common.cancel')}</button>
-          </div>
-        </div>
-      )}
+      <WhotTable v={v} names={names} mine={mine} t={t}
+        onPlay={(card: number, want?: Shape) => setG((cur) => play(cur, card, want))} onDraw={() => setG((cur) => draw(cur))} />
 
       {showRules && (
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.rulesTitle')}>
@@ -226,4 +145,3 @@ export default function WhotGame() {
   );
 }
 
-export { WHOT };

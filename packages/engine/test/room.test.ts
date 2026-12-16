@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RoomCore, draughts, ludo } from '../src';
+import { RoomCore, draughts, ludo, whot } from '../src';
 import type { RoomIO, RoomSocket, RoomStorage, ServerMsg } from '../src';
 
 /** A room with in-memory storage and fake sockets: no network, no timers. */
@@ -331,6 +331,136 @@ describe('RoomCore', () => {
       const a = h.connect(); await a.say({ t: 'hello', name: 'Tunde', create: true });
       await a.say({ t: 'dmove', from: 1, to: 2 });
       expect(a.last('error')).toBeDefined();
+    });
+  });
+
+  describe('Whot! rooms', () => {
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const card = (id: number, shape: whot.Card['shape'], n: number): whot.Card => ({ id, shape, n });
+    async function whotRoom(players = 2, extra: Partial<RoomIO> = {}) {
+      const h = harness(undefined, extra); await h.core.setCode('WHO234');
+      const host = h.connect(); await host.say({ t: 'hello', name: 'Tunde', create: true, game: 'whot', public: true });
+      const ps = [host];
+      for (const name of ['Amaka', 'Bisi', 'Chidi'].slice(0, players - 1)) {
+        const p = h.connect(); await p.say({ t: 'hello', name }); await p.say({ t: 'ready', ready: true }); ps.push(p);
+      }
+      return { h, host, ps };
+    }
+    type P = Awaited<ReturnType<typeof whotRoom>>['host'];
+    const viewOf = (p: P) => p.last('wstate')!.v;
+    const stored = (h: ReturnType<typeof harness>) => h.data.get('wstate') as whot.Whot;
+
+    it('is listed as Whot! for four players, and refuses a fifth', async () => {
+      const { h, host } = await whotRoom(4);
+      expect(host.last('lobby')?.lobby).toMatchObject({ game: 'whot', max: 4 });
+      expect(h.listed.size).toBe(0); // full, so no longer listed
+      const late = h.connect(); await late.say({ t: 'hello', name: 'Late' });
+      expect(late.last('error')?.code).toBe('full');
+    });
+
+    it('deals six each and shows every player their own cards and only counts for the rest', async () => {
+      const r = await whotRoom(3); await r.host.say({ t: 'start' });
+      const g = stored(r.h);
+      r.ps.forEach((p, i) => {
+        const v = viewOf(p);
+        expect(v.seat).toBe(i);
+        expect(v.hand).toEqual(g.hands[i]);
+        expect(v.counts).toEqual([6, 6, 6]);
+        expect(v.marketN).toBe(g.market.length);
+        expect(Object.keys(v)).not.toContain('market');
+        expect(v.hands).toBeNull();
+        // Nothing else a player was sent holds another player's card.
+        const others = g.hands.filter((_, j) => j !== i).flat().map((c) => c.id);
+        const text = JSON.stringify(p.got.filter((m) => m.t === 'wstate'));
+        for (const id of others) expect(text.includes(`"id":${id},"shape"`)).toBe(false);
+      });
+    });
+
+    it('refuses a move out of turn or against the rules and plays a legal one', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      const g = whot.newGame(2, 5);
+      r.h.data.set('wstate', { ...g, turn: 0, pile: [card(901, 'circle', 3)], hands: [[card(900, 'cross', 9), card(902, 'circle', 4)], [card(903, 'star', 7)]] });
+      const [a, b] = r.ps as [P, P];
+      await b.say({ t: 'wdraw' });
+      expect(b.last('error')?.code).toBe('not_your_turn');
+      await a.say({ t: 'wplay', card: 900 });
+      expect(a.last('error')?.code).toBe('bad_request');
+      await a.say({ t: 'wplay', card: 903 });                 // a card that is not in their hand
+      expect(a.last('error')?.code).toBe('bad_request');
+      await a.say({ t: 'wplay', card: 902 });
+      expect(viewOf(b).top.id).toBe(902);
+      expect(viewOf(b).turn).toBe(1);
+      expect(viewOf(b).counts).toEqual([1, 1]);
+      await b.say({ t: 'wdraw' });
+      expect(viewOf(a).counts).toEqual([1, 2]);
+      expect(viewOf(a).turn).toBe(0);
+    });
+
+    it('lets Whot ask for a shape and ignores a shape that is not one', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      const g = whot.newGame(2, 5);
+      r.h.data.set('wstate', { ...g, turn: 0, pile: [card(901, 'circle', 3)], hands: [[card(900, 'whot', 20), card(902, 'cross', 9)], [card(903, 'star', 7)]] });
+      await r.ps[0]!.say({ t: 'wplay', card: 900, want: 'square' });
+      expect(viewOf(r.ps[1]!).want).toBe('square');
+      r.h.data.set('wstate', { ...stored(r.h), turn: 0, want: null, hands: [[card(900, 'whot', 20), card(902, 'cross', 9)], [card(903, 'star', 7)]] });
+      await r.ps[0]!.say({ t: 'wplay', card: 900, want: 'nonsense' as never });
+      expect(viewOf(r.ps[1]!).want).toBe('cross'); // the shape they hold most of
+    });
+
+    it('shows everyone every hand once the game is won', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      const g = whot.newGame(2, 5);
+      r.h.data.set('wstate', { ...g, turn: 0, pile: [card(901, 'circle', 3)], hands: [[card(902, 'circle', 4)], [card(903, 'star', 7)]] });
+      await r.ps[0]!.say({ t: 'wplay', card: 902 });
+      for (const p of r.ps) { expect(viewOf(p).winner).toBe(0); expect(viewOf(p).hands).toHaveLength(2); }
+      await r.ps[1]!.say({ t: 'wdraw' });
+      expect(r.ps[1]!.last('error')).toBeDefined(); // the game is over
+    });
+
+    it('plays for a person who lets the clock run out, and after two misses a bot takes the seat', async () => {
+      const r = await whotRoom(2, { whotMoveMs: 1 }); await r.host.say({ t: 'start' });
+      const before = JSON.stringify(stored(r.h));
+      await sleep(4); await r.h.core.alarm();
+      expect(JSON.stringify(stored(r.h))).not.toBe(before);
+      for (let i = 0; i < 8 && !r.host.last('wstate')!.seats.some((s) => s.bot); i++) { await sleep(4); await r.h.core.alarm(); }
+      expect(r.host.last('wstate')!.seats.some((s) => s.bot)).toBe(true);
+    });
+
+    it('a bot plays the seat of a player who is away, one move per alarm', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      const g = stored(r.h);
+      const away = r.ps[g.turn]!, stays = r.ps[1 - g.turn]!;
+      const awayId = away.last('welcome')!.id;
+      await r.h.core.closed(away.s, 1001); r.h.sockets.delete(away.s);
+      await stays.say({ t: 'bot', id: awayId });
+      const before = JSON.stringify(stored(r.h));
+      await sleep(4); await r.h.core.alarm();
+      expect(JSON.stringify(stored(r.h))).not.toBe(before);
+    });
+
+    it('a player who resigns is out; the last one left wins', async () => {
+      const r = await whotRoom(3); await r.host.say({ t: 'start' });
+      await r.ps[2]!.say({ t: 'resign' });
+      expect(viewOf(r.host).out).toEqual([false, false, true]);
+      expect(viewOf(r.host).winner).toBeNull();
+      expect(viewOf(r.host).counts[2]).toBe(0);
+      await r.ps[1]!.say({ t: 'resign' });
+      expect(viewOf(r.host)).toMatchObject({ winner: 0 });
+      expect(viewOf(r.ps[1]!).hands).toHaveLength(3);
+    });
+
+    it('plays again with the same table once everyone has asked, the first seat passed on', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      await r.host.say({ t: 'rematch' });
+      expect(r.host.last('error')?.code).toBe('bad_request'); // nothing has finished yet
+      r.h.data.set('wstate', { ...stored(r.h), winner: 0 });
+      const ids = r.h.data.get('seatIds') as number[];
+      await r.host.say({ t: 'rematch' });
+      expect(r.host.last('wstate')!.rematch).toEqual([ids[0]]);
+      await r.ps[1]!.say({ t: 'rematch' });
+      expect(viewOf(r.host)).toMatchObject({ winner: null, counts: [6, 6] });
+      expect(r.h.data.get('seatIds')).toEqual([ids[1], ids[0]]);
+      expect(r.host.last('wstate')!.rematch).toBeUndefined();
     });
   });
 });

@@ -747,4 +747,7 @@ export const ig: Dict = {
   "whot.ev.market": "{name} played General market: everyone picked a card",
   "whot.won": "{name} wins!",
   "whot.closed": "The market is empty, so the lowest hand wins.",
+  "whot.out": "Left",
+  "whot.ev.resign": "{name} left the game",
+  "online.gameWhot": "Whot!",
 };

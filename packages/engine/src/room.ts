@@ -13,6 +13,7 @@ import { dueAction, dueSeat } from './timers';
 import type { Action, GameState } from './types';
 import * as ludo from './ludo';
 import * as draughts from './draughts';
+import * as whot from './whot';
 
 /** Where a room keeps things. A Durable Object's storage fits this as it is; a phone or laptop host can use memory or a file. */
 export interface RoomStorage {
@@ -45,6 +46,8 @@ export interface RoomIO {
   botStepMs?: number;
   /** Test override: how long a person has for each Draughts step (ms). */
   draughtsMoveMs?: number;
+  /** Test override: how long a person has for each Whot! move (ms). */
+  whotMoveMs?: number;
   /** The daily limit on finished online games. Left out, the room has no limit and counts nothing. */
   gate?: RoomGate;
 }
@@ -60,6 +63,8 @@ const BOT_STEP_MS = 800;
 const DRAUGHTS_MOVE_MS = 60_000;
 /** The draughts level a seat's bot plays at. Seats a bot takes over play 'balanced'. */
 const DRAUGHTS_LEVEL: Record<BotLevel, draughts.Level> = { cautious: 'easy', balanced: 'medium', aggressive: 'hard' };
+/** Whot!: how long a person has to play a card or pick. */
+const WHOT_TURN_MS = 45_000;
 /** Ludo: how long a person has for each roll or move. (An unusable roll stays on the table for 1.4 bot steps.) */
 const LUDO_TURN_MS = 45_000;
 
@@ -368,11 +373,116 @@ export class RoomCore {
     await this.broadcast(l);
   }
 
+  /* ---------- Whot! ---------- */
+
+  /** The room member who plays the seat whose turn it is. */
+  private whotMember(l: LobbyData, seatIds: number[], g: whot.Whot): Member | undefined {
+    return l.members.find((m) => m.id === seatIds[g.turn]);
+  }
+
+  /** What the Whot! game is waiting for next: a bot's move, or a person's clock. */
+  private whotDue(l: LobbyData, g: whot.Whot, seatIds: number[]): { key: string; ms: number; kind: 'bot' | 'turn' } | null {
+    if (g.winner !== null) return null;
+    // Names this exact moment: it changes with every card played or picked, so a reschedule for another reason does not restart the clock.
+    const key = `${g.turn}:${g.pick}:${g.market.length}:${g.pile.length}:${g.hands.map((h) => h.length).join('.')}`;
+    const who = this.whotMember(l, seatIds, g);
+    if (who?.bot) return { key, ms: this.botStepMs(), kind: 'bot' };
+    if (who && !who.connected) return null; // away: the 5 minute seat hold applies instead
+    return { key, ms: this.io.whotMoveMs ?? WHOT_TURN_MS, kind: 'turn' };
+  }
+
+  private async whotDeadline(l: LobbyData): Promise<number | null> {
+    const g = await this.io.storage.get<whot.Whot>('wstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const due = g ? this.whotDue(l, g, seatIds) : null;
+    if (!due) { await this.io.storage.delete('whotAt'); return null; }
+    const cur = await this.io.storage.get<{ key: string; at: number }>('whotAt');
+    if (cur?.key === due.key) return cur.at;
+    const at = Date.now() + due.ms;
+    await this.io.storage.put('whotAt', { key: due.key, at });
+    return at;
+  }
+
+  /** The Whot! clock ran out: play a bot's move, or a move for a person who was too slow. */
+  private async playWhotDue(l: LobbyData): Promise<void> {
+    const at = await this.io.storage.get<{ key: string; at: number }>('whotAt');
+    if (!at || at.at > Date.now()) return;
+    const g = await this.io.storage.get<whot.Whot>('wstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const due = g ? this.whotDue(l, g, seatIds) : null;
+    if (g && due && due.key === at.key) {
+      const who = this.whotMember(l, seatIds, g);
+      const next = whot.reduce(g, whot.botPick(g, who?.bot ?? 'balanced'));
+      // A person who let the clock run out: two turns in a row and a bot takes the seat.
+      if (due.kind === 'turn' && who) { recordMiss(l, who.id, due.key); await this.io.storage.put('lobby', l); }
+      await this.io.storage.put('wstate', next);
+    }
+    await this.io.storage.delete('whotAt');
+  }
+
+  /** A card or a pick from a player. Anything out of turn or against the rules is refused. */
+  private async whotAct(ws: RoomSocket, l: LobbyData, id: number, msg: Extract<ClientMsg, { t: 'wplay' | 'wdraw' }>): Promise<void> {
+    const g = await this.io.storage.get<whot.Whot>('wstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g) throw new LobbyError('started', 'The game has not started.');
+    const seat = seatIds.indexOf(id);
+    if (seat < 0 || g.winner !== null || g.turn !== seat) { this.send(ws, { t: 'error', code: 'not_your_turn', message: 'Not your turn' }); return; }
+    let next: whot.Whot;
+    try {
+      if (msg.t === 'wdraw') next = whot.draw(g);
+      else {
+        const want = whot.SHAPES.find((s) => s === msg.want);
+        next = whot.play(g, typeof msg.card === 'number' && Number.isInteger(msg.card) ? msg.card : -1, want);
+      }
+    } catch { this.send(ws, { t: 'error', code: 'bad_request', message: 'That move is not allowed.' }); return; }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.io.storage.put('wstate', next);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
+  /**
+   * A player asks to play again. Once every person at the table has asked (bots always agree) a new game starts with the
+   * same seats, the first seat passed on, and it counts as a game of its own against the daily limit.
+   */
+  private async whotRematch(ws: RoomSocket, l: LobbyData, id: number): Promise<void> {
+    const g = await this.io.storage.get<whot.Whot>('wstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g || g.winner === null || !seatIds.includes(id)) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is no finished game to play again.' }); return; }
+    const gate = this.io.gate;
+    const userId = l.members.find((m) => m.id === id)?.userId;
+    if (gate && userId) {
+      try {
+        const v = await gate.check(userId);
+        if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit }); return; }
+      } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
+    }
+    const asked = (await this.io.storage.get<number[]>('wrematch')) ?? [];
+    if (!asked.includes(id)) asked.push(id);
+    const everyone = seatIds.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot);
+    if (everyone) {
+      await this.settle(); // the game that just ended is counted before the next begins
+      const users: Record<number, string> = {};
+      for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+      const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+      await this.io.storage.put({ wstate: whot.newGame(seatIds.length, seed), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.delete('wrematch');
+      await this.io.storage.delete('whotAt');
+    } else {
+      await this.io.storage.put('wrematch', asked);
+    }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
   /** One alarm: the next seat hold or game clock to run out, or (with nobody connected) the end of the idle time. */
   private async schedule(l: LobbyData, closing?: RoomSocket): Promise<void> {
     const open = this.io.sockets().filter((s) => s !== closing).length;
     const last = (await this.io.storage.get<number>('lastActive')) ?? Date.now();
-    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l));
+    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l), await this.whotDeadline(l));
     if (d === null) await this.io.storage.deleteAlarm(); else await this.io.storage.setAlarm(Math.max(d, Date.now() + 1));
   }
 
@@ -390,6 +500,7 @@ export class RoomCore {
     await this.playBotStep(l);
     await this.playLudoDue(l);
     await this.playDraughtsDue(l);
+    await this.playWhotDue(l);
     await this.schedule(l);
     await this.broadcast(l);
   }
@@ -446,6 +557,19 @@ export class RoomCore {
       if (g.winner !== null || g.draw) await this.settle();
       return;
     }
+    if (l.game === 'whot') {
+      const g = await this.io.storage.get<whot.Whot>('wstate');
+      if (!g) return;
+      const asked = (await this.io.storage.get<number[]>('wrematch')) ?? [];
+      const seats = this.seatsOf(l, seatIds);
+      // Each player gets their own view: their cards, and only the number of cards everyone else holds.
+      for (const ws of this.io.sockets()) {
+        const id = this.idOf(ws);
+        this.send(ws, { t: 'wstate', v: whot.viewFor(g, id === null ? -1 : seatIds.indexOf(id)), seats, hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
+      }
+      if (g.winner !== null) await this.settle();
+      return;
+    }
     const state = await this.io.storage.get<GameState>('state');
     if (!state) return;
     // Data saver sockets get the newest log lines only (built once, shared by every saver socket).
@@ -498,6 +622,15 @@ export class RoomCore {
           await this.broadcast(l);
           return;
         }
+        if (l.game === 'whot') {
+          l.started = true;
+          const users: Record<number, string> = {};
+          for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+          await this.io.storage.put({ lobby: l, wstate: whot.newGame(l.members.length, seed), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.schedule(l);
+          await this.broadcast(l);
+          return;
+        }
         const state = createGame(l.members.map((m) => m.name), seed, cleanOptions(msg.options));
         l.started = true;
         // Who counts a finished game: the signed-in people at the table now (bots that take over later are not on this list).
@@ -527,6 +660,20 @@ export class RoomCore {
       } else if (msg.t === 'dmove') {
         if (l.game !== 'draughts') throw new Error('This is not a Draughts room.');
         await this.draughtsAct(ws, l, id, msg);
+      } else if (msg.t === 'wplay' || msg.t === 'wdraw') {
+        if (l.game !== 'whot') throw new Error('This is not a Whot! room.');
+        await this.whotAct(ws, l, id, msg);
+      } else if (msg.t === 'rematch' && l.game === 'whot') {
+        await this.whotRematch(ws, l, id);
+      } else if (msg.t === 'resign' && l.game === 'whot') {
+        const g = await this.io.storage.get<whot.Whot>('wstate');
+        const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+        const seat = seatIds.indexOf(id);
+        if (!g || seat < 0) throw new LobbyError('started', 'The game has not started.');
+        await this.io.storage.put('wstate', whot.resign(g, seat));
+        await this.settle([id]);
+        await this.schedule(l);
+        await this.broadcast(l);
       } else if (msg.t === 'rematch' && l.game === 'draughts') {
         await this.draughtsRematch(ws, l, id);
       } else if (msg.t === 'resign' && l.game === 'draughts') {
@@ -611,7 +758,7 @@ export class RoomCore {
       throw e;
     }
     if (joined && userId) member.userId = userId;
-    if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : msg.game === 'draughts' ? 'draughts' : 'monopoly'; } // the room maker decides
+    if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : msg.game === 'draughts' ? 'draughts' : msg.game === 'whot' ? 'whot' : 'monopoly'; } // the room maker decides
     ws.attach({ id: member.id, saver: msg.saver === true });
     await this.io.storage.put('lobby', l);
     await this.schedule(l);

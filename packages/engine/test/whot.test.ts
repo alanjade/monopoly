@@ -106,6 +106,50 @@ describe('whot rules', () => {
   });
 });
 
+describe('whot resign and views', () => {
+  it('a player who resigns is skipped, their cards go back, and the last one left wins', () => {
+    const g = rig([[c(1, 'circle', 4)], [c(2, 'star', 7), c(3, 'star', 3)], [c(4, 'cross', 7)]], c(50, 'circle', 10), { turn: 1 });
+    const h = whot.resign(g, 1);
+    expect(h.out).toEqual([false, true, false]);
+    expect(h.hands[1]).toEqual([]);
+    expect(h.market.length).toBe(g.market.length + 2);
+    expect(h.turn).toBe(2);
+    expect(whot.active(h)).toEqual([0, 2]);
+    // Seat 2 plays a Suspension-free card; the turn goes back to seat 0, never to the one who left.
+    const i = whot.draw(h);
+    expect(i.turn).toBe(0);
+    expect(whot.resign(i, 2).winner).toBe(0);
+    expect(whot.resign(h, 1)).toBe(h);
+  });
+  it('resigning when it is not your turn leaves the pick on the player who owes it', () => {
+    const g = rig([[c(1, 'circle', 4)], [c(2, 'star', 2)], [c(4, 'cross', 7)]], c(50, 'circle', 10), { turn: 1, pick: 2, pickN: 2 });
+    const h = whot.resign(g, 2);
+    expect(h.turn).toBe(1);
+    expect(h.pick).toBe(2);
+  });
+  it('skips seats that left for suspension, general market and a blocked game', () => {
+    const g = rig([[c(1, 'circle', 8), c(2, 'circle', 4)], [c(3, 'star', 7)], [c(4, 'star', 7)]], c(50, 'circle', 10), { out: [false, true, false] });
+    expect(whot.play(g, 1).turn).toBe(0); // the next player is 2, who is suspended; so back to 0
+    const m = rig([[c(1, 'circle', 14), c(2, 'circle', 4)], [], [c(4, 'star', 7)]], c(50, 'circle', 10), { out: [false, true, false] });
+    expect(whot.play(m, 1).hands.map((x) => x.length)).toEqual([1, 0, 2]);
+  });
+  it('shows a player their own cards and only counts for the rest, and everything once it is over', () => {
+    const g = rig([[c(1, 'circle', 4), c(2, 'star', 1)], [c(3, 'star', 7)]], c(50, 'circle', 10));
+    const v = whot.viewFor(g, 1);
+    expect(v.hand.map((x) => x.id)).toEqual([3]);
+    expect(v.counts).toEqual([2, 1]);
+    expect(v.hands).toBeNull();
+    expect(JSON.stringify(v)).not.toContain('"id":1,');
+    expect(v.marketN).toBe(20);
+    expect(JSON.stringify(v)).not.toContain('"market"');
+    expect(whot.viewFor(g, -1).hand).toEqual([]);
+    expect(whot.canPlayView(v, c(9, 'circle', 3))).toBe(true);
+    expect(whot.canPlayView(v, c(9, 'star', 3))).toBe(false);
+    const done = whot.play(rig([[c(1, 'circle', 4)], [c(3, 'star', 7)]], c(50, 'circle', 10)), 1);
+    expect(whot.viewFor(done, 1).hands).toHaveLength(2);
+  });
+});
+
 describe('whot bots', () => {
   for (const level of ['cautious', 'balanced', 'aggressive'] as BotLevel[]) {
     for (const players of [2, 3, 4]) {
