@@ -1,7 +1,7 @@
 import type { Key, T } from './i18n';
 
 const ROOM: Partial<Record<string, Key>> = {
-  not_your_turn: 'err.notYourTurn', not_host: 'err.notHost', need_players: 'err.needPlayers', unknown_member: 'err.notInRoom',
+  not_your_turn: 'err.notYourTurn', not_host: 'err.notHost', need_players: 'err.needPlayers', unknown_member: 'err.notInRoom', limit: 'err.limit',
 };
 
 /**

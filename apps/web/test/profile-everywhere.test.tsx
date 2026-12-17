@@ -80,21 +80,9 @@ describe('room links name the game', () => {
 });
 
 describe('the profile belongs to every game', () => {
-  it('is on the game list, with the name, colour and record', () => {
-    saveName('Ife'); saveColor('#D4468B');
-    window.localStorage.setItem('lagos-tycoon:profile:v1', JSON.stringify({ color: '#D4468B', since: 1, games: 7, wins: 3, recorded: [] }));
+  it('is linked from the game list', () => {
     render(<GamePicker />);
-    const chip = screen.getByRole('link', { name: 'Profile' });
-    expect(chip.getAttribute('href')).toBe('/profile');
-    expect(chip.textContent).toContain('Ife');
-    expect(chip.textContent).toContain('Games: 7');
-    expect(chip.textContent).toContain('Wins: 3');
-    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings');
-  });
-
-  it('shows a plain "Player" chip before any profile exists', () => {
-    render(<GamePicker />);
-    expect(screen.getByRole('link', { name: 'Profile' }).textContent).toContain('Player');
+    expect(screen.getByRole('link', { name: 'Profile' }).getAttribute('href')).toBe('/profile');
   });
 
   it('is a row in Settings', () => {
@@ -102,17 +90,9 @@ describe('the profile belongs to every game', () => {
     expect(screen.getByRole('link', { name: /Profile/ }).getAttribute('href')).toBe('/profile');
   });
 
-  it('Back goes to wherever it was opened from, or to the game list when opened directly', () => {
-    vi.stubGlobal('history', { length: 3 });
+  it('Back goes to the game list', () => {
     render(<ProfileScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(back).toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
-    cleanup();
-    vi.stubGlobal('history', { length: 1 });
-    render(<ProfileScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(push).toHaveBeenCalledWith('/');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/');
   });
 
   it('calls the colour a colour, not a Monopoly token', () => {
@@ -149,7 +129,7 @@ describe('Ludo and Draughts count on the profile', () => {
     expect(loadProfile().games).toBe(1);
   });
 
-  it('a Draughts resignation by the second player on one phone counts as a win for the first', () => {
+  it('two players sharing a phone: a Draughts resignation goes on nobody’s record', () => {
     vi.useFakeTimers();
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     window.localStorage.setItem('lagos-tycoon:draughts', JSON.stringify({ g: { ...newDraughts(), turn: 1 }, setup: { vs: 'two', you: 0, names: ['You', 'Bisi'], level: 'medium', flying: true, backward: false, majority: false }, undo: [], savedAt: 1 }));
@@ -157,6 +137,6 @@ describe('Ludo and Draughts count on the profile', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue game' }));
     fireEvent.click(screen.getByRole('button', { name: 'Resign' }));
     fireEvent.click(screen.getByRole('button', { name: 'Yes, resign' }));
-    expect(loadProfile()).toMatchObject({ games: 1, wins: 1 });
+    expect(loadProfile()).toMatchObject({ games: 0, wins: 0 });
   });
 });

@@ -410,6 +410,7 @@ export const yo: Dict = {
   "err.notReady": "{name} kò tíì ṣetán.",
   "err.notInRoom": "O kò sí nínú yàrá yìí.",
   "err.started": "Eré náà ti bẹ̀rẹ̀ tẹ́lẹ̀.",
+  "err.limit": "O ti lo àwọn ìṣeré ọ̀fẹ́ orí ayélujára rẹ fún òní.",
   "err.noGame": "Eré náà kò tíì bẹ̀rẹ̀.",
   "auth.notSetUp": "A kò tíì ṣètò ìwọlé.",
   "auth.network": "Kò lè dé olùpèsè. Ṣàyẹ̀wò dátà rẹ, kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",

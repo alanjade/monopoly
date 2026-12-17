@@ -410,6 +410,7 @@ export const ha: Dict = {
   "err.notReady": "{name} bai shirya ba tukuna.",
   "err.notInRoom": "Ba ka cikin wannan ɗakin.",
   "err.started": "Wasan ya riga ya fara.",
+  "err.limit": "Ka gama wasannin intanet ɗinka na kyauta na yau.",
   "err.noGame": "Wasan bai fara ba tukuna.",
   "auth.notSetUp": "Ba a saita shiga ba tukuna.",
   "auth.network": "Ba a iya isa ga sabar ba. Duba data ɗinka ka sake gwadawa.",

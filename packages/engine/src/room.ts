@@ -8,7 +8,7 @@ import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeat
 import type { GameKind, LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
-import type { RoomGate } from './gate';
+import type { LimitInfo, RoomGate } from './gate';
 import { dueAction, dueSeat } from './timers';
 import type { Action, GameState } from './types';
 import * as ludo from './ludo';
@@ -625,6 +625,8 @@ export class RoomCore {
         await this.broadcast(l);
       } else if (msg.t === 'start') {
         assertCanStart(l, id);
+        // Players who stayed for another game took their seat before the last one counted: check the limit again.
+        if (await this.overLimit(ws, l)) return;
         // The server picks the seed, so clients can't influence dice.
         const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
         if (l.game === 'ludo') {
@@ -792,6 +794,25 @@ export class RoomCore {
     this.send(ws, { t: 'welcome', id: member.id, token: member.token });
     if (l.started) this.send(ws, { t: 'chats', list: (await this.io.storage.get<ChatMsg[]>('chat')) ?? [] });
     await this.broadcast(l);
+  }
+
+  /** True when a signed-in player here has no games left today. They are told, and the game does not start. */
+  private async overLimit(starter: RoomSocket, l: LobbyData): Promise<boolean> {
+    const gate = this.io.gate;
+    if (!gate) return false;
+    const over: { m: Member; limit: LimitInfo }[] = [];
+    for (const m of l.members) {
+      if (!m.userId) continue;
+      try { const v = await gate.check(m.userId); if (!v.ok) over.push({ m, limit: v.limit }); } catch { /* account service down: play goes on */ }
+    }
+    if (!over.length) return false;
+    for (const { m } of over) if (m.id !== l.hostId) m.ready = false;
+    await this.io.storage.put('lobby', l);
+    await this.broadcast(l);
+    // After the broadcast, which clears old messages on the phone.
+    for (const { m, limit } of over) for (const s of this.io.sockets()) if (this.idOf(s) === m.id) this.send(s, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit });
+    if (!over.some(({ m }) => m.id === l.hostId)) this.send(starter, { t: 'error', code: 'not_ready', message: `${over[0]!.m.name} has no free games left today.` });
+    return true;
   }
 
   private async gameOver(l: LobbyData): Promise<boolean> {

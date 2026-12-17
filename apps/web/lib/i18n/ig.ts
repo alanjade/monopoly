@@ -410,6 +410,7 @@ export const ig: Dict = {
   "err.notReady": "{name} adịghị njikere.",
   "err.notInRoom": "Ị nọghị n’ụlọ a.",
   "err.started": "Egwuregwu amalitela.",
+  "err.limit": "I jirila egwuregwu n’ịntanetị efu gị nke taa.",
   "err.noGame": "Egwuregwu amalibeghị.",
   "auth.notSetUp": "Edoghị nbanye ugbu a.",
   "auth.network": "Enweghị ike ịkpọtụrụ sava. Lelee data gị wee nwaa ọzọ.",

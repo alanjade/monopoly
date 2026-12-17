@@ -408,6 +408,7 @@ export const en = {
   "err.notReady": "{name} is not ready yet.",
   "err.notInRoom": "You are not in this room.",
   "err.started": "The game has already started.",
+  "err.limit": "You have used your free online games for today.",
   "err.noGame": "The game has not started.",
   "auth.notSetUp": "Sign-in is not set up yet.",
   "auth.network": "Could not reach the server. Check your data and try again.",

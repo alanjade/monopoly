@@ -410,6 +410,7 @@ export const pcm: Dict = {
   "err.notReady": "{name} never ready yet.",
   "err.notInRoom": "You no dey dis room.",
   "err.started": "Di game don start already.",
+  "err.limit": "You don finish your free online games for today.",
   "err.noGame": "Di game never start.",
   "auth.notSetUp": "Sign-in no ready yet.",
   "auth.network": "We no fit reach di server. Check your data and try again.",

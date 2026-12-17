@@ -101,6 +101,20 @@ describe('daily limit in a room', () => {
     expect(host.last('state')!.state.phase).not.toBe('over');
   });
 
+  it('does not start the next game for someone who has since used up their games', async () => {
+    const f = fakeGate(1); const h = harness(f.gate);
+    await h.core.setCode('ABC234');
+    const host = h.connect(); await host.say({ t: 'hello', name: 'Tunde', create: true, auth: 'u:alice' });
+    const guest = h.connect(); await guest.say({ t: 'hello', name: 'Amaka', auth: 'u:bisi' });
+    await guest.say({ t: 'ready', ready: true });
+    f.finished.set('bisi', 1);
+    await host.say({ t: 'start' });
+    expect(guest.last('error')?.code).toBe('limit');
+    expect(host.last('error')?.code).toBe('not_ready');
+    expect(host.last('lobby')?.lobby.started).toBe(false);
+    expect(h.data.get('state')).toBeUndefined();
+  });
+
   it('counts each signed-in player once when a game finishes, and nobody else', async () => {
     const f = fakeGate(5); const h = harness(f.gate);
     const { host, guest } = await game(h, 'u:alice', 'u:bisi');
