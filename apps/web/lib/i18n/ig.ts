@@ -836,4 +836,5 @@ export const ig: Dict = {
   "whot.hidden": "Your cards stay hidden until you tap.",
   "whot.playerN": "Player {n}",
   "whot.passNote": "Pass the phone after each turn. Cards stay hidden between players.",
+  "snakes.dieAria": "Die showing {n}",
 };

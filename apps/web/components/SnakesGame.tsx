@@ -9,6 +9,7 @@ import { defaultSeats, loadSnakes, saveSnakes } from '@/lib/snakes-session';
 import type { SnakesSeat, SnakesSession } from '@/lib/snakes-session';
 import { playCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
+import { RollDie } from './RollDie';
 import { SEAT_COLORS, SnakesBoard } from './SnakesBoard';
 
 const BOT_MS = 900;
@@ -92,6 +93,7 @@ export default function SnakesGame() {
         {g.pos.map((p, i) => <li key={i} style={{ fontWeight: g.turn === i ? 700 : 400 }}><span aria-hidden="true" style={{ color: SEAT_COLORS[i] }}>● </span>{name(i)}: {p}</li>)}
       </ul>
       <SnakesBoard pos={g.pos} label={g.pos.map((p, i) => `${name(i)}: ${p}`).join(', ')} />
+      <RollDie value={last?.die ?? 0} rollKey={g.seed} label={last ? t('snakes.dieAria', { n: last.die }) : t('snakes.roll')} />
       <p className="lg-status" role="status" aria-live="polite">
         {last && `${t(`snakes.ev.${last.kind}` as const, { name: name(last.seat), die: last.die, to: last.to })} `}{status}
       </p>

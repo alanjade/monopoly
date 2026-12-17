@@ -7,6 +7,7 @@ import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
 import { ResignDialog } from './DraughtsGame';
 import { RULES } from './SnakesGame';
+import { RollDie } from './RollDie';
 import { SEAT_COLORS, SnakesBoard } from './SnakesBoard';
 
 /** The room gives a person this long to roll. */
@@ -78,6 +79,7 @@ export default function SnakesOnline({ room, me, problem, onRoll, onRematch, onB
         ))}
       </ul>
       <SnakesBoard pos={g.pos} label={g.pos.map((p, i) => `${name(i)}: ${p}`).join(', ')} />
+      <RollDie value={last?.die ?? 0} rollKey={`${g.pos.join()}:${last?.seat ?? ''}:${last?.die ?? 0}`} label={last ? t('snakes.dieAria', { n: last.die }) : t('snakes.roll')} />
       <p className="lg-status" role="status" aria-live="polite">
         {last && `${t(`snakes.ev.${last.kind}` as const, { name: name(last.seat), die: last.die, to: last.to })} `}{status}
       </p>

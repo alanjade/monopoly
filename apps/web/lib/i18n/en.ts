@@ -834,6 +834,7 @@ export const en = {
   "whot.hidden": "Your cards stay hidden until you tap.",
   "whot.playerN": "Player {n}",
   "whot.passNote": "Pass the phone after each turn. Cards stay hidden between players.",
+  "snakes.dieAria": "Die showing {n}",
 } as const;
 
 export type Key = keyof typeof en;
