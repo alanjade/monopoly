@@ -7,6 +7,8 @@ import { loadAuth } from '@/lib/auth';
 import { GAME_NAME_KEY, loadName } from '@/lib/online';
 import { callTournament, cleanTournamentName, fetchTournaments, isTournamentName, myOpenMatch } from '@/lib/tournament';
 import type { TournamentAction, TournamentSummary, TournamentView } from '@/lib/tournament';
+import { MODES } from '@/lib/draughts';
+import type { Mode as DraughtsMode } from '@/lib/draughts';
 import { clockText } from '@/lib/countdown';
 import { playCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
@@ -114,9 +116,9 @@ export function TournamentScreen() {
 }
 
 /** Your match is ready: what to do, and how long you have. The server decides the forfeit; this only counts down to it. */
-function ReadyBanner({ room, game, due, t }: { room: string; game: string; due: number | null; t: T }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { if (due === null) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [due]);
+function ReadyBanner({ room, game, due, skew, t }: { room: string; game: string; due: number | null; skew: number; t: T }) {
+  const [now, setNow] = useState(() => Date.now() + skew); // the server's time, not the phone's
+  useEffect(() => { if (due === null) return; setNow(Date.now() + skew); const id = setInterval(() => setNow(Date.now() + skew), 1000); return () => clearInterval(id); }, [due, skew]);
   return (
     <div className="card" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <b>{t('tour.ready')}</b>
@@ -136,6 +138,7 @@ function TournamentPage({ name }: { name: string }) {
   const [signedIn, setSignedIn] = useState(false);
   const [title, setTitle] = useState('');
   const [game, setGame] = useState<'draughts' | 'whot'>('draughts');
+  const [mode, setMode] = useState<DraughtsMode>('classic');
 
   useEffect(() => { setSignedIn(loadAuth() !== null); }, []);
 
@@ -177,7 +180,7 @@ function TournamentPage({ name }: { name: string }) {
   const header = (
     <>
       <h1>{view?.title ?? name}</h1>
-      {view && <p className="sub">{t(GAME_NAME_KEY[view.game])}</p>}
+      {view && <p className="sub">{t(GAME_NAME_KEY[view.game])}{view.game === 'draughts' && view.mode ? ` · ${t(`draughts.mode.${view.mode}` as const)}` : ''}</p>}
     </>
   );
   const back = <Link href="/tournament" className="link">{t('common.back')}</Link>;
@@ -202,7 +205,12 @@ function TournamentPage({ name }: { name: string }) {
                     <button key={g} className={`btn ${game === g ? 'orange' : 'ghost'} small`} aria-pressed={game === g} onClick={() => setGame(g)}>{t(GAME_NAME_KEY[g])}</button>
                   ))}
                 </div>
-                <button className="btn orange" disabled={busy} onClick={() => void act('create', { title, game })}>{t('tour.create')}</button>
+                {game === 'draughts' && (
+                  <div className="btns" role="group" aria-label={t('draughts.mode')}>
+                    {(Object.keys(MODES) as DraughtsMode[]).map((m) => <button key={m} className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(`draughts.mode.${m}` as const)}</button>)}
+                  </div>
+                )}
+                <button className="btn orange" disabled={busy} onClick={() => void act('create', game === 'draughts' ? { title, game, mode } : { title, game })}>{t('tour.create')}</button>
               </div>
             ) : <Link href="/signin" className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('signin.signIn')}</Link>}
           </>
@@ -239,7 +247,7 @@ function TournamentPage({ name }: { name: string }) {
           </div>
         </>
       )}
-      {started && mine && view.champion === null && <ReadyBanner room={mine.room} game={view.game} due={mine.due} t={t} />}
+      {started && mine && view.champion === null && <ReadyBanner room={mine.room} game={view.game} due={mine.due} skew={view.skew ?? 0} t={t} />}
       {started && <Bracket view={view} t={t} />}
       <p className="sub">{t(view.game === 'whot' ? 'tour.rulesWhot' : 'tour.rulesDraughts')} {t('tour.rulesMore')}</p>
       {back}

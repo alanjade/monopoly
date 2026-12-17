@@ -46,7 +46,8 @@ export class TournamentObject extends DurableObject<{ ROOM: DurableObjectNamespa
       await this.save(e);
     }
     // `admin` only tells the page whether to offer Create and Start; the checks above are what enforce it.
-    return e ? Response.json({ ...service.publicView(e, user), admin }) : Response.json({ error: 'not_found', admin }, { status: 404 });
+    // `now` is the server's clock: the page uses it to count down to `due` correctly even when the phone's clock is wrong.
+    return e ? Response.json({ ...service.publicView(e, user), admin, now: Date.now() }) : Response.json({ error: 'not_found', admin }, { status: 404 });
   }
 
   private async save(e: service.Event): Promise<void> {

@@ -15,6 +15,7 @@ import { callTournament, cleanTournamentName, isTournamentName } from '@/lib/tou
 
 /** A stand-in for the rooms server that runs the real tournament rules. The bearer token is the account id. */
 let event: service.Event | null;
+let clockOffset = 0; // how far the server's clock is from this phone's
 let calls: string[];
 let listReply: service.Summary[] | null;
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
@@ -24,7 +25,7 @@ function signIn(userId: string) {
 }
 
 beforeEach(() => {
-  cues.length = 0; window.localStorage.clear(); query = 'name=lagos-open'; event = null; calls = []; listReply = null;
+  cues.length = 0; window.localStorage.clear(); query = 'name=lagos-open'; event = null; clockOffset = 0; calls = []; listReply = null;
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url.endsWith('/tournaments')) calls.push('GET list');
@@ -42,7 +43,7 @@ beforeEach(() => {
       else if (action === 'leave') event = service.withdraw(event, user!);
       else if (action === 'start') event = service.start(event, Date.now(), () => 0.25);
     } catch (e) { if (e instanceof service.TournamentError) return json({ error: e.code }, 409); throw e; }
-    return json({ ...service.publicView(event!, user), admin });
+    return json({ ...service.publicView(event!, user), admin, now: Date.now() + clockOffset });
   }));
 });
 afterEach(() => { vi.useRealTimers(); cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -101,6 +102,15 @@ describe('the tournament screen', () => {
     expect((screen.getByRole('button', { name: 'Start the tournament' }) as HTMLButtonElement).disabled).toBe(true);
     expect(calls).toContain('POST create');
     expect(calls).toContain('POST join');
+  });
+
+  it('lets the organiser pick the Draughts mode, and shows it on the tournament', async () => {
+    signIn('u1');
+    render(<TournamentScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Naija 10×10' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create this tournament' }));
+    expect(await screen.findByText(/Draughts · Naija 10×10/)).not.toBeNull();
+    expect(event?.mode).toBe('naija');
   });
 
   it('offers Create and Start only to organisers', async () => {
@@ -175,6 +185,15 @@ describe('the tournament screen', () => {
     expect((await screen.findByText('Your match is ready')).closest('[role=status]')!.textContent).toMatch(/within [23]:\d\d or you lose the match/);
     expect(cues).toEqual([]); // already ready when the page opened: not news
     expect(document.title).toContain('Your match is ready');
+  });
+
+  it('counts down by the server\u2019s clock when the phone\u2019s clock is ten minutes fast', async () => {
+    signIn('u1');
+    clockOffset = -10 * 60_000; // the server is ten minutes behind the phone
+    event = service.newEvent({ game: 'draughts' });
+    event = service.start(service.register(service.register(event, 'u1', 'A'), 'u2', 'B'), Date.now() + clockOffset, () => 0.25);
+    render(<TournamentScreen />);
+    expect((await screen.findByText('Your match is ready')).closest('[role=status]')!.textContent).toMatch(/within [23]:\d\d or you lose the match/);
   });
 
   it('plays a sound when a match becomes ready while the page is open', async () => {

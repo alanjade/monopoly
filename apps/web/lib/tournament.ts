@@ -3,7 +3,7 @@ import { freshAuth } from './auth';
 import { roomsHttp } from './online';
 
 /** What the rooms server tells one player about a tournament (account ids are already replaced by player numbers). */
-export type TournamentView = ReturnType<typeof tournamentService.publicView> & { /** True when the server will let this player create and start tournaments. */ admin?: boolean };
+export type TournamentView = ReturnType<typeof tournamentService.publicView> & { /** True when the server will let this player create and start tournaments. */ admin?: boolean; /** The server's clock (ms) when it answered. */ now?: number; /** Milliseconds to add to this phone's clock to get the server's (0 when the server sent no time). */ skew?: number };
 export type TournamentAction = 'create' | 'join' | 'leave' | 'start';
 export type TournamentReply = { ok: true; view: TournamentView } | { ok: false; error: string; /** On `not_found`: whether this player may create it. */ admin?: boolean };
 
@@ -22,11 +22,14 @@ export async function callTournament(name: string, action?: TournamentAction, bo
     const headers: Record<string, string> = {};
     if (auth) headers.authorization = `Bearer ${auth.accessToken}`;
     if (action) headers['content-type'] = 'application/json';
+    const sent = Date.now();
     const res = await fetch(`${roomsHttp()}/tournament/${name}${action ? `/${action}` : ''}`, {
       method: action ? 'POST' : 'GET', cache: 'no-store', headers, ...(action ? { body: JSON.stringify(body ?? {}) } : {}),
     });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) return { ok: false, error: typeof data.error === 'string' ? data.error : 'unavailable', admin: data.admin === true };
+    // Where the phone's clock stands against the server's, taken at the middle of the round trip.
+    if (typeof data.now === 'number') data.skew = data.now - (sent + Date.now()) / 2;
     return { ok: true, view: data as unknown as TournamentView };
   } catch { return { ok: false, error: 'unavailable' }; }
 }
