@@ -81,6 +81,20 @@ export class TournamentCore {
     if (e) await this.save(service.expire(e, this.now(), () => this.rand()));
   }
 
+  /**
+   * After the host restarts: its match rooms are gone, so each match still open gets a new room (same code, a fresh game) and
+   * a fresh no-show clock, and the public list is filled in again. A finished tournament is only listed.
+   */
+  async restore(): Promise<void> {
+    const e = await this.event();
+    if (!e) return;
+    if (!e.bracket || e.bracket.champion !== null) { await this.listIt(e); return; }
+    const now = this.now();
+    const pairings = Object.fromEntries(Object.entries(e.pairings).map(([k, p]) => [k, { ...p, arrived: [], deadline: now + service.NO_SHOW_MS }]));
+    await this.io.storage.delete('opened');
+    await this.save({ ...e, pairings });
+  }
+
   private async save(e: service.Event): Promise<void> {
     await this.io.storage.put('event', e);
     await this.openRooms(e);

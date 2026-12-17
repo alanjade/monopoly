@@ -44,7 +44,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const h = spawnSync(npm, ['run', 'build:host', '-w', '@lagos/rooms', '--silent'], { cwd: root, stdio: 'inherit' });
   if (h.status !== 0) { console.error('Could not build the rooms server.'); process.exit(h.status ?? 1); }
 
-  const child = spawn(process.execPath, [join(root, 'apps/rooms/dist/host.cjs')], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOST: '0.0.0.0', STATIC_DIR: out } });
+  const child = spawn(process.execPath, [join(root, 'apps/rooms/dist/host.cjs')], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOST: '0.0.0.0', STATIC_DIR: out, DATA_DIR: process.env.DATA_DIR ?? join(root, '.host-data') } });
   const stop = () => { child.kill(); process.exit(0); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
   child.on('exit', (code) => { if (code) { console.error(`The server stopped (exit ${code}).`); process.exit(code); } });

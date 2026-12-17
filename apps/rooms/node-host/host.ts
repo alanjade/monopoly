@@ -4,11 +4,13 @@
  *
  *   PORT (default 8787)  HOST (default 0.0.0.0)  ALLOWED_ORIGINS, IDLE_MS, BOT_STEP_MS as on the Worker.
  *   STATIC_DIR: serve the exported web app (apps/web/out) too, so one port carries the app and the rooms.
+ *   DATA_DIR: keep tournaments in this folder, so they survive a restart of the host. Empty: kept in memory only.
  *   TOURNAMENT_ADMINS: comma separated tickets that may create and start tournaments. Empty: whoever uses this computer.
  */
 import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import { networkInterfaces } from 'node:os';
+import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { WebSocketServer } from 'ws';
@@ -16,24 +18,46 @@ import type { WebSocket } from 'ws';
 import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, TournamentCore, lanGate, openRooms, tournamentService } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket, RoomStorage } from '@lagos/engine';
 
-/** Storage in memory, with one alarm backed by a timer. */
+/** Storage in memory, with one alarm backed by a timer. Given a `file`, every change is also written there and read back on creation. */
 export class MemoryStorage implements RoomStorage {
   private data = new Map<string, unknown>();
   private timer: ReturnType<typeof setTimeout> | null = null;
-  constructor(private onAlarm: () => void) {}
+  private alarmAt: number | null = null;
+  constructor(private onAlarm: () => void, private file?: string) {
+    if (!file) return;
+    try {
+      const saved = JSON.parse(readFileSync(file, 'utf8')) as { data?: Record<string, unknown>; alarmAt?: number | null };
+      for (const [k, v] of Object.entries(saved.data ?? {})) this.data.set(k, v);
+      if (typeof saved.alarmAt === 'number') this.arm(saved.alarmAt);
+    } catch { /* no file yet, or one that cannot be read: start empty */ }
+  }
   get size(): number { return this.data.size; }
+  private arm(at: number): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.alarmAt = at;
+    this.timer = setTimeout(() => { this.timer = null; this.alarmAt = null; this.onAlarm(); }, Math.min(Math.max(0, at - Date.now()), 2 ** 31 - 1));
+  }
+  /** Written to a temporary file and renamed, so a crash half way never leaves a broken file. */
+  private save(): void {
+    if (!this.file) return;
+    try {
+      const tmp = `${this.file}.tmp`;
+      writeFileSync(tmp, JSON.stringify({ data: Object.fromEntries(this.data), alarmAt: this.alarmAt }));
+      renameSync(tmp, this.file);
+    } catch (e) { console.error('could not save', this.file, e); }
+  }
   async get<T = unknown>(key: string): Promise<T | undefined> { return this.data.get(key) as T | undefined; }
   async put(a: string | Record<string, unknown>, b?: unknown): Promise<void> {
     if (typeof a === 'string') this.data.set(a, structuredClone(b));
     else for (const [k, v] of Object.entries(a)) this.data.set(k, structuredClone(v));
+    this.save();
   }
-  async delete(key: string): Promise<void> { this.data.delete(key); }
-  async deleteAll(): Promise<void> { this.data.clear(); }
-  async setAlarm(at: number): Promise<void> {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => { this.timer = null; this.onAlarm(); }, Math.max(0, at - Date.now()));
-  }
-  async deleteAlarm(): Promise<void> { if (this.timer) clearTimeout(this.timer); this.timer = null; }
+  async delete(key: string): Promise<void> { this.data.delete(key); this.save(); }
+  async deleteAll(): Promise<void> { this.data.clear(); this.save(); }
+  async setAlarm(at: number): Promise<void> { this.arm(at); this.save(); }
+  async deleteAlarm(): Promise<void> { this.stop(); this.alarmAt = null; this.save(); }
+  /** Stops the timer without touching what is saved (the host is closing, and the tournament goes on after the next start). */
+  stop(): void { if (this.timer) clearTimeout(this.timer); this.timer = null; }
 }
 
 /** Addresses that mean "this computer": the loopback ones and each of its own network addresses. */
@@ -44,7 +68,7 @@ export function ownAddresses(): Set<string> {
 }
 const plainAddress = (a: string | undefined): string => (a ?? '').replace(/^::ffff:/, '');
 
-export interface HostOptions { /** Tickets (`lan:…`) allowed to create and start tournaments. Empty: whoever uses the computer that runs the host. */ tournamentAdmins?: string; port?: number; host?: string; allowedOrigins?: string; idleMs?: number; botStepMs?: number; /** A folder of exported web app files (`apps/web/out`) to serve from the same port. */ staticDir?: string }
+export interface HostOptions { /** Tickets (`lan:…`) allowed to create and start tournaments. Empty: whoever uses the computer that runs the host. */ tournamentAdmins?: string; port?: number; host?: string; allowedOrigins?: string; idleMs?: number; botStepMs?: number; /** A folder of exported web app files (`apps/web/out`) to serve from the same port. */ staticDir?: string; /** A folder to keep tournaments in, so they survive a restart. Empty: kept in memory only. */ dataDir?: string }
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
@@ -107,7 +131,7 @@ export function startHost(opts: HostOptions = {}) {
   function tournament(name: string) {
     let t = tournaments.get(name);
     if (t) return t;
-    const storage: MemoryStorage = new MemoryStorage(() => { core.alarm().catch((e) => console.error('tournament alarm failed', e)); });
+    const storage: MemoryStorage = new MemoryStorage(() => { core.alarm().catch((e) => console.error('tournament alarm failed', e)); }, opts.dataDir ? join(opts.dataDir, `tournament-${name}.json`) : undefined);
     const core = new TournamentCore({
       storage,
       openRoom: async (code, match) => { const r = room(code); await r.core.setCode(code); await r.core.setMatch(match); return true; },
@@ -116,6 +140,24 @@ export function startHost(opts: HostOptions = {}) {
     t = { core, storage };
     tournaments.set(name, t);
     return t;
+  }
+
+  // Tournaments saved by an earlier run come back before anyone connects.
+  if (opts.dataDir) {
+    mkdirSync(opts.dataDir, { recursive: true });
+    for (const f of readdirSync(opts.dataDir)) {
+      const m = f.match(/^tournament-([a-z0-9-]{3,32})\.json$/);
+      if (!m) continue;
+      const file = join(opts.dataDir, f);
+      const age = Date.now() - statSync(file).mtimeMs;
+      if (age >= tournamentService.IDLE_LISTED_MS) { try { unlinkSync(file); } catch { /* leave it */ } continue; } // nobody touched it for a week
+      const t = tournament(m[1]!);
+      t.core.restore().then(() => {
+        // Listed as it was, not as new: a finished tournament leaves the list a day after it finished.
+        const e = tournamentList.get(m[1]!);
+        if (e) tournamentList.set(m[1]!, { ...e, at: Date.now() - age });
+      }).catch((err) => console.error('could not restore tournament', m[1], err));
+    }
   }
 
   const readBody = (req: IncomingMessage): Promise<unknown> => new Promise((resolve) => {
@@ -215,7 +257,7 @@ export function startHost(opts: HostOptions = {}) {
       const addr = server.address();
       resolve({
         port: typeof addr === 'object' && addr ? addr.port : opts.port ?? 8787,
-        close: () => new Promise((done) => { for (const r of rooms.values()) void r.storage.deleteAlarm(); for (const t of tournaments.values()) void t.storage.deleteAlarm(); wss.clients.forEach((c) => c.terminate()); server.close(() => done()); }),
+        close: () => new Promise((done) => { for (const r of rooms.values()) void r.storage.deleteAlarm(); for (const t of tournaments.values()) t.storage.stop(); wss.clients.forEach((c) => c.terminate()); server.close(() => done()); }),
       });
     });
   });
@@ -226,6 +268,6 @@ if (typeof require !== 'undefined' && require.main === module) {
   const env = process.env;
   startHost({
     port: Number(env.PORT) || 8787, host: env.HOST || '0.0.0.0', allowedOrigins: env.ALLOWED_ORIGINS,
-    idleMs: Number(env.IDLE_MS) || undefined, botStepMs: Number(env.BOT_STEP_MS) || undefined, staticDir: env.STATIC_DIR, tournamentAdmins: env.TOURNAMENT_ADMINS,
+    idleMs: Number(env.IDLE_MS) || undefined, botStepMs: Number(env.BOT_STEP_MS) || undefined, staticDir: env.STATIC_DIR, tournamentAdmins: env.TOURNAMENT_ADMINS, dataDir: env.DATA_DIR,
   }).then((h) => console.log(`Lagos Tycoon rooms listening on port ${h.port}`));
 }

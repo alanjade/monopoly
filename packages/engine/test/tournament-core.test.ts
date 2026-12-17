@@ -26,6 +26,48 @@ function setup() {
   return { core, storage, rooms, lines, call, tick: (ms: number) => { clock += ms; }, refuse: (v: boolean) => { refuse = v; } };
 }
 
+describe('TournamentCore after a restart', () => {
+  it('gives each open match a new room and a fresh no-show clock, and keeps the results so far', async () => {
+    const t = setup();
+    await t.call('create', 'u1', true, { game: 'draughts' });
+    for (const [u, n] of [['u1', 'Tunde'], ['u2', 'Ada'], ['u3', 'Bisi'], ['u4', 'Chi']]) await t.call('join', u!, false, { name: n });
+    await t.call('start', 'u1', true);
+    const first = t.rooms.map((r) => r.room);
+    expect(first).toHaveLength(2);
+    // One match is played out; the other has one player in and is under way.
+    const ids = ['u1', 'u2', 'u3', 'u4'];
+    const rounds = (await t.call('', 'u1')).body.rounds as { players: number[] }[][];
+    const [m0, m1] = [rounds[0]![0]!.players.map((i) => ids[i]!), rounds[0]![1]!.players.map((i) => ids[i]!)];
+    await t.core.report('0:1', { type: 'arrive', userId: m1[0]! });
+    for (let g = 0; g < 3; g++) await t.core.report('0:0', { type: 'result', winner: m0[0]!, tiebreak: null });
+
+    t.rooms.length = 0;
+    t.tick(10 * 60 * 1000);
+    await t.core.restore();
+    // Only the match still open gets a room again, with its old code, and the clock starts again from now.
+    expect(t.rooms.map((r) => r.room)).toEqual([first[1]]);
+    expect(t.storage.alarm).toBe(1_000_000 + 10 * 60 * 1000 + service.NO_SHOW_MS);
+    // The result already in stays, and who had arrived is forgotten.
+    const after = (await t.call('', m0[0]!)).body.rounds as { winner: number | null }[][];
+    expect(after[0]![0]!.winner).toBe(ids.indexOf(m0[0]!));
+    expect(after[0]![1]!.winner).toBeNull();
+    expect(((await t.storage.get<service.Event>('event'))!.pairings['0:1']!.arrived)).toEqual([]);
+  });
+
+  it('only lists a finished tournament again, with no new rooms', async () => {
+    const t = setup();
+    await t.call('create', 'u1', true, { game: 'draughts' });
+    await t.call('join', 'u1', false, { name: 'Tunde' }); await t.call('join', 'u2', false, { name: 'Ada' });
+    await t.call('start', 'u1', true);
+    for (let g = 0; g < 3; g++) await t.core.report('0:0', { type: 'result', winner: 'u1', tiebreak: null });
+    t.rooms.length = 0; t.lines.length = 0;
+    await t.core.restore();
+    expect(t.rooms).toEqual([]);
+    expect(t.lines.at(-1)).toMatchObject({ state: 'done' });
+  });
+});
+
+
 describe('TournamentCore', () => {
   it('lets only an organiser create and start, and a signed-in player join', async () => {
     const t = setup();

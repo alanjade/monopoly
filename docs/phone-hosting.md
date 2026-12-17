@@ -27,3 +27,4 @@ None of this has been built or tried; this environment has no Android SDK or dev
 
 - Plain `ws://` and `http://` to a private address work from an `https` page only if the page itself is served over `http`, so guests must use the `http://` address, not a Vercel one. The Join screen should say so.
 - `scripts/host.mjs` (`npm run host`) still runs `wrangler dev` for laptop hosting. It could use the Node host instead, which removes the Cloudflare dependency and the workerd download; not changed yet because it has been tested as it is.
+- Tournaments are saved in `DATA_DIR` (`npm run host` uses `.host-data/` in the project folder), so stopping and starting the host does not end them. A match that was being played starts again from the beginning, and players who had not arrived get a fresh 3 minutes.
