@@ -1,8 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, gateConfigFrom, openRooms, supabaseAccounts, supabaseGate } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket } from '@lagos/engine';
+import type { TournamentObject } from './tournament';
+export { TournamentObject } from './tournament';
 
-interface Env { /** Comma separated site origins allowed to open rooms from a browser, e.g. https://lagos-tycoon.vercel.app. Empty: any (local play, tests). */ ALLOWED_ORIGINS?: string; ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry>; /** Test override for how long an empty room is kept (ms). */ IDLE_MS?: string; /** Test override for the pause between bot moves (ms). */ BOT_STEP_MS?: string;
+interface Env { TOURNAMENT: DurableObjectNamespace<TournamentObject>; /** Comma separated account ids allowed to create and start tournaments. */ TOURNAMENT_ADMINS?: string; /** Comma separated site origins allowed to open rooms from a browser, e.g. https://lagos-tycoon.vercel.app. Empty: any (local play, tests). */ ALLOWED_ORIGINS?: string; ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry>; /** Test override for how long an empty room is kept (ms). */ IDLE_MS?: string; /** Test override for the pause between bot moves (ms). */ BOT_STEP_MS?: string;
   /** Daily limit on finished online games (see docs/limits.md). The limit is on only when all three SUPABASE_ values are set. */ SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; /** A secret: `wrangler secret put SUPABASE_SERVICE_KEY`. */ SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string;
   /** "1": online play needs a signed-in account. Only applies when the SUPABASE_ values are set. */ REQUIRE_SIGN_IN?: string;
   /** "test": the stand-in ad button grants a bonus game. Anything else: no bonus until a real rewarded ad is wired in. */ AD_REWARD?: string }
@@ -23,6 +25,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       return accountsReply(req, env, path, cors);
     }
+    if (/^\/tournament\/[a-z0-9-]{3,32}(\/(create|join|leave|start))?$/.test(path) && originOk) return tournamentReply(req, env, path, allowed, origin);
     if (path === '/rooms' && req.method === 'GET') {
       // The public room list: open lobbies whose host chose to show them.
       const res = await env.REGISTRY.get(env.REGISTRY.idFromName('all')).fetch('https://registry/list');
@@ -38,6 +41,24 @@ export default {
     return env.ROOM.get(env.ROOM.idFromName(m[1]!)).fetch(req);
   },
 };
+
+/** Checks the sign-in token, then hands the request to that tournament's object. Ids from the browser are never trusted. */
+async function tournamentReply(req: Request, env: Env, path: string, allowed: string[], origin: string | null): Promise<Response> {
+  const cors: Record<string, string> = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+  if (allowed.length === 0) cors['access-control-allow-origin'] = '*'; else if (origin !== null) cors['access-control-allow-origin'] = origin;
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const cfg = gateConfigFrom(env);
+  if (!cfg) return Response.json({ error: 'accounts_off' }, { status: 503, headers: cors });
+  try {
+    const user = await supabaseAccounts(cfg).identify((req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''));
+    const headers = new Headers();
+    if (user) headers.set('x-user', user);
+    if (user && (env.TOURNAMENT_ADMINS ?? '').split(',').map((s) => s.trim()).includes(user)) headers.set('x-admin', '1');
+    const id = env.TOURNAMENT.idFromName(path.split('/')[2]!);
+    const res = await env.TOURNAMENT.get(id).fetch(`https://tournament${path}`, { method: req.method, headers, body: req.method === 'POST' ? await req.text() : undefined });
+    return new Response(res.body, { status: res.status, headers: { ...cors, 'content-type': 'application/json' } });
+  } catch { return Response.json({ error: 'unavailable' }, { status: 503, headers: cors }); }
+}
 
 /** /limit (today's numbers) and /bonus (one more game, for a watched ad). Without the Supabase settings the limit is simply off. */
 async function accountsReply(req: Request, env: Env, path: string, headers: Record<string, string>): Promise<Response> {

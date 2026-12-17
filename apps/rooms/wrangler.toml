@@ -32,3 +32,12 @@ class_name = "Registry"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Registry"]
+
+# Tournaments: one object each. TOURNAMENT_ADMINS (account ids, comma separated) may create and start them.
+[[durable_objects.bindings]]
+name = "TOURNAMENT"
+class_name = "TournamentObject"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["TournamentObject"]

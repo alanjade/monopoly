@@ -18,3 +18,4 @@ export * as whot from './whot';
 export * as ayo from './ayo';
 export * as snakes from './snakes';
 export * as tournament from './tournament';
+export * as tournamentService from './tournament-service';
