@@ -16,3 +16,4 @@ export * as ludo from './ludo';
 export * as draughts from './draughts';
 export * as whot from './whot';
 export * as ayo from './ayo';
+export * as snakes from './snakes';
