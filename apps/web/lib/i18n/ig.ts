@@ -872,4 +872,10 @@ export const ig: Dict = {
   "tour.err.exists": "Asọmpi nwere aha ahụ adịlarị.",
   "tour.err.generic": "Ọ dịghị arụ ọrụ. Nwaa ọzọ.",
   "tour.link": "Asọmpi",
+  "tour.listTitle": "Asọmpi ndị mepere emepe na ndị n'oge na-adịbeghị anya",
+  "tour.listNone": "Enwebeghị asọmpi ọ bụla.",
+  "tour.state.signup": "Mepere ka a sonye",
+  "tour.state.playing": "A na-akpọ ya",
+  "tour.state.done": "Ọ gwụla",
+  "tour.playerCount": "Ndị egwuregwu: {n}",
 };

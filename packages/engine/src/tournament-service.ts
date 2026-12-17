@@ -122,3 +122,26 @@ export function publicView(e: Event, viewer: string | null) {
     }))) ?? null,
   };
 }
+
+/** One line of the public list of tournaments. */
+export interface Summary { name: string; title: string; game: TournamentGame; players: number; state: 'signup' | 'playing' | 'done' }
+export interface ListEntry extends Summary { /** When it last changed (ms). */ at: number }
+/** A finished tournament stays in the list for a day; one nobody touches for a week is dropped. */
+export const DONE_LISTED_MS = 24 * 60 * 60 * 1000;
+export const IDLE_LISTED_MS = 7 * 24 * 60 * 60 * 1000;
+export const MAX_LISTED = 50;
+
+export const summary = (e: Event, name: string): Summary => ({
+  name, title: e.title, game: e.game, players: e.players.length,
+  state: e.bracket === null ? 'signup' : e.bracket.champion !== null ? 'done' : 'playing',
+});
+
+/** What the public list shows: open ones first, then those being played, then the finished; newest first within each. */
+export function listed(entries: ListEntry[], now: number): Summary[] {
+  const rank = { signup: 0, playing: 1, done: 2 } as const;
+  return entries
+    .filter((x) => now - x.at < (x.state === 'done' ? DONE_LISTED_MS : IDLE_LISTED_MS))
+    .sort((a, b) => rank[a.state] - rank[b.state] || b.at - a.at)
+    .slice(0, MAX_LISTED)
+    .map(({ at: _at, ...rest }) => rest);
+}

@@ -872,4 +872,10 @@ export const ha: Dict = {
   "tour.err.exists": "Akwai gasa mai wannan sunan tuni.",
   "tour.err.generic": "Bai yi aiki ba. Sake gwadawa.",
   "tour.link": "Gasa",
+  "tour.listTitle": "Gasa-gasan da ke buɗe da na kwanan nan",
+  "tour.listNone": "Babu gasa tukuna.",
+  "tour.state.signup": "A buɗe don shiga",
+  "tour.state.playing": "Ana buga ta",
+  "tour.state.done": "Ta ƙare",
+  "tour.playerCount": "'Yan wasa: {n}",
 };

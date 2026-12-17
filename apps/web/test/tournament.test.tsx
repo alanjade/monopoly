@@ -13,6 +13,7 @@ import { callTournament, cleanTournamentName, isTournamentName } from '@/lib/tou
 /** A stand-in for the rooms server that runs the real tournament rules. The bearer token is the account id. */
 let event: service.Event | null;
 let calls: string[];
+let listReply: service.Summary[] | null;
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
 function signIn(userId: string) {
@@ -20,9 +21,11 @@ function signIn(userId: string) {
 }
 
 beforeEach(() => {
-  window.localStorage.clear(); query = 'name=lagos-open'; event = null; calls = [];
+  window.localStorage.clear(); query = 'name=lagos-open'; event = null; calls = []; listReply = null;
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+    if (url.endsWith('/tournaments')) calls.push('GET list');
+    if (url.endsWith('/tournaments')) return listReply === null ? json({}, 404) : json({ tournaments: listReply });
     const action = url.split('/tournament/lagos-open')[1]?.replace(/^\//, '') ?? '';
     calls.push(`${init.method ?? 'GET'} ${action}`);
     const user = String((init.headers as Record<string, string> | undefined)?.authorization ?? '').replace(/^Bearer\s+/i, '') || null;
@@ -60,6 +63,29 @@ describe('the tournament screen', () => {
     expect((screen.getByRole('button', { name: 'Open' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText('lagos-open'), { target: { value: 'Lagos Open' } });
     expect((screen.getByRole('button', { name: 'Open' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('lists the tournaments on the name page, each linking to its own page', async () => {
+    query = '';
+    listReply = [{ name: 'lagos-open', title: 'Lagos Open', game: 'whot', players: 5, state: 'signup' }, { name: 'ikeja-cup', title: 'Ikeja Cup', game: 'draughts', players: 8, state: 'done' }];
+    render(<TournamentScreen />);
+    const link = (await screen.findByText('Lagos Open')).closest('a')!;
+    expect(link.getAttribute('href')).toBe('/tournament?name=lagos-open');
+    expect(link.textContent).toContain('Open to join');
+    expect(link.textContent).toContain('Players: 5');
+    expect(screen.getByText('Ikeja Cup').closest('a')!.textContent).toContain('Finished');
+  });
+
+  it('shows no list at all when the server has none, and says so when it is empty', async () => {
+    query = '';
+    render(<TournamentScreen />);
+    await waitFor(() => expect(calls).toContain('GET list'));
+    await new Promise((r) => setTimeout(r, 20)); // let the reply land
+    expect(screen.queryByText('No tournaments yet.')).toBeNull();
+    cleanup();
+    listReply = [];
+    render(<TournamentScreen />);
+    expect(await screen.findByText('No tournaments yet.')).not.toBeNull();
   });
 
   it('lets a signed-in player create it, join it and see the list of players', async () => {

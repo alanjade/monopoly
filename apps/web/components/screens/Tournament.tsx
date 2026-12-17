@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { loadAuth } from '@/lib/auth';
 import { GAME_NAME_KEY, loadName } from '@/lib/online';
-import { callTournament, cleanTournamentName, isTournamentName, myOpenRoom } from '@/lib/tournament';
-import type { TournamentAction, TournamentView } from '@/lib/tournament';
+import { callTournament, cleanTournamentName, fetchTournaments, isTournamentName, myOpenRoom } from '@/lib/tournament';
+import type { TournamentAction, TournamentSummary, TournamentView } from '@/lib/tournament';
 import { useT } from '@/lib/use-t';
 import type { T } from '@/lib/i18n';
 import { Alert } from './ui';
@@ -72,6 +72,8 @@ function NamePicker({ t }: { t: T }) {
   const router = useRouter();
   const [raw, setRaw] = useState('');
   const name = cleanTournamentName(raw);
+  const [list, setList] = useState<TournamentSummary[] | null>(null);
+  useEffect(() => { const c = new AbortController(); void fetchTournaments(c.signal).then(setList); return () => c.abort(); }, []);
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
       <h1>{t('tour.title')}</h1>
@@ -81,6 +83,18 @@ function NamePicker({ t }: { t: T }) {
         <input className="name-input" value={raw} maxLength={32} placeholder="lagos-open" autoCapitalize="none" onChange={(e) => setRaw(e.target.value)} />
         <span className="sub">{t('tour.nameHint')}</span>
       </label>
+      {list !== null && (
+        <section aria-label={t('tour.listTitle')}>
+          <h3>{t('tour.listTitle')}</h3>
+          {list.length === 0 && <p className="sub">{t('tour.listNone')}</p>}
+          {list.map((x) => (
+            <Link key={x.name} href={`/tournament?name=${x.name}`} className="card" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
+              <b>{x.title}</b>
+              <span className="sub">{t(GAME_NAME_KEY[x.game])} · {t(`tour.state.${x.state}` as const)} · {t('tour.playerCount', { n: x.players })}</span>
+            </Link>
+          ))}
+        </section>
+      )}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={!isTournamentName(name)} onClick={() => router.push(`/tournament?name=${name}`)}>{t('tour.open')}</button>
         <Link href="/online" className="link">{t('common.back')}</Link>

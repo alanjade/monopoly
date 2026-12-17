@@ -36,3 +36,15 @@ export function myOpenRoom(v: TournamentView): string | null {
   for (const round of v.rounds ?? []) for (const m of round) if (m.room && m.winner === null) return m.room;
   return null;
 }
+
+export type TournamentSummary = tournamentService.Summary;
+
+/** The public list of tournaments, or null when the server has no list (or cannot be reached). */
+export async function fetchTournaments(signal?: AbortSignal): Promise<TournamentSummary[] | null> {
+  try {
+    const res = await fetch(`${roomsHttp()}/tournaments`, { signal, cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { tournaments?: TournamentSummary[] };
+    return Array.isArray(data.tournaments) ? data.tournaments : null;
+  } catch { return null; }
+}

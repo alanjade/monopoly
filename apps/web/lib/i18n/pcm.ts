@@ -872,4 +872,10 @@ export const pcm: Dict = {
   "tour.err.exists": "Tournament with that name dey already.",
   "tour.err.generic": "E no work. Try again.",
   "tour.link": "Tournament",
+  "tour.listTitle": "Tournament wey dey open and the recent ones",
+  "tour.listNone": "No tournament dey yet.",
+  "tour.state.signup": "Open to join",
+  "tour.state.playing": "Dem dey play am",
+  "tour.state.done": "E don finish",
+  "tour.playerCount": "Players: {n}",
 };

@@ -870,6 +870,12 @@ export const en = {
   "tour.err.exists": "A tournament with that name already exists.",
   "tour.err.generic": "That did not work. Try again.",
   "tour.link": "Tournaments",
+  "tour.listTitle": "Open and recent tournaments",
+  "tour.listNone": "No tournaments yet.",
+  "tour.state.signup": "Open to join",
+  "tour.state.playing": "Being played",
+  "tour.state.done": "Finished",
+  "tour.playerCount": "Players: {n}",
 } as const;
 
 export type Key = keyof typeof en;

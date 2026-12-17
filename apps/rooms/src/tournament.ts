@@ -1,13 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import { tournamentService as service } from '@lagos/engine';
 import type { MatchConfig, MatchReport } from '@lagos/engine';
-import type { Room } from './index';
+import type { Registry, Room } from './index';
 
 /**
  * One Durable Object per tournament. The front Worker has already checked who is asking (`x-user`, `x-admin`).
  * `/internal/report` is only for match rooms: the front Worker never forwards that path.
  */
-export class TournamentObject extends DurableObject<{ ROOM: DurableObjectNamespace<Room> }> {
+export class TournamentObject extends DurableObject<{ ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry> }> {
   async fetch(req: Request): Promise<Response> {
     const action = new URL(req.url).pathname.split('/')[3] ?? '';
     const user = req.headers.get('x-user');
@@ -52,9 +52,17 @@ export class TournamentObject extends DurableObject<{ ROOM: DurableObjectNamespa
   private async save(e: service.Event): Promise<void> {
     await this.ctx.storage.put('event', e);
     await this.openRooms(e);
+    await this.list(e);
     const at = service.nextDeadline(e);
     if (at === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(at);
+  }
+
+  /** Keeps this tournament's line in the public list up to date. A list that cannot be reached never stops a match. */
+  private async list(e: service.Event): Promise<void> {
+    const name = await this.ctx.storage.get<string>('name');
+    if (!name) return;
+    try { await this.env.REGISTRY.get(this.env.REGISTRY.idFromName('all')).fetch('https://registry/t/upsert', { method: 'POST', body: JSON.stringify(service.summary(e, name)) }); } catch { /* the list is only a convenience */ }
   }
 
   /** Tells each new match room who it is for. */

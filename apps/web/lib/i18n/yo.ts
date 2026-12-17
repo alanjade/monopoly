@@ -872,4 +872,10 @@ export const yo: Dict = {
   "tour.err.exists": "Ìdíje tí orúkọ rẹ̀ jẹ́ bẹ́ẹ̀ ti wà tẹ́lẹ̀.",
   "tour.err.generic": "Kò ṣiṣẹ́. Gbìyànjú lẹ́ẹ̀kan sí i.",
   "tour.link": "Ìdíje",
+  "tour.listTitle": "Àwọn ìdíje tó ṣí àti àwọn tó ṣẹ̀ṣẹ̀ wáyé",
+  "tour.listNone": "Kò sí ìdíje kankan síbẹ̀.",
+  "tour.state.signup": "Ó ṣí fún ìdarapọ̀",
+  "tour.state.playing": "A ń ṣeré rẹ̀",
+  "tour.state.done": "Ó ti parí",
+  "tour.playerCount": "Àwọn olùdíje: {n}",
 };

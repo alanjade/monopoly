@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, gateConfigFrom, openRooms, supabaseAccounts, supabaseGate } from '@lagos/engine';
+import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, gateConfigFrom, openRooms, supabaseAccounts, supabaseGate, tournamentService } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket } from '@lagos/engine';
 import type { TournamentObject } from './tournament';
 export { TournamentObject } from './tournament';
@@ -26,6 +26,13 @@ export default {
       return accountsReply(req, env, path, cors);
     }
     if (/^\/tournament\/[a-z0-9-]{3,32}(\/(create|join|leave|start))?$/.test(path) && originOk) return tournamentReply(req, env, path, allowed, origin);
+    if (path === '/tournaments' && req.method === 'GET') {
+      const res = await env.REGISTRY.get(env.REGISTRY.idFromName('all')).fetch('https://registry/t/list');
+      const headers: Record<string, string> = { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Origin' };
+      if (allowed.length === 0) headers['access-control-allow-origin'] = '*';
+      else if (origin !== null && originOk) headers['access-control-allow-origin'] = origin;
+      return new Response(res.body, { headers });
+    }
     if (path === '/rooms' && req.method === 'GET') {
       // The public room list: open lobbies whose host chose to show them.
       const res = await env.REGISTRY.get(env.REGISTRY.idFromName('all')).fetch('https://registry/list');
@@ -97,6 +104,21 @@ export class Registry extends DurableObject<Env> {
       const stale = all.filter(([k, v]) => !live.has(k) && v.at + PUBLIC_ROOM_TTL_MS <= Date.now()).map(([k]) => k);
       if (stale.length) await this.ctx.storage.delete(stale);
       return Response.json({ rooms });
+    }
+    // The public list of tournaments lives beside the room list, under its own key prefix.
+    if (url.pathname === '/t/list') {
+      const all = [...(await this.ctx.storage.list<tournamentService.ListEntry>({ prefix: 't:' })).entries()];
+      const tournaments = tournamentService.listed(all.map(([, v]) => v), Date.now());
+      const live = new Set(tournaments.map((x) => `t:${x.name}`));
+      const stale = all.filter(([k, v]) => !live.has(k) && Date.now() - v.at >= tournamentService.IDLE_LISTED_MS).map(([k]) => k);
+      if (stale.length) await this.ctx.storage.delete(stale);
+      return Response.json({ tournaments });
+    }
+    if (url.pathname === '/t/upsert') {
+      const entry = await req.json<tournamentService.Summary>();
+      if (typeof entry.name !== 'string' || !/^[a-z0-9-]{3,32}$/.test(entry.name)) return new Response('bad name', { status: 400 });
+      await this.ctx.storage.put(`t:${entry.name}`, { ...entry, at: Date.now() });
+      return new Response('ok');
     }
     const body = await req.json<{ code?: string } & Partial<RegistryEntry>>();
     if (typeof body.code !== 'string' || !/^[A-Z0-9]{6}$/.test(body.code)) return new Response('bad code', { status: 400 });
