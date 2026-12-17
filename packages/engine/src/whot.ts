@@ -18,10 +18,11 @@ import type { BotLevel } from './bots';
  * House rules (`WhotRules`, chosen when the game starts; the default is the classic game described above):
  *   passOn   off: a 2 or a 5 cannot be passed on, whoever is hit picks the whole pile
  *   defend3  on: a 5 played on Pick three defends: nobody picks and play goes on to the next player, instead of passing it on
- *   noSpecialOut  on (the default): the last card cannot be 1, 2, 5, 8, 14 or Whot. A player left with one of those must pick instead
  *   replenish     on: when the market runs out, the played cards (all but the top one) are shuffled back into it, and the game
  *                 only ends when a player wins (if every card is in a hand, a player picks what there is). Off: the market closes
  *                 the game (see below)
+ *
+ * Always on: the last card cannot be 1, 2, 5, 8, 14 or Whot. A player left with one of those must pick instead.
  *
  * The first to play their last card wins. Without `replenish`, when someone has to pick more cards than the market has left (one card, the
  * whole Pick two or Pick three owed, or a General market for everyone), the market is closed: the game ends at once,
@@ -37,17 +38,15 @@ export interface WhotRules {
   passOn: boolean;
   /** Pick three can be defended with another 5: nobody picks (false unless switched on). */
   defend3: boolean;
-  /** The last card may not be a special one (1, 2, 5, 8, 14 or Whot): you cannot go out on it (true unless switched off). */
-  noSpecialOut: boolean;
   /** An empty market is refilled from the played cards instead of closing the game (false unless switched on). */
   replenish: boolean;
 }
-export const CLASSIC: WhotRules = { passOn: true, defend3: false, noSpecialOut: true, replenish: false };
+export const CLASSIC: WhotRules = { passOn: true, defend3: false, replenish: false };
 /** Whatever a client or an old save sent, as a complete set of rules. */
 export const cleanRules = (r: unknown): WhotRules => {
   const x = (r && typeof r === 'object' ? r : {}) as Partial<WhotRules>;
   return { passOn: typeof x.passOn === 'boolean' ? x.passOn : CLASSIC.passOn, defend3: typeof x.defend3 === 'boolean' ? x.defend3 : CLASSIC.defend3,
-    noSpecialOut: typeof x.noSpecialOut === 'boolean' ? x.noSpecialOut : CLASSIC.noSpecialOut, replenish: typeof x.replenish === 'boolean' ? x.replenish : CLASSIC.replenish };
+    replenish: typeof x.replenish === 'boolean' ? x.replenish : CLASSIC.replenish };
 };
 
 /** The numbers each shape has in a standard Whot deck. */
@@ -73,7 +72,7 @@ export const buildDeck = (): Card[] => {
 
 /** Numbers that do something when played. The first card turned over is never one of these. */
 export const isSpecial = (c: Card): boolean => c.n === 1 || c.n === 2 || c.n === 5 || c.n === 8 || c.n === 14 || c.shape === 'whot';
-/** Cards you cannot go out on (when `noSpecialOut` is on): Hold on, Pick two, Pick three, Suspension, General market and Whot. */
+/** Cards you cannot go out on (a rule of every game): Hold on, Pick two, Pick three, Suspension, General market and Whot. */
 export const noOut = (c: Card): boolean => c.shape === 'whot' || c.n === 1 || c.n === 2 || c.n === 5 || c.n === 8 || c.n === 14;
 export const isPick = (c: Card): boolean => c.shape !== 'whot' && (c.n === 2 || c.n === 5);
 
@@ -144,7 +143,7 @@ interface Table { /** Cards the player holds, including this one. */ size: numbe
 const fits = (t: Table, c: Card): boolean => {
   if (t.winner !== null) return false;
   // Going out on a special card is not allowed: with one card left, a special one cannot be played.
-  if (t.size === 1 && cleanRules(t.rules).noSpecialOut && noOut(c)) return false;
+  if (t.size === 1 && noOut(c)) return false;
   // Owing cards: only the same number passes it on (Whot does not), unless the rules take that away. A 5 may still defend Pick three.
   if (t.pick > 0) {
     const r = cleanRules(t.rules);

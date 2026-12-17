@@ -254,7 +254,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
             ? <RuleSwitches rules={lobby.whot ?? CLASSIC} onChange={(r) => onWhotRules?.(r)} t={t} />
             : <>
                 <b style={{ fontSize: 13 }}>{t('whot.houseRules')}</b>
-                <ul className="lg-rules">{houseRuleLines(lobby.whot).length === 0 ? <li>{t('whot.classic')}</li> : houseRuleLines(lobby.whot).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+                <ul className="lg-rules"><li>{t('whot.r.noSpecialOut')}</li>{houseRuleLines(lobby.whot).length === 0 ? <li>{t('whot.classic')}</li> : houseRuleLines(lobby.whot).map((k) => <li key={k}>{t(k)}</li>)}</ul>
               </>}
         </div>
       )}
