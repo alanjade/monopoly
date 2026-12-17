@@ -13,6 +13,10 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- The record of each game on its own, e.g. {"ayo": {"games": 3, "wins": 2}}. Safe to run on an existing table.
+alter table public.profiles add column if not exists games_by_kind jsonb not null default '{}'::jsonb
+  check (jsonb_typeof(games_by_kind) = 'object' and pg_column_size(games_by_kind) <= 2000);
+
 alter table public.profiles enable row level security;
 
 -- Each player can read and write only their own row. The anon key alone can do nothing.

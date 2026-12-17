@@ -10,6 +10,7 @@ import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
 import { BOT_LEVELS, clearWhot, defaultConfig, loadWhot, saveWhot } from '@/lib/whot-session';
 import type { WhotSeatConfig, WhotSession } from '@/lib/whot-session';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
+import { pushSoon } from '@/lib/cloud';
 import { playCue, whotCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
@@ -112,7 +113,7 @@ export default function WhotGame() {
   }, [screen, g]);
 
   useEffect(() => { if (screen === 'play') saveWhot({ id, g, cfg, level, moveSeconds }); }, [screen, id, g, cfg, level, moveSeconds]);
-  useEffect(() => { if (screen === 'play' && g.winner !== null) recordGame(`whot:${id}`, g.winner === 0, 'whot'); }, [screen, g.winner, id]);
+  useEffect(() => { if (screen === 'play' && g.winner !== null && recordGame(`whot:${id}`, g.winner === 0, 'whot')) pushSoon(); }, [screen, g.winner, id]);
 
   const start = () => {
     const mineName = cfg[0]!.name.trim();

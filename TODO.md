@@ -125,5 +125,5 @@
 - [x] Whot!'s setup screen has a "Play online" button to `/online#whot`, like Ludo and Draughts already had. Lagos Tycoon reaches online play from the home screen
 - [x] Profile is not part of Lagos Tycoon: it is on the game list and in Settings, Back returns to where it was opened from, and Ludo and Draughts results now count too (the record is still one total across all games)
 - [x] Room invite links name the game (`/join?code=…&game=ludo`), and the share message and join screen say which game it is
-- [ ] Profile record per game (needs a `games_by_kind` column in the `profiles` table in `docs/supabase.sql`)
+- [x] Profile record per game, synced in `profiles.games_by_kind`. Run the `alter table` line in `docs/supabase.sql` on the real project; until then only totals sync
 - [ ] Pidgin, Yorùbá, Igbo and Hausa wording for the new texts (`lobby.shareText`, `join.titleGame`, the profile colour label) needs a native-speaker read

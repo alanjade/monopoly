@@ -29,7 +29,7 @@ const blank = (): Profile => ({ color: PLAYER_COLORS[0]!, since: null, games: 0,
 export function loadName(): string { try { return window.localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } }
 export function saveName(n: string): void { try { window.localStorage.setItem(NAME_KEY, n.slice(0, NAME_MAX)); } catch { /* ignore */ } }
 
-const cleanBy = (v: unknown): Profile['by'] => {
+export const cleanBy = (v: unknown): Profile['by'] => {
   const by: Profile['by'] = {};
   if (!v || typeof v !== 'object') return by;
   for (const id of GAME_IDS) {
