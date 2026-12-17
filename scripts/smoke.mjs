@@ -2,6 +2,8 @@
 // Checks a deployed rooms server: the room list answers and a room can be created over a WebSocket.
 //   node scripts/smoke.mjs wss://lagos-tycoon-rooms-staging.<you>.workers.dev
 //   node scripts/smoke.mjs ws://localhost:8787
+// When the server requires sign-in (REQUIRE_SIGN_IN) it answers an anonymous player with a sign_in error. That still proves the room server is up and
+// speaking the protocol, so the smoke test counts it as a pass and says so; it cannot create a room without an account.
 // Optional: ORIGIN=https://your-site.vercel.app sends that Origin (needed when ALLOWED_ORIGINS is set; Node's WebSocket cannot set it, so the room check is skipped with a note).
 const base = (process.argv[2] ?? process.env.ROOMS_URL ?? '').replace(/\/$/, '');
 if (!/^wss?:\/\//.test(base)) { console.error('Usage: node scripts/smoke.mjs wss://<rooms-host>'); process.exit(2); }
@@ -24,17 +26,28 @@ try {
 
 const seen = await new Promise((resolve) => {
   const got = new Set();
+  const errors = [];
   let ws;
   let finished = false;
-  const done = (why) => { if (finished) return; finished = true; try { ws?.close(); } catch { /* closed */ } resolve({ got, why }); };
+  const done = (why) => { if (finished) return; finished = true; try { ws?.close(); } catch { /* closed */ } resolve({ got, errors, why }); };
   const timer = setTimeout(() => done('timeout'), 10000);
-  try { ws = new WebSocket(`${base}/room/${code}`); } catch (e) { clearTimeout(timer); return resolve({ got, why: e.message }); }
+  try { ws = new WebSocket(`${base}/room/${code}`); } catch (e) { clearTimeout(timer); return resolve({ got, errors, why: e.message }); }
   ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', name: 'Smoke', create: true }));
-  ws.onmessage = (ev) => { try { got.add(JSON.parse(String(ev.data)).t); } catch { /* ignore */ } if (got.has('welcome') && got.has('lobby')) { clearTimeout(timer); done('ok'); } };
+  ws.onmessage = (ev) => {
+    let m = null;
+    try { m = JSON.parse(String(ev.data)); got.add(m.t); } catch { /* ignore */ }
+    if (m?.t === 'error') { errors.push(m.code ?? 'error'); clearTimeout(timer); done('error message'); return; }
+    if (got.has('welcome') && got.has('lobby')) { clearTimeout(timer); done('ok'); }
+  };
   ws.onerror = () => { clearTimeout(timer); done('error'); };
   ws.onclose = () => { clearTimeout(timer); done('closed'); };
 });
-ok(seen.got.has('welcome'), `room ${code} welcomed the first player`);
-ok(seen.got.has('lobby'), 'room sent the lobby');
-if (failed) console.log(`(ended with: ${seen.why})`);
+if (seen.errors.includes('sign_in') && !seen.got.has('welcome')) {
+  ok(true, 'room server answered over the WebSocket: it requires sign-in, so a room cannot be made without an account');
+} else {
+  ok(seen.got.has('welcome'), `room ${code} welcomed the first player`);
+  ok(seen.got.has('lobby'), 'room sent the lobby');
+  if (seen.errors.length) console.log(`(the room answered with an error: ${seen.errors.join(', ')})`);
+}
+if (failed) console.log(`(ended with: ${seen.why}; messages seen: ${[...seen.got].join(', ') || 'none'})`);
 process.exit(failed ? 1 : 0);
