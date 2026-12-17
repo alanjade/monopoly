@@ -71,6 +71,7 @@ export default function SnakesGame() {
         <div className="btns spacer" style={{ flexDirection: 'column' }}>
           {saved && <button className="btn orange" onClick={() => { setSeats(saved.seats); setCount(saved.g.pos.length); setGame({ id: saved.id, g: saved.g }); }}>{t('ludo.continue')}</button>}
           <button className={saved ? 'btn ghost' : 'btn orange'} onClick={start}>{t('ludo.start')}</button>
+          <Link href="/online#snakes" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
           <Link href="/" className="btn ghost">{t('common.back')}</Link>
         </div>
       </main>

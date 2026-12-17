@@ -45,3 +45,9 @@ it('asks before resigning, and offers a rematch once the game is won', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
   expect(onRematch).toHaveBeenCalled();
 });
+
+it('the Snakes start screen links to online play', async () => {
+  const { default: SnakesGame } = await import('@/components/SnakesGame');
+  render(<SnakesGame />);
+  expect((screen.getByRole('link', { name: /online/i }) as HTMLAnchorElement).getAttribute('href')).toBe('/online#snakes');
+});

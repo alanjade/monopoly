@@ -108,7 +108,7 @@
 
 ## Snakes and Ladders
 - [x] Pass and play with bots, 2 to 4 players, save and resume, profile record (`/snakes`)
-- [x] Online rooms: 2 to 4 players, the room rolls the die (30s turn clock, a bot takes over after two missed turns), resign skips your counter, rematch with whoever stayed (`e2e:snakes`)
+- [x] Online rooms (with a Play online button on the start screen): 2 to 4 players, the room rolls the die (30s turn clock, a bot takes over after two missed turns), resign skips your counter, rematch with whoever stayed (`e2e:snakes`)
 - [ ] Native-speaker read of the `snakes.*` strings and `online.gameSnakes` in Pidgin, Yorùbá, Igbo and Hausa (first drafts, written by me)
 
 ## Whot!
