@@ -14,6 +14,8 @@ export const MIN_PLAYERS = 2;
 export const NAME_MAX = 14;
 /** How long a dropped player's seat is held before a bot plays it. */
 export const SEAT_HOLD_MS = 5 * 60 * 1000;
+/** How long a dropped player's place is kept in the lobby, before the game starts. */
+export const LOBBY_HOLD_MS = 2 * 60 * 1000;
 /** Turns in a row a connected player may let the move clock run out before a bot plays for them. */
 export const MISSED_TURNS_LIMIT = 2;
 /** A room nobody is connected to is deleted after this long. */
@@ -83,7 +85,12 @@ export interface JoinResult { member: Member; reconnected: boolean }
 export function join(l: LobbyData, hello: { name?: unknown; color?: unknown; token?: unknown }, newToken: string): JoinResult {
   if (typeof hello.token === 'string') {
     const m = l.members.find((x) => x.token === hello.token);
-    if (m) { m.connected = true; m.offlineSince = null; m.bot = null; m.missed = 0; return { member: m, reconnected: true }; }
+    if (m) {
+      m.connected = true; m.offlineSince = null; m.bot = null; m.missed = 0;
+      // Back in the lobby after a drop: a guest says they are ready again.
+      if (!l.started) m.ready = m.id === l.hostId;
+      return { member: m, reconnected: true };
+    }
   }
   if (l.started) throw new LobbyError('started', 'That game has already started.');
   if (l.members.length >= maxOf(l)) throw new LobbyError('full', 'This room is full.');
@@ -130,23 +137,21 @@ function successor(l: LobbyData, leavingId: number): Member | undefined {
 }
 
 /**
- * A socket closed. Before the game starts the player leaves the room; once it has started their seat is kept
- * (marked offline) so they can reconnect with their token. Returns the new host when hosting moved.
+ * A socket closed, or (`left`) the player chose to leave. Before the game starts, leaving frees the place at once, while a
+ * dropped connection keeps it for LOBBY_HOLD_MS. Once the game has started the seat is kept (marked offline) so they can
+ * reconnect with their token. Returns the new host when hosting moved.
  */
-export function disconnect(l: LobbyData, id: number, now: number = Date.now()): Member | null {
+export function disconnect(l: LobbyData, id: number, now: number = Date.now(), left = false): Member | null {
   const m = l.members.find((x) => x.id === id);
   if (!m) return null;
-  let next: Member | null = null;
-  if (l.hostId === id) {
-    next = successor(l, id) ?? null;
-    if (next && l.started && !next.connected) next = null; // nobody online to hand it to
-    l.hostId = next ? next.id : (l.started ? id : null);
-    if (next) next.ready = true;
-  }
-  if (l.started) { m.connected = false; m.offlineSince = now; }
-  else l.members = l.members.filter((x) => x.id !== id);
-  if (!l.started && l.members.length === 0) l.hostId = null;
-  return next;
+  const gone = left && !l.started;
+  if (gone) l.members = l.members.filter((x) => x.id !== id);
+  else { m.connected = false; m.offlineSince = now; if (!l.started) m.ready = false; }
+  if (l.hostId !== id) return null;
+  const next = successor(l, id);
+  if (next?.connected) { l.hostId = next.id; next.ready = true; return next; }
+  if (gone) l.hostId = next?.id ?? null; // nobody online: otherwise the dropped host keeps the room
+  return null;
 }
 
 /** Throws unless `id` may start the game now. */
@@ -197,18 +202,23 @@ export function takeBack(l: LobbyData, id: number): void {
   m.bot = null; m.missed = 0; m.missedTurn = undefined;
 }
 
-/** Bots take the seats of players who stayed offline past the hold. Returns who changed. */
+/** Bots take the seats of players who stayed offline past the hold; in the lobby their place is freed. Returns who changed. */
 export function expire(l: LobbyData, now: number): Member[] {
   const out: Member[] = [];
-  for (const m of l.members) {
-    if (l.started && !m.connected && !m.bot && m.offlineSince !== null && m.offlineSince + SEAT_HOLD_MS <= now) { m.bot = 'balanced'; out.push(m); }
+  for (const m of [...l.members]) {
+    if (m.connected || m.bot || m.offlineSince === null || m.offlineSince + holdFor(l) > now) continue;
+    if (l.started) m.bot = 'balanced';
+    else disconnect(l, m.id, now, true);
+    out.push(m);
   }
   return out;
 }
 
+const holdFor = (l: LobbyData): number => (l.started ? SEAT_HOLD_MS : LOBBY_HOLD_MS);
+
 /** When the next held seat runs out (ms epoch), or null. */
 export function nextDeadline(l: LobbyData): number | null {
-  const ds = l.members.filter((m) => l.started && !m.connected && !m.bot && m.offlineSince !== null).map((m) => m.offlineSince! + SEAT_HOLD_MS);
+  const ds = l.members.filter((m) => !m.connected && !m.bot && m.offlineSince !== null).map((m) => m.offlineSince! + holdFor(l));
   return ds.length ? Math.min(...ds) : null;
 }
 

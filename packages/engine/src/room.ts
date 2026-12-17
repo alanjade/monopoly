@@ -4,7 +4,7 @@ import { canAct, clone, createGame, reduce, resign } from './engine';
 import type { GameOptions } from './engine';
 import { botAction, playBots, waitingFor } from './bots';
 import type { BotLevel } from './bots';
-import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setWhotRules, takeBack, takeover, toPublic } from './lobby';
+import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setWhotRules, takeBack, takeover, toPublic } from './lobby';
 import type { GameKind, LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
@@ -604,7 +604,14 @@ export class RoomCore {
       if (id === null) { this.send(ws, { t: 'error', code: 'bad_request', message: 'Say hello first.' }); return; }
       const l = await this.lobby();
 
-      if (msg.t === 'setup') {
+      if (msg.t === 'leave') {
+        if (l.started) return;
+        const newHost = disconnect(l, id, Date.now(), true);
+        await this.io.storage.put('lobby', l);
+        await this.schedule(l);
+        if (newHost) this.everyone({ t: 'host', id: newHost.id, name: newHost.name });
+        await this.broadcast(l);
+      } else if (msg.t === 'setup') {
         setSetup(l, id, msg.setup);
         await this.io.storage.put('lobby', l);
         await this.broadcast(l);
@@ -769,6 +776,8 @@ export class RoomCore {
         if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit }); return; }
       } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
     }
+    // A game that has been won no longer holds the room: someone coming back (or a friend) opens the lobby again.
+    if (l.started && !reconnecting && l.members.filter((m) => m.connected).length < maxOf(l) && await this.gameOver(l)) await this.reopen(l);
     let member: Member;
     let joined: boolean;
     try { const j = join(l, msg, crypto.randomUUID()); member = j.member; joined = !j.reconnected; } catch (e) {
@@ -783,6 +792,24 @@ export class RoomCore {
     this.send(ws, { t: 'welcome', id: member.id, token: member.token });
     if (l.started) this.send(ws, { t: 'chats', list: (await this.io.storage.get<ChatMsg[]>('chat')) ?? [] });
     await this.broadcast(l);
+  }
+
+  private async gameOver(l: LobbyData): Promise<boolean> {
+    if (l.game === 'ludo') { const g = await this.io.storage.get<ludo.Ludo>('lstate'); return !!g && g.winner !== null; }
+    if (l.game === 'draughts') { const g = await this.io.storage.get<draughts.Draughts>('dstate'); return !!g && (g.winner !== null || g.draw); }
+    if (l.game === 'whot') { const g = await this.io.storage.get<whot.Whot>('wstate'); return !!g && g.winner !== null; }
+    return (await this.io.storage.get<GameState>('state'))?.phase === 'over';
+  }
+
+  /** Back to the lobby after a finished game. Players still here keep their places; the host's settings stay. */
+  private async reopen(l: LobbyData): Promise<void> {
+    await this.settle(); // count the finished game before forgetting it
+    l.members = l.members.filter((m) => m.connected);
+    if (!l.members.some((m) => m.id === l.hostId)) l.hostId = l.members[0]?.id ?? null;
+    for (const m of l.members) { m.bot = null; m.missed = 0; m.missedTurn = undefined; m.offlineSince = null; m.ready = m.id === l.hostId; }
+    l.started = false;
+    for (const key of ['state', 'lstate', 'lturnNo', 'dstate', 'wstate', 'seatIds', 'ledger', 'chat', 'due', 'botAt', 'ludoAt', 'draughtsAt', 'whotAt', 'drematch', 'wrematch']) await this.io.storage.delete(key);
+    await this.io.storage.put('lobby', l);
   }
 
   /**

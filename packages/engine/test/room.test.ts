@@ -358,6 +358,22 @@ describe('RoomCore', () => {
       expect(late.last('error')?.code).toBe('full');
     });
 
+    it('lets a player who left come back after the game was won', async () => {
+      const r = await whotRoom(2); await r.host.say({ t: 'start' });
+      const guest = r.ps[1]!;
+      await r.h.core.closed(guest.s, 1001); r.h.sockets.delete(guest.s);
+      const early = r.h.connect(); await early.say({ t: 'hello', name: 'Amaka' });
+      expect(early.last('error')?.code).toBe('started'); // still being played
+      r.h.sockets.delete(early.s);
+      r.h.data.set('wstate', { ...stored(r.h), winner: 0 });
+      const back = r.h.connect(); await back.say({ t: 'hello', name: 'Amaka' });
+      expect(back.last('error')).toBeUndefined();
+      expect(back.last('lobby')?.lobby).toMatchObject({ started: false });
+      expect(r.host.last('lobby')?.lobby.members.map((m) => m.name)).toEqual(['Tunde', 'Amaka']);
+      await back.say({ t: 'ready', ready: true }); await r.host.say({ t: 'start' });
+      expect(back.last('wstate')?.v.winner).toBeNull();
+    });
+
     it('the host sets the rules in the lobby, everyone sees them, a guest cannot, and Start uses them', async () => {
       const r = await whotRoom(2);
       await r.host.say({ t: 'wrules', rules: { passOn: false, defend3: true, replenish: false } });

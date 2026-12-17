@@ -59,7 +59,7 @@ describe('lobby', () => {
   it('removes a leaver before the start and hands hosting to the next player', () => {
     const l = emptyLobby();
     const a = add(l, 'Chidi'); const b = add(l, 'Tunde'); add(l, 'Amaka');
-    expect(disconnect(l, a.id)?.id).toBe(b.id);
+    expect(disconnect(l, a.id, 0, true)?.id).toBe(b.id);
     expect(l.hostId).toBe(b.id);
     expect(l.members.map((m) => m.name)).toEqual(['Tunde', 'Amaka']);
     expect(l.members[0]!.ready).toBe(true);

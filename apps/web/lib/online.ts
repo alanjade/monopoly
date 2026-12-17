@@ -121,6 +121,7 @@ export interface RoomApi {
   /** Host, Whot! rooms: set the house rules for the game, visible to everyone in the lobby. */
   setWhotRules: (rules: whot.WhotRules) => void;
   setSetup: (setup: LobbySetup) => void;
+  leave: () => void;
   act: (action: Action) => void;
   /** Host only: let a bot play an offline player's seat now. */
   letBot: (id: number) => void;
@@ -185,7 +186,11 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
         try { m = JSON.parse(String(ev.data)) as ServerMsg; } catch { return; }
         switch (m.t) {
           case 'welcome': saveToken(code, m.token); meRef.current = m.id; create.current = false; setMe(m.id); setLink('open'); break;
-          case 'lobby': setLobby(m.lobby); setProblem(null); break;
+          case 'lobby':
+            setLobby(m.lobby); setProblem(null);
+            // The room was reopened after a finished game: leave the result screen for the lobby.
+            if (!m.lobby.started) { setGame(null); setLudoGame(null); setDraughtsGame(null); setWhotGame(null); setChat([]); }
+            break;
           case 'state':
             // Data saver: the room sent only the newest log lines, so the older ones come from what this phone already has.
             setGame((g) => ({ state: m.logFrom === undefined ? m.state : { ...m.state, log: restoreLog(g?.state.log, m.state.log, m.logFrom) }, seats: m.seats, hostId: m.hostId }));
@@ -222,6 +227,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     setWhotRules: (rules) => send({ t: 'wrules', rules }),
     setSetup: (setup) => send({ t: 'setup', setup }),
+    leave: () => send({ t: 'leave' }),
     act: (action) => send({ t: 'act', action }),
     letBot: (id) => send({ t: 'bot', id }),
     resign: () => send({ t: 'resign' }),

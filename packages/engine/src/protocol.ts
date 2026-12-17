@@ -33,6 +33,8 @@ export type ClientMsg =
   | { t: 'rematch' }
   /** Leave the game for good, on or off your turn. Your streets go back to the bank. */
   | { t: 'resign' }
+  /** Leave the lobby before the game starts, giving up the place at once. */
+  | { t: 'leave' }
   /** Say one of the quick replies (index into QUICK_CHATS) to the table. */
   | { t: 'chat'; q: number }
   /** Take your seat back from a bot that took over after missed turns. */
