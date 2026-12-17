@@ -56,10 +56,19 @@ export interface RoomIO {
   snakesMoveMs?: number;
   /** The daily limit on finished online games. Left out, the room has no limit and counts nothing. */
   gate?: RoomGate;
+  /** Tells the tournament what happened in its match room. `over` means the match needs no more games. */
+  report?(match: MatchConfig, report: MatchReport): Promise<{ over: boolean }>;
 }
 
 /** Who counts a finished game in this room, and who has been counted already (member ids). */
 interface Ledger { users: Record<number, string>; counted: number[] }
+
+/** A tournament match this room is for. Set by the tournament, never by a player. */
+export interface MatchConfig { tournament: string; key: string; game: 'draughts' | 'whot'; mode: draughts.Mode; players: { userId: string; name: string }[] }
+/** `arrive` and `begin` track who showed up; `result` is one finished game (`winner` null for a draw). */
+export type MatchReport = { type: 'arrive'; userId: string } | { type: 'begin' } | { type: 'result'; winner: string | null; tiebreak: string | null };
+/** Pause between the games of a match, and before a failed report is tried again (ms). */
+const NEXT_GAME_MS = 8000;
 
 export const ROOM_CODE = /^\/room\/([A-Z0-9]{6})$/;
 const MAX_MESSAGE = 4000;
@@ -713,7 +722,7 @@ export class RoomCore {
   private async schedule(l: LobbyData, closing?: RoomSocket): Promise<void> {
     const open = this.io.sockets().filter((s) => s !== closing).length;
     const last = (await this.io.storage.get<number>('lastActive')) ?? Date.now();
-    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l), await this.whotDeadline(l), await this.ayoDeadline(l), await this.snakesDeadline(l));
+    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l), await this.whotDeadline(l), await this.ayoDeadline(l), await this.snakesDeadline(l), (await this.io.storage.get<number>('matchAt')) ?? null);
     if (d === null) await this.io.storage.deleteAlarm(); else await this.io.storage.setAlarm(Math.max(d, Date.now() + 1));
   }
 
@@ -734,6 +743,7 @@ export class RoomCore {
     await this.playWhotDue(l);
     await this.playAyoDue(l);
     await this.playSnakesDue(l);
+    await this.playMatchDue(l);
     await this.schedule(l);
     await this.broadcast(l);
   }
@@ -787,7 +797,7 @@ export class RoomCore {
       if (!g) return;
       const asked = (await this.io.storage.get<number[]>('drematch')) ?? [];
       this.everyone({ t: 'dstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
-      if (g.winner !== null || g.draw) await this.settle();
+      if (g.winner !== null || g.draw) { await this.settle(); await this.checkMatch(l); }
       return;
     }
     if (l.game === 'snakes') {
@@ -816,7 +826,7 @@ export class RoomCore {
         const id = this.idOf(ws);
         this.send(ws, { t: 'wstate', v: whot.viewFor(g, id === null ? -1 : seatIds.indexOf(id)), seats, hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
       }
-      if (g.winner !== null) await this.settle();
+      if (g.winner !== null) { await this.settle(); await this.checkMatch(l); }
       return;
     }
     const state = await this.io.storage.get<GameState>('state');
@@ -842,6 +852,8 @@ export class RoomCore {
       const id = this.idOf(ws);
       if (id === null) { this.send(ws, { t: 'error', code: 'bad_request', message: 'Say hello first.' }); return; }
       const l = await this.lobby();
+      // The tournament decides what is played and when.
+      if (['start', 'setup', 'dmode', 'drules', 'wrules', 'rematch'].includes(msg.t) && (await this.match())) return;
 
       if (msg.t === 'leave') {
         if (l.started) return;
@@ -1053,11 +1065,62 @@ export class RoomCore {
     }
   }
 
+  private match = () => this.io.storage.get<MatchConfig>('match');
+
+  /** Makes this room a tournament match: only its two players may sit, and games start by themselves. */
+  async setMatch(match: MatchConfig): Promise<void> {
+    if (await this.match()) return;
+    await this.io.storage.put({ match, lobby: { ...emptyLobby(), game: match.game, draughts: match.mode } satisfies LobbyData });
+    await this.touch();
+  }
+
+  private async startMatchGame(l: LobbyData, match: MatchConfig): Promise<void> {
+    const games = (await this.io.storage.get<number>('games')) ?? 0;
+    const ids = match.players.map((p) => l.members.find((m) => m.userId === p.userId)!.id);
+    const seatIds = games % 2 === 0 ? ids : [...ids].reverse();
+    l.started = true;
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    // Tournament games do not count against the daily limit, so the ledger stays empty.
+    await this.io.storage.put({ lobby: l, seatIds, ledger: { users: {}, counted: [] } satisfies Ledger, games: games + 1, sent: false,
+      ...(match.game === 'whot' ? { wstate: whot.newGame(2, seed, whot.cleanRules(undefined)) } : { dstate: draughtsStart(l) }) });
+  }
+
+  /** Sends a finished game to the tournament once, and lines up the next game if the match goes on. */
+  private async checkMatch(l: LobbyData): Promise<void> {
+    const match = await this.match();
+    if (!match || !this.io.report || (await this.io.storage.get<boolean>('sent'))) return;
+    const d = match.game === 'draughts' ? await this.io.storage.get<draughts.Draughts>('dstate') : undefined;
+    const g = d ?? (await this.io.storage.get<whot.Whot>('wstate'));
+    if (!g || (g.winner === null && !d?.draw)) return;
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const seat = (i: number) => l.members.find((m) => m.id === seatIds[i])!;
+    let w = g.winner;
+    // A bot holding an absent player's seat cannot win the match for them.
+    if (w !== null && seat(w).bot && !seat(1 - w).bot) w = 1 - w;
+    const lead = d ? draughts.count(d, 0) - draughts.count(d, 1) : 0;
+    try {
+      const { over } = await this.io.report(match, { type: 'result', winner: w === null ? null : seat(w).userId!, tiebreak: lead === 0 ? null : seat(lead > 0 ? 0 : 1).userId! });
+      await this.io.storage.put('sent', true);
+      if (!over) await this.io.storage.put('matchAt', Date.now() + NEXT_GAME_MS);
+    } catch { await this.io.storage.put('matchAt', Date.now() + NEXT_GAME_MS); }
+    await this.schedule(l);
+  }
+
+  /** The pause is over: start the next game, or let the broadcast that follows retry an unsent result. */
+  private async playMatchDue(l: LobbyData): Promise<void> {
+    const at = await this.io.storage.get<number>('matchAt');
+    if (at === undefined || at > Date.now()) return;
+    await this.io.storage.delete('matchAt');
+    const match = await this.match();
+    if (match && (await this.io.storage.get<boolean>('sent'))) await this.startMatchGame(l, match);
+  }
+
   private async hello(ws: RoomSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<void> {
     if (this.idOf(ws) !== null) return;
     const l = await this.lobby();
     // A room only exists once someone has made it; an empty, unknown code is "not found".
-    if (l.members.length === 0 && msg.create !== true) {
+    const match = await this.match();
+    if (!match && l.members.length === 0 && msg.create !== true) {
       this.send(ws, { t: 'error', code: 'not_found', message: 'We could not find that room.' });
       return;
     }
@@ -1065,7 +1128,13 @@ export class RoomCore {
     const reconnecting = typeof msg.token === 'string' && l.members.some((x) => x.token === msg.token);
     let userId: string | null = null;
     const gate = this.io.gate;
-    if (gate && !reconnecting) {
+    if (match && !reconnecting) {
+      try { userId = (await gate?.identify(typeof msg.auth === 'string' ? msg.auth : undefined)) ?? null; } catch { /* refused below */ }
+      const player = match.players.find((p) => p.userId === userId);
+      if (!player) { this.send(ws, { t: 'error', code: 'sign_in', message: 'Sign in as one of the two players in this match.' }); return; }
+      // The same account on a new device takes its own seat back.
+      msg = { ...msg, name: player.name, token: l.members.find((m) => m.userId === userId)?.token };
+    } else if (gate && !reconnecting) {
       try {
         userId = await gate.identify(typeof msg.auth === 'string' ? msg.auth : undefined);
         if (!userId && gate.requireSignIn) { this.send(ws, { t: 'error', code: 'sign_in', message: 'Sign in to play online.' }); return; }
@@ -1074,7 +1143,7 @@ export class RoomCore {
       } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
     }
     // A game that has been won no longer holds the room: someone coming back (or a friend) opens the lobby again.
-    if (l.started && !reconnecting && l.members.filter((m) => m.connected).length < maxOf(l) && await this.gameOver(l)) await this.reopen(l);
+    if (!match && l.started && !reconnecting && l.members.filter((m) => m.connected).length < maxOf(l) && await this.gameOver(l)) await this.reopen(l);
     let member: Member;
     let joined: boolean;
     try { const j = join(l, msg, crypto.randomUUID()); member = j.member; joined = !j.reconnected; } catch (e) {
@@ -1085,6 +1154,16 @@ export class RoomCore {
     if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : msg.game === 'draughts' ? 'draughts' : msg.game === 'whot' ? 'whot' : msg.game === 'ayo' ? 'ayo' : msg.game === 'snakes' ? 'snakes' : 'monopoly'; } // the room maker decides
     ws.attach({ id: member.id, saver: msg.saver === true });
     await this.io.storage.put('lobby', l);
+    if (match && !l.started && member.userId) {
+      // If the tournament cannot be reached the player is still seated; joining again retries.
+      try {
+        await this.io.report?.(match, { type: 'arrive', userId: member.userId });
+        if (l.members.filter((m) => m.connected).length === 2) {
+          await this.io.report?.(match, { type: 'begin' });
+          await this.startMatchGame(l, match);
+        }
+      } catch { /* try again on the next join */ }
+    }
     await this.schedule(l);
     this.send(ws, { t: 'welcome', id: member.id, token: member.token });
     if (l.started) this.send(ws, { t: 'chats', list: (await this.io.storage.get<ChatMsg[]>('chat')) ?? [] });

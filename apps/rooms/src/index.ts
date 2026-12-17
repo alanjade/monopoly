@@ -126,6 +126,12 @@ export class Room extends DurableObject<Env> {
       },
       idleMs: Number(env.IDLE_MS) || undefined,
       botStepMs: Number(env.BOT_STEP_MS) || undefined,
+      report: async (match, report) => {
+        const stub = env.TOURNAMENT.get(env.TOURNAMENT.idFromName(match.tournament));
+        const res = await stub.fetch('https://tournament/internal/report', { method: 'POST', body: JSON.stringify({ key: match.key, report }) });
+        if (!res.ok) throw new Error('tournament unavailable');
+        return res.json<{ over: boolean }>();
+      },
       gate: (() => { const c = gateConfigFrom(env); return c ? supabaseGate(c) : undefined; })(),
     });
     // Memory is lost when the room hibernates, so the code is kept in storage and restored on waking.
@@ -149,7 +155,14 @@ export class Room extends DurableObject<Env> {
   }
 
   async fetch(req: Request): Promise<Response> {
-    const m = new URL(req.url).pathname.match(ROOM_CODE);
+    const path = new URL(req.url).pathname;
+    // Only the tournament object reaches this: the front Worker forwards nothing but /room/CODE upgrades.
+    if (path.startsWith('/match/') && req.method === 'POST') {
+      await this.core.setCode(path.slice(7));
+      await this.core.setMatch(await req.json());
+      return new Response('ok');
+    }
+    const m = path.match(ROOM_CODE);
     if (m) await this.core.setCode(m[1]!);
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);

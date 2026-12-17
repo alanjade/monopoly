@@ -75,7 +75,14 @@ export function arrive(e: Event, key: string, userId: string): Event {
   const match = e.bracket?.rounds[place(key)[0]]?.[place(key)[1]];
   if (!p || !match?.players.includes(userId)) throw new TournamentError('not_playing');
   const arrived = p.arrived.includes(userId) ? p.arrived : [...p.arrived, userId];
-  return { ...e, pairings: { ...e.pairings, [key]: { ...p, arrived, deadline: arrived.length === 2 ? null : p.deadline } } };
+  return { ...e, pairings: { ...e.pairings, [key]: { ...p, arrived } } };
+}
+
+/** Both players are in the room and the match has started, so nobody can forfeit for not showing. */
+export function begin(e: Event, key: string): Event {
+  const p = e.pairings[key];
+  if (!p) throw new TournamentError('not_playing');
+  return { ...e, pairings: { ...e.pairings, [key]: { ...p, deadline: null } } };
 }
 
 /** The match room reports a finished game (`winner` null for a draw). Never called from a player's device. */
