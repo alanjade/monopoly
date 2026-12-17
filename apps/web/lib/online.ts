@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { freshAuth, loadAuth } from './auth';
 import { loadSettings } from './settings';
 import { restoreLog } from '@lagos/engine';
-import type { draughts, ludo, whot } from '@lagos/engine';
+import type { ayo, draughts, ludo, whot } from '@lagos/engine';
 import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, LobbySetup, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
 import { roomErrorText } from './errors';
 import { useT } from './use-t';
@@ -60,11 +60,11 @@ export async function fetchPublicRooms(signal?: AbortSignal): Promise<PublicRoom
 /** The invite link for a room. It names the game, so the join screen and the share message can say which game it is. */
 export const joinLink = (code: string, game: GameKind = 'monopoly'): string => `${appOrigin()}/join?code=${code}&game=${game}`;
 
-export const GAME_KINDS: readonly GameKind[] = ['monopoly', 'ludo', 'draughts', 'whot'];
+export const GAME_KINDS: readonly GameKind[] = ['monopoly', 'ludo', 'draughts', 'whot', 'ayo'];
 /** The game named in a link's `game` parameter, or null when it is missing or not one of ours. */
 export const gameFromParam = (raw: string | null | undefined): GameKind | null => GAME_KINDS.find((g) => g === raw) ?? null;
 /** The text key for a game's name, in the player's language. */
-export const GAME_NAME_KEY = { monopoly: 'online.gameMonopoly', ludo: 'online.gameLudo', draughts: 'online.gameDraughts', whot: 'online.gameWhot' } as const satisfies Record<GameKind, string>;
+export const GAME_NAME_KEY = { monopoly: 'online.gameMonopoly', ludo: 'online.gameLudo', draughts: 'online.gameDraughts', whot: 'online.gameWhot', ayo: 'online.gameAyo' } as const satisfies Record<GameKind, string>;
 
 const tokenKey = (code: string) => `lagos-tycoon:room:${code}`;
 
@@ -78,9 +78,11 @@ export interface RoomGame { state: GameState; seats: RoomSeat[]; hostId: number 
 export interface RoomLudo { g: ludo.Ludo; seats: RoomSeat[]; hostId: number | null }
 /** `seats[0]` plays Green (side 0, moves first) and `seats[1]` Gold. */
 export interface RoomDraughts { g: draughts.Draughts; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked to play again. */ rematch: number[] }
+/** `seats[0]` plays side 0 (moves first) and `seats[1]` side 1. */
+export interface RoomAyo { g: ayo.Ayo; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked to play again. */ rematch: number[] }
 /** Your own view of a Whot! game: your cards and the counts of everyone else's. `seats[i]` holds seat `i`. */
 export interface RoomWhot { v: whot.WhotView; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked to play again. */ rematch: number[] }
-export type GameKind = 'monopoly' | 'ludo' | 'draughts' | 'whot';
+export type GameKind = 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo';
 export type Link = 'connecting' | 'open' | 'reconnecting';
 
 export interface RoomApi {
@@ -102,6 +104,11 @@ export interface RoomApi {
   draughtsMove: (step: { from: number; to: number }) => void;
   /** Draughts: ask to play again; the room starts it once everyone has asked. */
   draughtsRematch: () => void;
+  /** The Ayò game, in an Ayò room (otherwise null). */
+  ayo: RoomAyo | null;
+  /** Ayò: sow a house. */
+  ayoMove: (pit: number) => void;
+  ayoRematch: () => void;
   /** The Whot! game, in a Whot! room (otherwise null). */
   whot: RoomWhot | null;
   /** Whot!: play a card (a Whot card says which shape comes next). */
@@ -149,6 +156,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
   const [ludoGame, setLudoGame] = useState<RoomLudo | null>(null);
   const [draughtsGame, setDraughtsGame] = useState<RoomDraughts | null>(null);
   const [whotGame, setWhotGame] = useState<RoomWhot | null>(null);
+  const [ayoGame, setAyoGame] = useState<RoomAyo | null>(null);
   const [hostNotice, setHostNotice] = useState<string | null>(null);
   const [fatal, setFatal] = useState<RoomError | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -156,7 +164,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
   // The effect below opens one socket per room; it reads these through refs so it does not reconnect when they change.
   const tRef = useRef(t); tRef.current = t;
   const lobbyRef = useRef<PublicLobby | null>(null); lobbyRef.current = lobby;
-  const runningRef = useRef(false); runningRef.current = game !== null || ludoGame !== null || draughtsGame !== null || whotGame !== null;
+  const runningRef = useRef(false); runningRef.current = game !== null || ludoGame !== null || draughtsGame !== null || whotGame !== null || ayoGame !== null;
   const [chat, setChat] = useState<ChatMsg[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
   const meRef = useRef<number | null>(null);
@@ -177,7 +185,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
         // Signed in: the room needs the token to count finished games. Guests say hello at once, as before.
         const sayHello = (auth?: string) => {
           if (ws.readyState !== WebSocket.OPEN) return;
-          const hello: ClientMsg = { t: 'hello', name, color: color.current, token: loadToken(code), create: create.current, public: opts.listed === true, ...(opts.game === 'ludo' || opts.game === 'draughts' || opts.game === 'whot' ? { game: opts.game } : {}), saver: loadSettings().dataSaver, ...(auth ? { auth } : {}) };
+          const hello: ClientMsg = { t: 'hello', name, color: color.current, token: loadToken(code), create: create.current, public: opts.listed === true, ...(opts.game === 'ludo' || opts.game === 'draughts' || opts.game === 'whot' || opts.game === 'ayo' ? { game: opts.game } : {}), saver: loadSettings().dataSaver, ...(auth ? { auth } : {}) };
           ws.send(JSON.stringify(hello));
         };
         if (!loadAuth()) sayHello();
@@ -191,7 +199,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
           case 'lobby':
             setLobby(m.lobby); setProblem(null);
             // The room was reopened after a finished game: leave the result screen for the lobby.
-            if (!m.lobby.started) { setGame(null); setLudoGame(null); setDraughtsGame(null); setWhotGame(null); setChat([]); }
+            if (!m.lobby.started) { setGame(null); setLudoGame(null); setDraughtsGame(null); setWhotGame(null); setAyoGame(null); setChat([]); }
             break;
           case 'state':
             // Data saver: the room sent only the newest log lines, so the older ones come from what this phone already has.
@@ -200,6 +208,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
           case 'lstate': setLudoGame({ g: m.g, seats: m.seats, hostId: m.hostId }); setProblem(null); break;
           case 'dstate': setDraughtsGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'wstate': setWhotGame({ v: m.v, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
+          case 'astate': setAyoGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'chats': setChat(m.list); break;
           case 'chat': setChat((c) => [...c, m.msg].slice(-30)); break;
           case 'host': if (m.id === meRef.current) setHostNotice(m.name); break;
@@ -224,7 +233,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
 
   const send = useCallback((m: ClientMsg) => { const ws = wsRef.current; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); }, []);
   return {
-    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), whot: whotGame, whotPlay: (card, want) => send({ t: 'wplay', card, ...(want ? { want } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, fatal, problem,
+    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), ayo: ayoGame, ayoMove: (pit) => send({ t: 'amove', pit }), ayoRematch: () => send({ t: 'rematch' }), whot: whotGame, whotPlay: (card, want) => send({ t: 'wplay', card, ...(want ? { want } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, fatal, problem,
     setReady: (ready) => send({ t: 'ready', ready }),
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     setWhotRules: (rules) => send({ t: 'wrules', rules }),

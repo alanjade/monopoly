@@ -17,6 +17,7 @@
     "e2e:ludo": "node scripts/ludo.mjs",
     "e2e:draughts": "node scripts/draughts.mjs",
     "e2e:whot": "node scripts/whot.mjs",
+    "e2e:ayo": "node scripts/ayo.mjs",
     "e2e:chat": "node scripts/chat.mjs",
     "e2e:bots": "node scripts/bots.mjs",
     "e2e:saver": "node scripts/saver.mjs", "e2e:limit": "node scripts/limit.mjs",

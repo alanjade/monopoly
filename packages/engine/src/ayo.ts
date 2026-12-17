@@ -5,7 +5,7 @@
  * is empty you must give them seeds. More than 24 seeds wins.
  */
 export type Side = 0 | 1;
-export interface Ayo { pits: number[]; store: [number, number]; turn: Side; winner: Side | null; draw: boolean; last: number | null; quiet: number }
+export interface Ayo { pits: number[]; store: [number, number]; turn: Side; winner: Side | null; draw: boolean; last: number | null; quiet: number; /** The winner won because the other side gave up. */ resigned?: boolean }
 export type Level = 'easy' | 'medium' | 'hard';
 /** Turns without a capture after which each player keeps the seeds on their own side (stops endless circling). */
 export const QUIET_LIMIT = 100;
@@ -59,6 +59,12 @@ export function play(g: Ayo, pit: number): Ayo {
   if (store[g.turn] > 24) return finish(next);
   if (quiet >= QUIET_LIMIT || legalMoves(next).length === 0) return sweep(next);
   return next;
+}
+
+/** `side` gives the game up; the other side wins. */
+export function resign(g: Ayo, side: Side): Ayo {
+  if (g.winner !== null || g.draw) return g;
+  return { ...g, winner: (1 - side) as Side, resigned: true };
 }
 
 const DEPTH: Record<Level, number> = { easy: 1, medium: 5, hard: 9 };

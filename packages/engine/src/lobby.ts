@@ -28,9 +28,9 @@ export interface Member { id: number; name: string; color: string; token: string
   missed?: number; missedTurn?: string;
   /** Who the player is when they joined signed in (Supabase user id). Only the room sees it; `toPublic` leaves it out. */
   userId?: string }
-export type GameKind = 'monopoly' | 'ludo' | 'draughts' | 'whot';
+export type GameKind = 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo';
 /** Most players a room of this game seats. */
-export const MAX_BY_GAME: Record<GameKind, number> = { monopoly: MAX_PLAYERS, ludo: 4, draughts: 2, whot: 4 };
+export const MAX_BY_GAME: Record<GameKind, number> = { monopoly: MAX_PLAYERS, ludo: 4, draughts: 2, whot: 4, ayo: 2 };
 export const maxOf = (l: LobbyData): number => MAX_BY_GAME[l.game ?? 'monopoly'];
 
 /** The settings the host picks in a Monopoly or Ludo lobby, shown to everyone in it. */

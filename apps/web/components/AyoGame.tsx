@@ -5,32 +5,18 @@ import { useEffect, useRef, useState } from 'react';
 import { ayo } from '@lagos/engine';
 import { NAME_MAX, loadName, recordGame } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
-import { playCue } from '@/lib/sound';
 import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
+import { AyoBoard, moveCue, sowFrames, useFrames } from './AyoBoard';
+import type { Frame } from './AyoBoard';
+import { AyoTutorial } from './AyoTutorial';
+
+export { sowFrames };
 
 const KEY = 'lagos-tycoon:ayo';
 const BOT_MS = 900;
-const DROP_MS = 260;
 const LEVELS = ['easy', 'medium', 'hard'] as const;
-const RULES = ['ayo.r.board', 'ayo.r.sow', 'ayo.r.capture', 'ayo.r.feed', 'ayo.r.win'] as const;
-
-interface Frame { pits: number[]; store: [number, number]; at: number }
-
-/** The board at each moment of a move: the house lifted, then one seed dropped at a time. Captures show once it ends. */
-export function sowFrames(g: ayo.Ayo, pit: number): Frame[] {
-  const pits = g.pits.slice();
-  let seeds = pits[pit]!, at = pit;
-  pits[pit] = 0;
-  const out: Frame[] = [{ pits: pits.slice(), store: g.store, at }];
-  while (seeds > 0) {
-    at = (at + 1) % 12;
-    if (at === pit) continue;
-    pits[at]!++; seeds--;
-    out.push({ pits: pits.slice(), store: g.store, at });
-  }
-  return out;
-}
+export const RULES = ['ayo.r.board', 'ayo.r.sow', 'ayo.r.capture', 'ayo.r.feed', 'ayo.r.win'] as const;
 
 /** The person is side 0 against the bot; with two people on one phone both rows are live. */
 interface Saved { g: ayo.Ayo; vs: 'bot' | 'two'; level: ayo.Level; names: [string, string] }
@@ -60,6 +46,7 @@ export default function AyoGame() {
   const gameKey = useRef('');
   const [prefs] = useSettings();
   const [frames, setFrames] = useState<Frame[]>([]);
+  const [learning, setLearning] = useState(false);
   const frame = frames[0];
   const busy = frame !== undefined;
   const { g, vs, level, names } = s;
@@ -74,25 +61,14 @@ export default function AyoGame() {
 
   useEffect(() => { if (playing) persist(s); }, [s, playing]);
 
-  const cue = (x: ayo.Ayo) => playCue(x.winner !== null ? 'win' : x.quiet === 0 ? 'cash' : 'hop');
-
-  useEffect(() => {
-    if (frames.length === 0) return;
-    const id = setTimeout(() => {
-      // The last frame gives way to the real board, where any capture is taken.
-      if (frames.length === 1) cue(g); else playCue('hop');
-      setFrames(frames.slice(1));
-    }, DROP_MS);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frames]);
+  useFrames(g, frames, setFrames);
 
   const move = (pit: number) => {
     const next = ayo.play(g, pit);
     // With Reduce motion on, the move lands at once.
     const steps = prefs.reduceMotion ? [] : sowFrames(g, pit);
     setFrames(steps);
-    if (steps.length === 0) cue(next);
+    if (steps.length === 0) moveCue(next);
     setS({ ...s, g: next });
   };
 
@@ -112,6 +88,8 @@ export default function AyoGame() {
 
   const start = () => { gameKey.current = ''; setS({ ...s, g: ayo.newGame() }); setFrames([]); setPlaying(true); };
   const rules = <ul className="lg-rules">{RULES.map((k) => <li key={k}>{t(k)}</li>)}</ul>;
+
+  if (learning) return <AyoTutorial onDone={() => setLearning(false)} />;
 
   if (!playing) {
     return (
@@ -138,6 +116,8 @@ export default function AyoGame() {
         )}
         <div className="btns spacer" style={{ flexDirection: 'column' }}>
           <button className="btn orange" onClick={start}>{t('draughts.start')}</button>
+          <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setLearning(true)}>{t('ludo.learn')}</button>
+          <Link href="/online#ayo" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
           <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
         </div>
       </main>
@@ -149,16 +129,6 @@ export default function AyoGame() {
   const mover = (busy ? 1 - g.turn : g.turn) as ayo.Side;
   const status = busy ? t(vs === 'bot' && mover === 1 ? 'draughts.thinking' : 'draughts.turnOf', { name: name(mover) }) : g.winner !== null ? t('draughts.wins', { name: name(g.winner) }) : g.draw ? t('draughts.draw')
     : mine ? t('draughts.turnOf', { name: name(g.turn) }) : t('draughts.thinking', { name: name(g.turn) });
-  const house = (i: number) => (
-    <button key={i} disabled={!legal.includes(i)} onClick={() => move(i)} aria-label={t('ayo.house', { n: (i % 6) + 1, name: name(ayo.sideOf(i)), seeds: (frame?.pits ?? g.pits)[i]! })}
-      style={{ aspectRatio: '1', borderRadius: '50%', border: `3px solid ${legal.includes(i) ? '#FFD23F' : (frame ? frame.at === i : g.last === i) ? '#F0B23A' : '#3B2414'}`, background: '#3B2414', color: '#F8EEDC', font: '700 22px sans-serif', padding: 0, transform: frame?.at === i ? 'scale(1.1)' : 'none', transition: 'transform 0.15s' }}>
-      {(frame?.pits ?? g.pits)[i]}
-    </button>
-  );
-  const store = (side: ayo.Side) => (
-    <div className={`lg-player${mover === side && (busy || !over) ? ' active' : ''}`}><span className="lg-pname"><b>{name(side)}</b><small>{t('ayo.seeds', { n: (frame?.store ?? g.store)[side] })}</small></span></div>
-  );
-
   return (
     <main className="screen dark draughts-theme" aria-label={t('ayo.title')}>
       <header className="lg-top">
@@ -166,11 +136,7 @@ export default function AyoGame() {
         <h1>{t('ayo.title')}</h1>
         <button className="btn ghost small" onClick={start}>{t('draughts.new')}</button>
       </header>
-      <div className="lg-row">{store(1)}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6, padding: 10, borderRadius: 24, background: '#6B3F1D' }}>
-        {[11, 10, 9, 8, 7, 6, 0, 1, 2, 3, 4, 5].map(house)}
-      </div>
-      <div className="lg-row">{store(0)}</div>
+      <AyoBoard g={g} frame={frame} legal={legal} onPick={move} names={[name(0), name(1)]} active={busy || !over ? mover : null} />
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
       {over && !busy && <button className="btn orange" onClick={start}>{t('draughts.again')}</button>}
       <details className="card" style={{ color: '#2A1A0E' }}><summary>{t('draughts.rules')}</summary>{rules}</details>

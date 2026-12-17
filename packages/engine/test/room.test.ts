@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RoomCore, draughts, ludo, whot } from '../src';
+import { RoomCore, ayo, draughts, ludo, whot } from '../src';
 import type { RoomIO, RoomSocket, RoomStorage, ServerMsg } from '../src';
 
 /** A room with in-memory storage and fake sockets: no network, no timers. */
@@ -165,6 +165,51 @@ describe('RoomCore', () => {
       await players[0]!.say({ t: 'start' });
       await players[0]!.say({ t: 'act', action: { type: 'ROLL' } });
       expect(players[0]!.last('error')).toBeDefined();
+    });
+  });
+
+  describe('Ayò rooms', () => {
+    async function ayoRoom(extra: Partial<RoomIO> = {}) {
+      const h = harness(undefined, extra);
+      const host = h.connect(); await host.say({ t: 'hello', name: 'Tunde', create: true, game: 'ayo' });
+      const guest = h.connect(); await guest.say({ t: 'hello', name: 'Amaka' });
+      await guest.say({ t: 'ready', ready: true });
+      await host.say({ t: 'start' });
+      const seats = host.last('astate')!.seats;
+      const sideOf = (s: number) => (seats[s]!.name === 'Tunde' ? host : guest);
+      return { h, host, guest, sideOf, game: () => host.last('astate')!.g };
+    }
+
+    it('seats two, takes turns, and refuses bad moves', async () => {
+      const r = await ayoRoom();
+      expect(r.game().pits).toEqual(ayo.newGame().pits);
+      await r.sideOf(1).say({ t: 'amove', pit: 6 });
+      expect(r.sideOf(1).last('error')?.code).toBe('not_your_turn');
+      await r.sideOf(0).say({ t: 'amove', pit: 7 });
+      expect(r.sideOf(0).last('error')?.code).toBe('bad_request');
+      await r.sideOf(0).say({ t: 'amove', pit: 2 });
+      expect(r.game()).toMatchObject({ turn: 1, last: 2 });
+      await r.host.say({ t: 'dmove', from: 0, to: 1 });
+      expect(r.host.last('error')?.code).toBe('bad_request');
+    });
+
+    it('resigning gives the other side the game, and both asking starts a rematch with sides swapped', async () => {
+      const r = await ayoRoom();
+      const first = r.host.last('astate')!.seats[0]!.id;
+      await r.sideOf(0).say({ t: 'resign' });
+      expect(r.game()).toMatchObject({ winner: 1, resigned: true });
+      await r.host.say({ t: 'rematch' });
+      expect(r.host.last('astate')!.rematch).toHaveLength(1);
+      await r.guest.say({ t: 'rematch' });
+      expect(r.game().winner).toBeNull();
+      expect(r.host.last('astate')!.seats[1]!.id).toBe(first);
+    });
+
+    it('plays for someone who runs out of time', async () => {
+      const r = await ayoRoom({ ayoMoveMs: 1 });
+      await new Promise((done) => setTimeout(done, 5));
+      await r.h.core.alarm();
+      expect(r.game().turn).toBe(1);
     });
   });
 
