@@ -66,7 +66,10 @@ export default function GamePicker() {
         <span>{t('snakes.note')}</span>
         {saved.snakes && <em>{t('picker.saved')}</em>}
       </Link>
-      <Link href="/profile" className="btn ghost" style={{ minHeight: 44 }}>{t('home.profile')}</Link>
+      <div className="picker-foot">
+        <Link href="/profile" className="btn ghost" style={{ minHeight: 44 }}>{t('home.profile')}</Link>
+        <Link href="/settings" className="btn ghost" style={{ minHeight: 44 }}>{t('home.settings')}</Link>
+      </div>
     </main>
   );
 }

@@ -26,3 +26,11 @@ describe('game picker', () => {
     expect(screen.getByRole('link', { name: 'All games' }).getAttribute('href')).toBe('/');
   });
 });
+
+describe('the front page footer', () => {
+  it('has Profile and Settings for every game', () => {
+    render(<GamePicker />);
+    expect(screen.getByRole('link', { name: 'Profile' }).getAttribute('href')).toBe('/profile');
+    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings');
+  });
+});

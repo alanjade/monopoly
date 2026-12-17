@@ -597,3 +597,5 @@ button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #000
 @keyframes wland { from { transform: translateY(-46px) rotate(-8deg) scale(1.12); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes wdeal { from { transform: translateY(40px) scale(.85); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wland, .whand .wcard { animation: none; } }
+.picker-foot { display: flex; gap: 10px; margin-top: 4px; }
+.picker-foot .btn { flex: 1; color: #F7F7FB; border-color: rgba(247, 247, 251, .35); background: transparent; }

@@ -135,3 +135,4 @@
 - [x] Room invite links name the game (`/join?code=…&game=ludo`), and the share message and join screen say which game it is
 - [x] Profile record per game, synced in `profiles.games_by_kind`. Run the `alter table` line in `docs/supabase.sql` on the real project; until then only totals sync
 - [ ] Pidgin, Yorùbá, Igbo and Hausa wording for the new texts (`lobby.shareText`, `join.titleGame`, the profile colour label) needs a native-speaker read
+- [x] Front page: a Settings button next to Profile, so both are reachable from every game
