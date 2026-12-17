@@ -4,13 +4,16 @@
  *
  *   PORT (default 8787)  HOST (default 0.0.0.0)  ALLOWED_ORIGINS, IDLE_MS, BOT_STEP_MS as on the Worker.
  *   STATIC_DIR: serve the exported web app (apps/web/out) too, so one port carries the app and the rooms.
+ *   TOURNAMENT_ADMINS: comma separated tickets that may create and start tournaments. Empty: whoever uses this computer.
  */
 import { createServer } from 'node:http';
+import type { IncomingMessage } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, openRooms } from '@lagos/engine';
+import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, TournamentCore, lanGate, openRooms, tournamentService } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket, RoomStorage } from '@lagos/engine';
 
 /** Storage in memory, with one alarm backed by a timer. */
@@ -33,7 +36,15 @@ export class MemoryStorage implements RoomStorage {
   async deleteAlarm(): Promise<void> { if (this.timer) clearTimeout(this.timer); this.timer = null; }
 }
 
-export interface HostOptions { port?: number; host?: string; allowedOrigins?: string; idleMs?: number; botStepMs?: number; /** A folder of exported web app files (`apps/web/out`) to serve from the same port. */ staticDir?: string }
+/** Addresses that mean "this computer": the loopback ones and each of its own network addresses. */
+export function ownAddresses(): Set<string> {
+  const out = new Set(['127.0.0.1', '::1']);
+  for (const list of Object.values(networkInterfaces())) for (const a of list ?? []) out.add(a.address);
+  return out;
+}
+const plainAddress = (a: string | undefined): string => (a ?? '').replace(/^::ffff:/, '');
+
+export interface HostOptions { /** Tickets (`lan:…`) allowed to create and start tournaments. Empty: whoever uses the computer that runs the host. */ tournamentAdmins?: string; port?: number; host?: string; allowedOrigins?: string; idleMs?: number; botStepMs?: number; /** A folder of exported web app files (`apps/web/out`) to serve from the same port. */ staticDir?: string }
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
@@ -57,6 +68,11 @@ export function startHost(opts: HostOptions = {}) {
   const allowed = (opts.allowedOrigins ?? '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
   const registry = new Map<string, RegistryEntry>();
   const rooms = new Map<string, { core: RoomCore; storage: MemoryStorage; sockets: Set<RoomSocket> }>();
+  const tournaments = new Map<string, { core: TournamentCore; storage: MemoryStorage }>();
+  const tournamentList = new Map<string, tournamentService.ListEntry>();
+  const gate = lanGate();
+  const admins = (opts.tournamentAdmins ?? '').split(',').map((a) => a.trim()).filter(Boolean);
+  const mine = ownAddresses();
 
   function room(code: string) {
     let r = rooms.get(code);
@@ -75,17 +91,73 @@ export function startHost(opts: HostOptions = {}) {
       },
       idleMs: opts.idleMs,
       botStepMs: opts.botStepMs,
+      // Phones identify themselves with a ticket, which is how a tournament match knows its two players.
+      gate,
+      report: async (match, report) => {
+        const t = tournaments.get(match.tournament);
+        if (!t) throw new Error('tournament unavailable');
+        return t.core.report(match.key, report);
+      },
     });
     r = { core, storage, sockets };
     rooms.set(code, r);
     return r;
   }
 
+  function tournament(name: string) {
+    let t = tournaments.get(name);
+    if (t) return t;
+    const storage: MemoryStorage = new MemoryStorage(() => { core.alarm().catch((e) => console.error('tournament alarm failed', e)); });
+    const core = new TournamentCore({
+      storage,
+      openRoom: async (code, match) => { const r = room(code); await r.core.setCode(code); await r.core.setMatch(match); return true; },
+      list: async (summary) => { tournamentList.set(summary.name, { ...summary, at: Date.now() }); },
+    });
+    t = { core, storage };
+    tournaments.set(name, t);
+    return t;
+  }
+
+  const readBody = (req: IncomingMessage): Promise<unknown> => new Promise((resolve) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; if (raw.length > 4096) req.destroy(); });
+    req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve({}); } });
+    req.on('error', () => resolve({}));
+  });
+
   const originOk = (origin: string | undefined) => allowed.length === 0 || origin === undefined || allowed.includes(origin);
 
   const server = createServer((req, res) => {
     const origin = req.headers.origin;
-    if (req.method === 'GET' && req.url?.split('?')[0] === '/rooms') {
+    const urlPath = (req.url ?? '').split('?')[0]!;
+    const cors = (): Record<string, string> => {
+      const h: Record<string, string> = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+      if (allowed.length === 0) h['access-control-allow-origin'] = '*'; else if (origin !== undefined && originOk(origin)) h['access-control-allow-origin'] = origin;
+      return h;
+    };
+    if (req.method === 'GET' && urlPath === '/tournaments') {
+      const entries = [...tournamentList.values()];
+      const list = tournamentService.listed(entries, Date.now());
+      const live = new Set(list.map((x) => x.name));
+      for (const e of entries) if (!live.has(e.name) && Date.now() - e.at >= tournamentService.IDLE_LISTED_MS) tournamentList.delete(e.name);
+      res.writeHead(200, { ...cors(), 'content-type': 'application/json' }).end(JSON.stringify({ tournaments: list }));
+      return;
+    }
+    const tm = urlPath.match(/^\/tournament\/([a-z0-9-]{3,32})(?:\/(create|join|leave|start))?$/);
+    if (tm && originOk(origin)) {
+      if (req.method === 'OPTIONS') { res.writeHead(204, cors()).end(); return; }
+      if (req.method !== 'GET' && req.method !== 'POST') { res.writeHead(405, cors()).end(); return; }
+      void (async () => {
+        const body = req.method === 'POST' ? await readBody(req) : undefined;
+        const user = await gate.identify((req.headers.authorization ?? '').replace(/^Bearer\s+/i, ''));
+        // The organiser is whoever uses the computer that runs the host, unless the host names its organisers' tickets.
+        const admin = user !== null && (admins.length > 0 ? admins.includes(user) : mine.has(plainAddress(req.socket.remoteAddress)));
+        const reply = await tournament(tm[1]!).core.handle({ method: req.method === 'POST' ? 'POST' : 'GET', name: tm[1]!, action: tm[2] ?? '', user, admin, body });
+        res.writeHead(reply.status, { ...cors(), 'content-type': 'application/json' }).end(JSON.stringify(reply.body));
+      })().catch((e) => { console.error('tournament error', e); if (!res.headersSent) res.writeHead(500, cors()); res.end(); });
+      return;
+    }
+    if (req.method === 'GET' && urlPath === '/rooms') {
       const all = [...registry.values()];
       const list = openRooms(all, Date.now());
       const live = new Set(list.map((x) => x.code));
@@ -143,7 +215,7 @@ export function startHost(opts: HostOptions = {}) {
       const addr = server.address();
       resolve({
         port: typeof addr === 'object' && addr ? addr.port : opts.port ?? 8787,
-        close: () => new Promise((done) => { for (const r of rooms.values()) void r.storage.deleteAlarm(); wss.clients.forEach((c) => c.terminate()); server.close(() => done()); }),
+        close: () => new Promise((done) => { for (const r of rooms.values()) void r.storage.deleteAlarm(); for (const t of tournaments.values()) void t.storage.deleteAlarm(); wss.clients.forEach((c) => c.terminate()); server.close(() => done()); }),
       });
     });
   });
@@ -154,6 +226,6 @@ if (typeof require !== 'undefined' && require.main === module) {
   const env = process.env;
   startHost({
     port: Number(env.PORT) || 8787, host: env.HOST || '0.0.0.0', allowedOrigins: env.ALLOWED_ORIGINS,
-    idleMs: Number(env.IDLE_MS) || undefined, botStepMs: Number(env.BOT_STEP_MS) || undefined, staticDir: env.STATIC_DIR,
+    idleMs: Number(env.IDLE_MS) || undefined, botStepMs: Number(env.BOT_STEP_MS) || undefined, staticDir: env.STATIC_DIR, tournamentAdmins: env.TOURNAMENT_ADMINS,
   }).then((h) => console.log(`Lagos Tycoon rooms listening on port ${h.port}`));
 }

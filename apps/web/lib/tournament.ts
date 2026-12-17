@@ -1,6 +1,7 @@
 import type { tournamentService } from '@lagos/engine';
 import { freshAuth } from './auth';
 import { roomsHttp } from './online';
+import { isLocalServer, lanTicket } from './lan-ticket';
 
 /** What the rooms server tells one player about a tournament (account ids are already replaced by player numbers). */
 export type TournamentView = ReturnType<typeof tournamentService.publicView> & { /** True when the server will let this player create and start tournaments. */ admin?: boolean; /** The server's clock (ms) when it answered. */ now?: number; /** Milliseconds to add to this phone's clock to get the server's (0 when the server sent no time). */ skew?: number };
@@ -18,9 +19,10 @@ export const cleanTournamentName = (raw: string): string => raw.trim().toLowerCa
  */
 export async function callTournament(name: string, action?: TournamentAction, body?: Record<string, unknown>): Promise<TournamentReply> {
   try {
-    const auth = await freshAuth();
     const headers: Record<string, string> = {};
-    if (auth) headers.authorization = `Bearer ${auth.accessToken}`;
+    // A laptop host has no accounts, so a phone's own ticket stands in for the sign-in token.
+    if (isLocalServer(roomsHttp())) headers.authorization = `Bearer ${lanTicket()}`;
+    else { const auth = await freshAuth(); if (auth) headers.authorization = `Bearer ${auth.accessToken}`; }
     if (action) headers['content-type'] = 'application/json';
     const sent = Date.now();
     const res = await fetch(`${roomsHttp()}/tournament/${name}${action ? `/${action}` : ''}`, {

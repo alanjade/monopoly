@@ -18,6 +18,7 @@
     "e2e:draughts": "node scripts/draughts.mjs",
     "e2e:whot": "node scripts/whot.mjs",
     "e2e:ayo": "node scripts/ayo.mjs",
+    "e2e:tournament": "node scripts/tournament.mjs",
     "e2e:snakes": "node scripts/snakes.mjs",
     "e2e:chat": "node scripts/chat.mjs",
     "e2e:bots": "node scripts/bots.mjs",

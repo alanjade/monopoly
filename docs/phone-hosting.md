@@ -6,7 +6,8 @@ Status: the room logic is ready to run on a phone. A first, untested Android wra
 
 - `RoomCore` (`packages/engine/src/room.ts`) is the whole room: lobby, game, chat, clocks, bots, seat holds, the public list. It does not use Cloudflare. It talks to the world through `RoomIO`: a storage object (with one alarm), the list of open sockets, and the public room list.
 - The Cloudflare Durable Object (`apps/rooms/src/index.ts`) is a thin wrapper around it.
-- `apps/rooms/node-host/host.ts` is a second wrapper for plain Node: memory storage, timers for alarms, the `ws` package for sockets, `GET /rooms`, and the `ALLOWED_ORIGINS` rule. `npm run host -w @lagos/rooms` builds it to `apps/rooms/dist/host.cjs` and runs it. Every `e2e:*` script passes against both wrappers.
+- `apps/rooms/node-host/host.ts` is a second wrapper for plain Node: memory storage, timers for alarms, the `ws` package for sockets, `GET /rooms`, and the `ALLOWED_ORIGINS` rule. `npm run host -w @lagos/rooms` builds it to `apps/rooms/dist/host.cjs` and runs it. Every `e2e:*` script passes against both wrappers, except `e2e:tournament`, which runs on the Node host only (the Worker needs Supabase accounts for tournaments).
+- Tournaments work on the Node host too: `TournamentCore` (packages/engine/src/tournament-core.ts) is the same code the Worker's tournament object runs. Phones have no accounts here, so each one sends a random ticket (`lan:…`) instead of a sign-in token. The organiser is whoever uses the computer running the host, or the tickets named in `TOURNAMENT_ADMINS`. Tournaments live in memory and end when the host stops.
 
 So a third wrapper is all a phone needs.
 

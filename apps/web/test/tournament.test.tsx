@@ -16,6 +16,8 @@ import { callTournament, cleanTournamentName, isTournamentName } from '@/lib/tou
 /** A stand-in for the rooms server that runs the real tournament rules. The bearer token is the account id. */
 let event: service.Event | null;
 let clockOffset = 0; // how far the server's clock is from this phone's
+let lanAdmin = false; // a laptop host: any phone with a ticket is an organiser
+let auths: string[] = [];
 let calls: string[];
 let listReply: service.Summary[] | null;
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
@@ -25,8 +27,8 @@ function signIn(userId: string) {
 }
 
 beforeEach(() => {
-  cues.length = 0; window.localStorage.clear(); query = 'name=lagos-open'; event = null; clockOffset = 0; calls = []; listReply = null;
-  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+  cues.length = 0; window.localStorage.clear(); query = 'name=lagos-open'; event = null; clockOffset = 0; lanAdmin = false; auths = []; calls = []; listReply = null;
+  vi.stubEnv('NEXT_PUBLIC_ROOMS_URL', 'wss://rooms.example.workers.dev'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url.endsWith('/tournaments')) calls.push('GET list');
     if (url.endsWith('/tournaments')) return listReply === null ? json({}, 404) : json({ tournaments: listReply });
@@ -34,7 +36,8 @@ beforeEach(() => {
     calls.push(`${init.method ?? 'GET'} ${action}`);
     const user = String((init.headers as Record<string, string> | undefined)?.authorization ?? '').replace(/^Bearer\s+/i, '') || null;
     const body = init.body ? JSON.parse(String(init.body)) : {};
-    const admin = user === 'u1';
+    const admin = user === 'u1' || (lanAdmin && String(user).startsWith('lan:'));
+    if (user) auths.push(user);
     if (init.method === 'POST' && !user) return json({ error: 'sign_in' }, 401);
     try {
       if (action === 'create') { if (event) return json({ error: 'exists' }, 409); event = service.newEvent(body); }
@@ -111,6 +114,19 @@ describe('the tournament screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create this tournament' }));
     expect(await screen.findByText(/Draughts · Naija 10×10/)).not.toBeNull();
     expect(event?.mode).toBe('naija');
+  });
+
+  it('needs no account on a laptop host: the phone\u2019s own ticket stands in', async () => {
+    vi.stubEnv('NEXT_PUBLIC_ROOMS_URL', ''); // no server named: the page assumes one on this machine, as `npm run host` does
+    lanAdmin = true; // no sign-in at all
+    render(<TournamentScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create this tournament' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Join' }));
+    expect(await screen.findByRole('button', { name: 'Leave' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Start the tournament' })).not.toBeNull();
+    expect(auths.length).toBeGreaterThan(2);
+    expect(auths.every((a) => /^lan:[a-z0-9]{16}$/.test(a) && a === auths[0])).toBe(true); // one ticket, kept
+    expect(window.localStorage.getItem('lagos-tycoon:lan-ticket')).toBe(auths[0]);
   });
 
   it('offers Create and Start only to organisers', async () => {

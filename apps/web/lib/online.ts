@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { freshAuth, loadAuth } from './auth';
+import { isLocalServer, lanTicket } from './lan-ticket';
 import { loadSettings } from './settings';
 import { restoreLog } from '@lagos/engine';
 import type { ayo, draughts, ludo, snakes, whot } from '@lagos/engine';
@@ -198,7 +199,8 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
           const hello: ClientMsg = { t: 'hello', name, color: color.current, token: loadToken(code), create: create.current, public: opts.listed === true, ...(opts.game === 'ludo' || opts.game === 'draughts' || opts.game === 'whot' || opts.game === 'ayo' || opts.game === 'snakes' ? { game: opts.game } : {}), saver: loadSettings().dataSaver, ...(auth ? { auth } : {}) };
           ws.send(JSON.stringify(hello));
         };
-        if (!loadAuth()) sayHello();
+        if (isLocalServer(roomsUrl())) sayHello(lanTicket()); // a laptop host: no accounts, a ticket tells players apart
+        else if (!loadAuth()) sayHello();
         else void freshAuth().then((a) => sayHello(a?.accessToken), () => sayHello());
       };
       ws.onmessage = (ev) => {

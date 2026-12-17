@@ -17,7 +17,7 @@ const signIn = () => window.localStorage.setItem('lagos-tycoon:auth:v1', JSON.st
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 const limit = { used: 5, allowed: 5, resetAt: Date.now() + 3 * 3_600_000 + 20 * 60_000 };
 
-beforeEach(() => { window.localStorage.clear(); vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon'); });
+beforeEach(() => { window.localStorage.clear(); vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon'); vi.stubEnv('NEXT_PUBLIC_ROOMS_URL', 'wss://rooms.example.workers.dev'); }); // accounts count on the internet; a laptop host has none
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('guest limit (on this phone)', () => {

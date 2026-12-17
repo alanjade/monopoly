@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAuth } from '@/lib/auth';
-import { GAME_NAME_KEY, loadName } from '@/lib/online';
+import { GAME_NAME_KEY, loadName, roomsUrl } from '@/lib/online';
+import { isLocalServer } from '@/lib/lan-ticket';
 import { callTournament, cleanTournamentName, fetchTournaments, isTournamentName, myOpenMatch } from '@/lib/tournament';
 import type { TournamentAction, TournamentSummary, TournamentView } from '@/lib/tournament';
 import { MODES } from '@/lib/draughts';
@@ -140,7 +141,7 @@ function TournamentPage({ name }: { name: string }) {
   const [game, setGame] = useState<'draughts' | 'whot'>('draughts');
   const [mode, setMode] = useState<DraughtsMode>('classic');
 
-  useEffect(() => { setSignedIn(loadAuth() !== null); }, []);
+  useEffect(() => { setSignedIn(loadAuth() !== null || isLocalServer(roomsUrl())); }, []); // on a laptop host there are no accounts: every phone has a ticket
 
   const refresh = useCallback(async () => {
     const r = await callTournament(name);
