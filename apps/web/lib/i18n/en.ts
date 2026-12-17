@@ -61,6 +61,8 @@ export const en = {
   "opt.auction": "Auction when a player declines",
   "opt.evenly": "Build evenly across a set",
   "opt.turnTime": "Time per move",
+  "opt.on": "On",
+  "lobby.settings": "Game settings",
   "opt.off": "Off",
   "setup.title": "Who’s playing?",
   "setup.intro": "Pass the phone. Tap a colour to change a token.",

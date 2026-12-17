@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import type { GameOptions, PublicLobby, PublicRoom } from '@lagos/engine';
+import type { GameOptions, LobbySetup, PublicLobby, PublicRoom } from '@lagos/engine';
 import { naira } from '@/lib/geo';
 import { loadSettings } from '@/lib/settings';
 import { TURN_CHOICES, turnLabel } from '@/lib/countdown';
@@ -26,6 +26,7 @@ import { TokenBadge } from '../TokenIcon';
 
 const CASH = [1000, 1500, 2500];
 const NAME_MAX = 14;
+const DEFAULT_SETUP: LobbySetup = { startCash: 1500, jackpot: false, auctionOnDecline: true, buildEvenly: true, turnSeconds: 0, mode: 'naija' };
 
 function NameField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const t = useT();
@@ -198,20 +199,19 @@ export function JoinScreen({ initialCode = '', game = null }: { initialCode?: st
   );
 }
 
-export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onWhotRules, onLeave }: {
+export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onWhotRules, onSetup, onLeave }: {
   lobby: PublicLobby; me: number; reconnecting: boolean; problem: string | null;
-  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode) => void; onWhotRules?: (r: WhotRules) => void; onLeave: () => void;
+  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode) => void; onWhotRules?: (r: WhotRules) => void; onSetup?: (s: LobbySetup) => void; onLeave: () => void;
 }) {
   const t = useT();
   const mine = lobby.members.find((m) => m.id === me);
   const isHost = !!mine?.host;
-  const [cash, setCash] = useState(1500);
-  const [jackpot, setJackpot] = useState(false);
-  const [auctionOnDecline, setAuction] = useState(true);
-  const [buildEvenly, setEvenly] = useState(true);
-  const [turnSeconds, setTurnSeconds] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [ludoMode, setLudoMode] = useState<Mode>('naija');
+  const [setup, setLocal] = useState<LobbySetup>(lobby.setup ?? DEFAULT_SETUP);
+  const synced = JSON.stringify(lobby.setup);
+  useEffect(() => { if (synced) setLocal(JSON.parse(synced) as LobbySetup); }, [synced]);
+  const change = (patch: Partial<LobbySetup>) => { const next = { ...setup, ...patch }; setLocal(next); onSetup?.(next); };
+  const { startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds, mode: ludoMode } = setup;
   const game: GameKind = lobby.game ?? 'monopoly';
   const gameName = t(GAME_NAME_KEY[game]);
   const link = typeof window === 'undefined' ? '' : joinLink(lobby.code, game);
@@ -263,7 +263,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
         <div className="card">
           <b style={{ fontSize: 13 }}>{t('ludo.mode')}</b>
           <div className="btns" style={{ marginTop: 8 }}>
-            {LUDO_MODES.map((m) => <button key={m} className="chip" aria-pressed={ludoMode === m} onClick={() => setLudoMode(m)}>{t(`ludo.mode.${m}` as const)}</button>)}
+            {LUDO_MODES.map((m) => <button key={m} className="chip" aria-pressed={ludoMode === m} onClick={() => change({ mode: m })}>{t(`ludo.mode.${m}` as const)}</button>)}
           </div>
         </div>
       )}
@@ -272,25 +272,46 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
         <div className="card">
           <b style={{ fontSize: 13 }}>{t('opt.startCash')}</b>
           <div className="btns" style={{ marginTop: 8 }}>
-            {CASH.map((c) => <button key={c} className="chip" aria-pressed={cash === c} onClick={() => setCash(c)}>{naira(c)}</button>)}
+            {CASH.map((c) => <button key={c} className="chip" aria-pressed={cash === c} onClick={() => change({ startCash: c })}>{naira(c)}</button>)}
           </div>
           <div className="row" style={{ marginTop: 8, borderBottom: 0, paddingBottom: 0 }}>
             <span style={{ flex: 1, fontSize: 15 }}>{t('opt.jackpot')}</span>
-            <button className="toggle" role="switch" aria-checked={jackpot} aria-label={t('opt.jackpot')} onClick={() => setJackpot(!jackpot)} />
+            <button className="toggle" role="switch" aria-checked={jackpot} aria-label={t('opt.jackpot')} onClick={() => change({ jackpot: !jackpot })} />
           </div>
           <div className="row" style={{ borderBottom: 0, paddingBottom: 0 }}>
             <span style={{ flex: 1, fontSize: 15 }}>{t('opt.auction')}</span>
-            <button className="toggle" role="switch" aria-checked={auctionOnDecline} aria-label={t('opt.auction')} onClick={() => setAuction(!auctionOnDecline)} />
+            <button className="toggle" role="switch" aria-checked={auctionOnDecline} aria-label={t('opt.auction')} onClick={() => change({ auctionOnDecline: !auctionOnDecline })} />
           </div>
           <div className="row" style={{ borderBottom: 0, paddingBottom: 0 }}>
             <span style={{ flex: 1, fontSize: 15 }}>{t('opt.evenly')}</span>
-            <button className="toggle" role="switch" aria-checked={buildEvenly} aria-label={t('opt.evenly')} onClick={() => setEvenly(!buildEvenly)} />
+            <button className="toggle" role="switch" aria-checked={buildEvenly} aria-label={t('opt.evenly')} onClick={() => change({ buildEvenly: !buildEvenly })} />
           </div>
           <b style={{ fontSize: 13, display: 'block', marginTop: 12 }}>{t('opt.turnTime')}</b>
           <div className="btns" style={{ marginTop: 8 }}>
-            {TURN_CHOICES.map((c) => <button key={c} className="chip" aria-pressed={turnSeconds === c} onClick={() => setTurnSeconds(c)}>{turnLabel(c, t('opt.off'))}</button>)}
+            {TURN_CHOICES.map((c) => <button key={c} className="chip" aria-pressed={turnSeconds === c} onClick={() => change({ turnSeconds: c })}>{turnLabel(c, t('opt.off'))}</button>)}
           </div>
         </div>
+      )}
+
+      {!isHost && lobby.setup && (
+        <section className="card" aria-label={t('lobby.settings')}>
+          <b style={{ fontSize: 13 }}>{t('lobby.settings')}</b>
+          {(lobby.game === 'ludo'
+            ? [[t('ludo.mode'), t(`ludo.mode.${ludoMode}` as const)]]
+            : [
+                [t('opt.startCash'), naira(cash)],
+                [t('opt.jackpot'), t(jackpot ? 'opt.on' : 'opt.off')],
+                [t('opt.auction'), t(auctionOnDecline ? 'opt.on' : 'opt.off')],
+                [t('opt.evenly'), t(buildEvenly ? 'opt.on' : 'opt.off')],
+                [t('opt.turnTime'), turnLabel(turnSeconds, t('opt.off'))],
+              ]
+          ).map(([label, value]) => (
+            <div className="row" key={label}>
+              <span style={{ flex: 1, fontSize: 15 }}>{label}</span>
+              <b style={{ fontSize: 15 }}>{value}</b>
+            </div>
+          ))}
+        </section>
       )}
 
       <Alert text={reconnecting ? t('lobby.reconnecting') : problem} />

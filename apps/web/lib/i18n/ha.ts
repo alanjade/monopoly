@@ -63,6 +63,8 @@ export const ha: Dict = {
   "opt.auction": "Auction idan ɗan wasa ya ƙi saya",
   "opt.evenly": "Gina daidai a cikin rukuni",
   "opt.turnTime": "Lokaci ga kowane mataki",
+  "opt.on": "Kunne",
+  "lobby.settings": "Saitunan wasa",
   "opt.off": "A kashe",
   "setup.title": "Su wane ne ke wasa?",
   "setup.intro": "A riƙa ba juna waya. Danna launi don canja alama.",

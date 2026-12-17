@@ -5,7 +5,7 @@ import { freshAuth, loadAuth } from './auth';
 import { loadSettings } from './settings';
 import { restoreLog } from '@lagos/engine';
 import type { draughts, ludo, whot } from '@lagos/engine';
-import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
+import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, LobbySetup, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
 import { roomErrorText } from './errors';
 import { useT } from './use-t';
 import { appOrigin } from './native';
@@ -120,6 +120,7 @@ export interface RoomApi {
   start: (options?: GameOptions, mode?: ludo.Mode) => void;
   /** Host, Whot! rooms: set the house rules for the game, visible to everyone in the lobby. */
   setWhotRules: (rules: whot.WhotRules) => void;
+  setSetup: (setup: LobbySetup) => void;
   act: (action: Action) => void;
   /** Host only: let a bot play an offline player's seat now. */
   letBot: (id: number) => void;
@@ -220,6 +221,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
     setReady: (ready) => send({ t: 'ready', ready }),
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     setWhotRules: (rules) => send({ t: 'wrules', rules }),
+    setSetup: (setup) => send({ t: 'setup', setup }),
     act: (action) => send({ t: 'act', action }),
     letBot: (id) => send({ t: 'bot', id }),
     resign: () => send({ t: 'resign' }),

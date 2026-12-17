@@ -4,7 +4,7 @@ import { canAct, clone, createGame, reduce, resign } from './engine';
 import type { GameOptions } from './engine';
 import { botAction, playBots, waitingFor } from './bots';
 import type { BotLevel } from './bots';
-import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setWhotRules, takeBack, takeover, toPublic } from './lobby';
+import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setWhotRules, takeBack, takeover, toPublic } from './lobby';
 import type { GameKind, LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
@@ -604,7 +604,11 @@ export class RoomCore {
       if (id === null) { this.send(ws, { t: 'error', code: 'bad_request', message: 'Say hello first.' }); return; }
       const l = await this.lobby();
 
-      if (msg.t === 'wrules') {
+      if (msg.t === 'setup') {
+        setSetup(l, id, msg.setup);
+        await this.io.storage.put('lobby', l);
+        await this.broadcast(l);
+      } else if (msg.t === 'wrules') {
         setWhotRules(l, id, msg.rules);
         await this.io.storage.put('lobby', l);
         await this.broadcast(l);
@@ -620,7 +624,7 @@ export class RoomCore {
           l.started = true;
           const users: Record<number, string> = {};
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-          await this.io.storage.put({ lobby: l, lstate: ludo.newGame(l.members.length, seed, msg.mode && ludo.MODES.includes(msg.mode) ? msg.mode : 'naija'), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, lstate: ludo.newGame(l.members.length, seed, l.setup?.mode ?? (msg.mode && ludo.MODES.includes(msg.mode) ? msg.mode : 'naija')), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -645,7 +649,7 @@ export class RoomCore {
           await this.broadcast(l);
           return;
         }
-        const state = createGame(l.members.map((m) => m.name), seed, cleanOptions(msg.options));
+        const state = createGame(l.members.map((m) => m.name), seed, cleanOptions(l.setup ?? msg.options));
         l.started = true;
         // Who counts a finished game: the signed-in people at the table now (bots that take over later are not on this list).
         const users: Record<number, string> = {};

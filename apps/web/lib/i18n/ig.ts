@@ -63,6 +63,8 @@ export const ig: Dict = {
   "opt.auction": "Auction mgbe onye egwuregwu jụrụ",
   "opt.evenly": "Wuo n’otu n’otu n’ime otu ụlọ",
   "opt.turnTime": "Oge maka mmegharị ọ bụla",
+  "opt.on": "Gbanye",
+  "lobby.settings": "Ntọala egwuregwu",
   "opt.off": "Gbanyụọ",
   "setup.title": "Ònye na-egwu?",
   "setup.intro": "Nyefee ekwentị. Pịa agba iji gbanwee token.",

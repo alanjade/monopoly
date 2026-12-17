@@ -63,6 +63,8 @@ export const yo: Dict = {
   "opt.auction": "Ìtajà tí ẹlẹ́ṣeré bá kọ̀",
   "opt.evenly": "Kọ́ ilé ní déédé jákèjádò ẹgbẹ́ náà",
   "opt.turnTime": "Àkókò fún ìgbésẹ̀ kọ̀ọ̀kan",
+  "opt.on": "Tàn",
+  "lobby.settings": "Ètò ìṣeré",
   "opt.off": "Pa",
   "setup.title": "Ta ni ń ṣeré?",
   "setup.intro": "Ẹ máa gbé fóònù fún ara yín. Tẹ àwọ̀ láti yí àmì ẹni padà.",

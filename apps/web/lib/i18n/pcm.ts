@@ -63,6 +63,8 @@ export const pcm: Dict = {
   "opt.auction": "Auction if person no buy",
   "opt.evenly": "Build am equal for di whole set",
   "opt.turnTime": "Time for each move",
+  "opt.on": "On",
+  "lobby.settings": "Game settings",
   "opt.off": "Off",
   "setup.title": "Who dey play?",
   "setup.intro": "Pass di phone. Tap colour to change token.",

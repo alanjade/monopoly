@@ -5,6 +5,8 @@
 import type { BotLevel } from './bots';
 import { cleanRules } from './whot';
 import type { WhotRules } from './whot';
+import { MODES } from './ludo';
+import type { Mode } from './ludo';
 
 export const PLAYER_COLORS = ['#0B6B3A', '#D4468B', '#F28C28', '#7EC8E3', '#2D4F9E', '#D9342B'];
 export const MAX_PLAYERS = 6;
@@ -27,11 +29,26 @@ export type GameKind = 'monopoly' | 'ludo' | 'draughts' | 'whot';
 export const MAX_BY_GAME: Record<GameKind, number> = { monopoly: MAX_PLAYERS, ludo: 4, draughts: 2, whot: 4 };
 export const maxOf = (l: LobbyData): number => MAX_BY_GAME[l.game ?? 'monopoly'];
 
-export interface LobbyData { /** Whot! rooms: the house rules the host has chosen so far (the classic game when absent). */ whot?: WhotRules; /** Which game this room plays; rooms from before Ludo have none and are Monopoly. */ game?: GameKind; members: Member[]; hostId: number | null; nextId: number; started: boolean; /** Shown in the public room list while it waits for players (chosen by whoever made the room). */ public?: boolean }
+/** The settings the host picks in a Monopoly or Ludo lobby, shown to everyone in it. */
+export interface LobbySetup { startCash: number; jackpot: boolean; auctionOnDecline: boolean; buildEvenly: boolean; turnSeconds: number; mode: Mode }
+
+export function cleanSetup(raw: unknown): LobbySetup {
+  const x = (raw && typeof raw === 'object' ? raw : {}) as Partial<LobbySetup>;
+  return {
+    startCash: typeof x.startCash === 'number' && Number.isFinite(x.startCash) ? Math.min(5000, Math.max(500, Math.round(x.startCash))) : 1500,
+    jackpot: x.jackpot === true,
+    auctionOnDecline: x.auctionOnDecline !== false,
+    buildEvenly: x.buildEvenly !== false,
+    turnSeconds: [30, 60, 90, 120].includes(x.turnSeconds as number) ? x.turnSeconds! : 0,
+    mode: MODES.includes(x.mode as Mode) ? x.mode! : 'naija',
+  };
+}
+
+export interface LobbyData { /** Absent until the host changes a setting. */ setup?: LobbySetup; /** Whot! rooms: the house rules the host has chosen so far (the classic game when absent). */ whot?: WhotRules; /** Which game this room plays; rooms from before Ludo have none and are Monopoly. */ game?: GameKind; members: Member[]; hostId: number | null; nextId: number; started: boolean; /** Shown in the public room list while it waits for players (chosen by whoever made the room). */ public?: boolean }
 
 /** What clients see. Never includes tokens. */
 export interface PublicMember { id: number; name: string; color: string; ready: boolean; connected: boolean; host: boolean }
-export interface PublicLobby { code: string; /** Whot! rooms: the house rules for the game, as the host has set them. Absent from older servers: the classic game. */ whot?: WhotRules; /** Absent from older servers: Monopoly. */ game?: GameKind; max: number; started: boolean; members: PublicMember[] }
+export interface PublicLobby { code: string; /** Monopoly and Ludo. Absent from older servers. */ setup?: LobbySetup; /** Whot! rooms: the house rules for the game, as the host has set them. Absent from older servers: the classic game. */ whot?: WhotRules; /** Absent from older servers: Monopoly. */ game?: GameKind; max: number; started: boolean; members: PublicMember[] }
 
 export type LobbyErrorCode = 'full' | 'started' | 'not_host' | 'need_players' | 'not_ready' | 'unknown_member';
 export class LobbyError extends Error {
@@ -85,6 +102,14 @@ export function join(l: LobbyData, hello: { name?: unknown; color?: unknown; tok
   return { member, reconnected: false };
 }
 
+/** The host sets the settings of a Monopoly or Ludo room, any time before the game starts. */
+export function setSetup(l: LobbyData, byId: number, setup: unknown): void {
+  if (byId !== l.hostId) throw new LobbyError('not_host', 'Only the host can do that.');
+  const game = l.game ?? 'monopoly';
+  if (l.started || (game !== 'monopoly' && game !== 'ludo')) return;
+  l.setup = cleanSetup(setup);
+}
+
 /** The host sets the house rules of a Whot! room, any time before the game starts. */
 export function setWhotRules(l: LobbyData, byId: number, rules: unknown): void {
   if (byId !== l.hostId) throw new LobbyError('not_host', 'Only the host can do that.');
@@ -134,7 +159,7 @@ export function assertCanStart(l: LobbyData, id: number): void {
 }
 
 export const toPublic = (l: LobbyData, code: string): PublicLobby => ({
-  code, game: l.game ?? 'monopoly', max: maxOf(l), started: l.started, ...(l.game === 'whot' ? { whot: cleanRules(l.whot) } : {}),
+  code, game: l.game ?? 'monopoly', max: maxOf(l), started: l.started, ...((l.game ?? 'monopoly') === 'monopoly' || l.game === 'ludo' ? { setup: cleanSetup(l.setup) } : {}), ...(l.game === 'whot' ? { whot: cleanRules(l.whot) } : {}),
   members: l.members.map((m) => ({ id: m.id, name: m.name, color: m.color, ready: m.ready, connected: m.connected, host: m.id === l.hostId })),
 });
 
