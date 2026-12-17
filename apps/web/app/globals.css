@@ -599,3 +599,5 @@ button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #000
 @media (prefers-reduced-motion: reduce) { .wland, .whand .wcard { animation: none; } }
 .picker-foot { display: flex; gap: 10px; margin-top: 4px; }
 .picker-foot .btn { flex: 1; color: #F7F7FB; border-color: rgba(247, 247, 251, .35); background: transparent; }
+
+.wpass { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; flex: 1; padding: 24px 8px; }

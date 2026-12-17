@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 import WhotGame from '@/components/WhotGame';
-import { loadWhot } from '@/lib/whot-session';
+import { isBot, loadWhot } from '@/lib/whot-session';
 
-afterEach(() => { cleanup(); vi.useRealTimers(); window.localStorage.clear(); });
+afterEach(() => { vi.restoreAllMocks(); cleanup(); vi.useRealTimers(); window.localStorage.clear(); });
 
 const start = () => { render(<WhotGame />); fireEvent.click(screen.getByRole('button', { name: 'Start game' })); };
 const handButtons = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.whand button.wcard'));
@@ -19,7 +19,7 @@ describe('Whot! screen', () => {
     expect(screen.getByRole('heading', { name: 'Whot!' })).toBeTruthy();
     expect(screen.getByText(/Hold on: play again/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '4 players' }));
-    expect(screen.getByText('Zainab')).toBeTruthy();
+    expect(screen.getByDisplayValue('Zainab')).toBeTruthy();
   });
 
   it('deals six cards, saves the game, and lets only matching cards be played', () => {
@@ -107,5 +107,48 @@ describe('Whot! screen', () => {
     expect(status()).toMatch(/Whot card/);
     fireEvent.click(handButtons().find((b) => !b.disabled)!);
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  describe('pass and play', () => {
+    const rename = (index: number, value: string) => fireEvent.change(screen.getAllByRole('textbox')[index]!, { target: { value } });
+    const setup = () => {
+      render(<WhotGame />);
+      rename(0, 'Tunde'); rename(1, 'Amaka');
+      fireEvent.click(screen.getAllByRole('button', { name: 'Person' })[1]!); // Amaka is a person too
+    };
+
+    it('hides each hand until the phone has been handed over', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.3);
+      setup();
+      fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+      expect(screen.getByRole('dialog', { name: 'Pass the phone to Tunde' })).toBeTruthy();
+      expect(document.querySelector('.whand')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'I’m Tunde' }));
+      expect(handButtons()).toHaveLength(6);
+      // Picking from the market ends the turn: the phone goes to Amaka and Tunde's cards disappear.
+      fireEvent.click(screen.getByRole('button', { name: /Pick from the market/ }));
+      expect(screen.getByRole('dialog', { name: 'Pass the phone to Amaka' })).toBeTruthy();
+      expect(document.querySelector('.whand')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'I’m Amaka' }));
+      expect(handButtons()).toHaveLength(6);
+      expect(status()).toBe('Your turn: play a card or pick from the market');
+      const g = loadWhot()!.g;
+      expect(g.turn).toBe(1);
+      expect(g.hands[0]).toHaveLength(7);
+      expect(loadWhot()!.cfg.map((c) => c.bot)).toEqual([false, false, true, true]);
+    });
+
+    it('needs at least one person at the table, and keeps the bots playing between people', () => {
+      render(<WhotGame />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Bot' })[0]!);
+      expect((screen.getByRole('button', { name: 'Start game' }) as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Person' })[0]!);
+      expect((screen.getByRole('button', { name: 'Start game' }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('treats a save from before this mode as one person against bots', () => {
+      const old = [{ name: 'You' }, { name: 'Bisi' }, { name: 'Emeka' }];
+      expect(old.map((_, i) => isBot(old, i))).toEqual([false, true, true]);
+    });
   });
 });

@@ -831,4 +831,9 @@ export const yo: Dict = {
   "whot.ev.defend": "{name} fi 5 dènà á. Kò sí ẹni tó máa mú.",
   "whot.classic": "Òfin àtilẹ̀wá: kò sí àyípadà.",
   "online.gameWhot": "Whot!",
+  "whot.passTo": "Pass the phone to {name}",
+  "whot.imReady": "I’m {name}",
+  "whot.hidden": "Your cards stay hidden until you tap.",
+  "whot.playerN": "Player {n}",
+  "whot.passNote": "Pass the phone after each turn. Cards stay hidden between players.",
 };

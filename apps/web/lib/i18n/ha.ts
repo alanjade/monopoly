@@ -831,4 +831,9 @@ export const ha: Dict = {
   "whot.ev.defend": "{name} ya kare da 5. Babu mai ɗauka.",
   "whot.classic": "Dokokin asali: babu canji.",
   "online.gameWhot": "Whot!",
+  "whot.passTo": "Pass the phone to {name}",
+  "whot.imReady": "I’m {name}",
+  "whot.hidden": "Your cards stay hidden until you tap.",
+  "whot.playerN": "Player {n}",
+  "whot.passNote": "Pass the phone after each turn. Cards stay hidden between players.",
 };

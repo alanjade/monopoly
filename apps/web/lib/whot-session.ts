@@ -3,15 +3,16 @@ import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from './ludo-session';
 import { MAX_PLAYERS, MIN_PLAYERS, SHAPES } from './whot';
 import type { Card, Whot } from './whot';
 
-/** Seat 0 is the person at the phone; every other seat is a bot. */
-export interface WhotSeatConfig { name: string }
+/** Each seat is a person or a bot. A seat with no `bot` (an older save) is the person at the phone if it is seat 0, else a bot. */
+export interface WhotSeatConfig { name: string; bot?: boolean }
+export const isBot = (cfg: readonly WhotSeatConfig[], seat: number): boolean => cfg[seat]?.bot ?? seat > 0;
 /** `moveSeconds`: time the person has for each move before one is played for them; 0 is no limit (absent in older saves). */
 export interface WhotSession { id: number; g: Whot; cfg: WhotSeatConfig[]; level: BotLevel; moveSeconds?: number; savedAt: number }
 
 const KEY = 'lagos-tycoon:whot';
 export const BOT_LEVELS: readonly BotLevel[] = ['cautious', 'balanced', 'aggressive'];
 export const DEFAULT_NAMES = ['You', 'Bisi', 'Emeka', 'Zainab'];
-export const defaultConfig = (you = 'You'): WhotSeatConfig[] => DEFAULT_NAMES.map((name, i) => ({ name: i === 0 ? you : name }));
+export const defaultConfig = (you = 'You'): WhotSeatConfig[] => DEFAULT_NAMES.map((name, i) => ({ name: i === 0 ? you : name, bot: i > 0 }));
 
 const isCard = (c: unknown): c is Card => {
   const x = c as Card | null;

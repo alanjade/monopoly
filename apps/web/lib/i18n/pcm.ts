@@ -831,4 +831,9 @@ export const pcm: Dict = {
   "whot.ev.defend": "{name} block am with 5. Nobody pick.",
   "whot.classic": "Classic rules: nothing change.",
   "online.gameWhot": "Whot!",
+  "whot.passTo": "Pass the phone to {name}",
+  "whot.imReady": "I’m {name}",
+  "whot.hidden": "Your cards stay hidden until you tap.",
+  "whot.playerN": "Player {n}",
+  "whot.passNote": "Pass the phone after each turn. Cards stay hidden between players.",
 };

@@ -7,7 +7,7 @@ import { CLASSIC, botPick, draw, newGame, play, viewFor } from '@/lib/whot';
 import type { Shape, Whot, WhotRules } from '@/lib/whot';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
-import { BOT_LEVELS, clearWhot, defaultConfig, loadWhot, saveWhot } from '@/lib/whot-session';
+import { BOT_LEVELS, clearWhot, defaultConfig, isBot, loadWhot, saveWhot } from '@/lib/whot-session';
 import type { WhotSeatConfig, WhotSession } from '@/lib/whot-session';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
@@ -40,11 +40,17 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
         {PLAYER_COUNTS.map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
       </div>
       <div className="card">
-        <div className="row">
-          <input className="name-input" value={cfg[0]!.name} maxLength={NAME_MAX} placeholder={t('profile.yourName')} aria-label={t('ludo.nameOf', { n: 1 })}
-            onChange={(e) => setCfg(cfg.map((c, i) => (i === 0 ? { name: e.target.value } : c)))} />
-        </div>
-        {cfg.slice(1, count).map((c, i) => <div className="row" key={i}><span>{c.name}</span></div>)}
+        {cfg.slice(0, count).map((c, i) => (
+          <div className="row" key={i}>
+            <input className="name-input" value={c.name} maxLength={NAME_MAX} placeholder={i === 0 ? t('profile.yourName') : undefined} aria-label={t('ludo.nameOf', { n: i + 1 })}
+              onChange={(e) => setCfg(cfg.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+            <div className="btns" style={{ flex: 'none' }}>
+              <button className="chip" style={{ padding: '8px 12px' }} aria-pressed={!isBot(cfg, i)} onClick={() => setCfg(cfg.map((x, j) => (j === i ? { ...x, bot: false } : x)))}>{t('ludo.human')}</button>
+              <button className="chip" style={{ padding: '8px 12px' }} aria-pressed={isBot(cfg, i)} onClick={() => setCfg(cfg.map((x, j) => (j === i ? { ...x, bot: true } : x)))}>{t('ludo.bot')}</button>
+            </div>
+          </div>
+        ))}
+        {cfg.slice(0, count).filter((_, i) => !isBot(cfg, i)).length > 1 && <p className="sub">{t('whot.passNote')}</p>}
       </div>
       <div className="light-levels">
         <b style={{ fontSize: 14 }}>{t('ludo.botLevel')}</b>
@@ -60,7 +66,7 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
       </div>
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         {onContinue && <button className="btn orange" onClick={onContinue}>{t('ludo.continue')}</button>}
-        <button className={onContinue ? 'btn ghost' : 'btn orange'} onClick={onStart}>{t('ludo.start')}</button>
+        <button className={onContinue ? 'btn ghost' : 'btn orange'} disabled={cfg.slice(0, count).every((_, i) => isBot(cfg, i))} onClick={onStart}>{t('ludo.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#whot" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
         <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
@@ -85,6 +91,9 @@ export default function WhotGame() {
   const [g, setG] = useState<Whot>(() => newGame(2));
   const [id, setId] = useState(0);
   const [showRules, setShowRules] = useState(false);
+  /** With several people on one phone: whose cards are on the table, and whether the phone is being handed over (cards hidden). */
+  const [viewer, setViewer] = useState(0);
+  const [curtain, setCurtain] = useState(false);
   const prevG = useRef(g);
 
   useEffect(() => {
@@ -95,15 +104,33 @@ export default function WhotGame() {
     setScreen('setup');
   }, []);
 
-  const name = (s: number) => cfg[s]!.name.trim() || (s === 0 ? t('ludo.you') : defaultConfig()[s]!.name);
-  const mine = screen === 'play' && g.winner === null && g.turn === 0;
+  const bot = (seat: number) => isBot(cfg, seat);
+  const humans = cfg.slice(0, g.players).map((_, i) => i).filter((i) => !bot(i));
+  /** Two or more people share the phone: each one's cards stay hidden until the phone has been handed over. */
+  const shared = humans.length > 1;
+  const seatView = shared ? viewer : (humans[0] ?? 0);
+  const name = (s: number) => {
+    const typed = cfg[s]!.name.trim();
+    if (typed && !(shared && typed === 'You')) return typed;
+    return shared ? t('whot.playerN', { n: s + 1 }) : s === 0 && !bot(0) ? t('ludo.you') : defaultConfig()[s]!.name;
+  };
+  const mine = screen === 'play' && g.winner === null && !bot(g.turn) && !curtain && g.turn === seatView;
+  const botMove = (cur: Whot, lvl: BotLevel): Whot => { const a = botPick(cur, lvl); return a.type === 'play' ? play(cur, a.card, a.want, a.call) : draw(cur); };
 
   // The bots take their turns one after another, with a pause so the person can follow.
   useEffect(() => {
-    if (screen !== 'play' || g.winner !== null || g.turn === 0) return;
-    const timer = setTimeout(() => setG((cur) => (cur.winner === null && cur.turn !== 0 ? (() => { const a = botPick(cur, level); return a.type === 'play' ? play(cur, a.card, a.want, a.call) : draw(cur); })() : cur)), BOT_MS);
+    if (screen !== 'play' || g.winner !== null || !bot(g.turn)) return;
+    const timer = setTimeout(() => setG((cur) => (cur.winner === null && isBot(cfg, cur.turn) ? botMove(cur, level) : cur)), BOT_MS);
     return () => clearTimeout(timer);
-  }, [screen, g, level]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, g, level, cfg]);
+
+  // When the turn passes to another person on the same phone, hide the cards until they have taken it.
+  useEffect(() => {
+    if (screen !== 'play' || g.winner !== null || !shared || bot(g.turn) || g.turn === viewer) return;
+    setViewer(g.turn); setCurtain(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, g.turn, g.winner, shared, viewer, cfg]);
 
   // A sound for each move on the table, the bots' as well as the person's.
   useEffect(() => {
@@ -113,11 +140,17 @@ export default function WhotGame() {
   }, [screen, g]);
 
   useEffect(() => { if (screen === 'play') saveWhot({ id, g, cfg, level, moveSeconds }); }, [screen, id, g, cfg, level, moveSeconds]);
-  useEffect(() => { if (screen === 'play' && g.winner !== null && recordGame(`whot:${id}`, g.winner === 0, 'whot')) pushSoon(); }, [screen, g.winner, id]);
+  // Two or more people sharing a phone: nobody's record.
+  useEffect(() => {
+    if (screen === 'play' && g.winner !== null && humans.length === 1 && recordGame(`whot:${id}`, g.winner === humans[0], 'whot')) pushSoon();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, g.winner, id]);
 
   const start = () => {
     const mineName = cfg[0]!.name.trim();
-    if (mineName && mineName !== 'You') saveName(mineName);
+    if (!isBot(cfg, 0) && mineName && mineName !== 'You') saveName(mineName);
+    const seated = cfg.slice(0, count).map((_, i) => i).filter((i) => !isBot(cfg, i));
+    setViewer(seated[0] ?? 0); setCurtain(seated.length > 1);
     setG(newGame(count, Math.floor(Math.random() * 2 ** 31), rules));
     setTimeUp(null);
     setId(Date.now());
@@ -125,18 +158,19 @@ export default function WhotGame() {
   };
   const resume = () => {
     if (!saved) return;
+    const seated = saved.cfg.slice(0, saved.g.players).map((_, i) => i).filter((i) => !isBot(saved.cfg, i));
+    setViewer(isBot(saved.cfg, saved.g.turn) ? (seated[0] ?? 0) : saved.g.turn); setCurtain(seated.length > 1);
     setG(saved.g); setCfg(saved.cfg); setLevel(saved.level); setMoveSeconds(saved.moveSeconds ?? DEFAULT_MOVE_SECONDS); setCount(saved.g.players); setId(saved.id);
     setScreen('play');
   };
 
   // The clock on the person's move. Out of time, the move is played for them the way a balanced bot would play it.
-  const clock = useCountdown(moveSeconds, `${g.turn}:${g.pick}:${g.pile.length}:${g.market.length}:${g.hands[0]?.length ?? 0}`, moveSeconds > 0 && mine && !showRules, () => {
-    setTimeUp(t('ludo.timeUp', { name: name(0) }));
+  const clock = useCountdown(moveSeconds, `${g.turn}:${g.pick}:${g.pile.length}:${g.market.length}:${g.hands[g.turn]?.length ?? 0}`, moveSeconds > 0 && mine && !showRules, () => {
+    setTimeUp(t('ludo.timeUp', { name: name(g.turn) }));
     setTimeout(() => setTimeUp(null), 4000);
     setG((cur) => {
-      if (cur.winner !== null || cur.turn !== 0) return cur;
-      const a = botPick(cur, 'balanced');
-      return a.type === 'play' ? play(cur, a.card, a.want, a.call) : draw(cur);
+      if (cur.winner !== null || isBot(cfg, cur.turn)) return cur;
+      return botMove(cur, 'balanced');
     });
   });
 
@@ -145,9 +179,26 @@ export default function WhotGame() {
   if (screen === 'setup') return <Setup rules={rules} setRules={setRules} cfg={cfg} setCfg={setCfg} count={count} setCount={setCount} level={level} setLevel={setLevel} moveSeconds={moveSeconds} setMoveSeconds={setMoveSeconds} onStart={start} onContinue={saved ? resume : null} onLearn={() => setScreen('learn')} t={t} />;
 
   const names = g.hands.map((_, i) => name(i));
-  const v = viewFor(g, 0);
+  const v = viewFor(g, seatView);
   const closed = g.winner !== null && g.last?.kind === 'draw' && g.last.n === 0;
   const status = whotStatus(v, names, t, mine);
+
+  if (curtain && g.winner === null) {
+    return (
+      <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
+        <header className="lg-top">
+          <Link href="/" className="btn ghost small">{t('common.back')}</Link>
+          <h1>{t('whot.title')}</h1>
+          <button className="btn ghost small" onClick={() => { clearWhot(); setScreen('setup'); setSaved(null); }}>{t('ludo.new')}</button>
+        </header>
+        <div className="wpass" role="dialog" aria-modal="true" aria-label={t('whot.passTo', { name: name(seatView) })}>
+          <h1>{t('whot.passTo', { name: name(seatView) })}</h1>
+          <p>{t('whot.hidden')}</p>
+          <button className="btn orange" autoFocus onClick={() => setCurtain(false)}>{t('whot.imReady', { name: name(seatView) })}</button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
@@ -161,7 +212,7 @@ export default function WhotGame() {
 
       {moveSeconds > 0 && mine && (
         <div className={`lg-clock${clock <= 5 ? ' low' : ''}`}>
-          <p role="timer" aria-label={t('ludo.clock', { name: name(0), time: clockText(clock) })}>{t('ludo.clock', { name: name(0), time: clockText(clock) })}</p>
+          <p role="timer" aria-label={t('ludo.clock', { name: name(g.turn), time: clockText(clock) })}>{t('ludo.clock', { name: name(g.turn), time: clockText(clock) })}</p>
           <div className="clockbar" aria-hidden="true"><span style={{ width: `${(clock / moveSeconds) * 100}%` }} /></div>
         </div>
       )}

@@ -829,6 +829,11 @@ export const en = {
   "whot.ev.defend": "{name} defended with a 5. Nobody picks.",
   "whot.classic": "Classic rules: nothing changed.",
   "online.gameWhot": "Whot!",
+  "whot.passTo": "Pass the phone to {name}",
+  "whot.imReady": "I’m {name}",
+  "whot.hidden": "Your cards stay hidden until you tap.",
+  "whot.playerN": "Player {n}",
+  "whot.passNote": "Pass the phone after each turn. Cards stay hidden between players.",
 } as const;
 
 export type Key = keyof typeof en;

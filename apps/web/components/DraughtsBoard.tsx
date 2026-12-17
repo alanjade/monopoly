@@ -4,9 +4,9 @@ import { colOf, isDark, rowOf, sizeOf, squareName } from '@/lib/draughts';
 import type { Draughts, Piece, Side, Step } from '@/lib/draughts';
 import { Slide } from './Slide';
 
-export const SIDE_COLOR: Record<Side, { fill: string; rim: string }> = {
-  0: { fill: '#0B6B3A', rim: '#7FD6A4' },
-  1: { fill: '#F0B23A', rim: '#FFF1C9' },
+export const SIDE_COLOR: Record<Side, { fill: string; rim: string; inner: string }> = {
+  0: { fill: '#0B6B3A', rim: '#7FD6A4', inner: '#47A46E' },
+  1: { fill: '#F0B23A', rim: '#FFF1C9', inner: '#F8D78D' },
 };
 
 /**
@@ -40,7 +40,7 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
         return (
           <g key={i} onClick={dark && onSquare ? () => onSquare(i) : undefined}>
             <rect x={x} y={y} width="1" height="1" fill={dark ? '#6B3F1D' : '#F0D9B5'} />
-            {dark && lastSquares.has(i) && <rect x={x} y={y} width="1" height="1" fill="#F0B23A" opacity="0.38" />}
+            {dark && lastSquares.has(i) && <rect x={x} y={y} width="1" height="1" fill={dark ? "#9D6B28" : "#F0B23A"} />}
             {dark && selected === i && <rect x={x + 0.04} y={y + 0.04} width="0.92" height="0.92" fill="none" stroke="#FFD23F" strokeWidth="0.08" />}
             {dark && edgeRank && <text x={x + 0.06} y={y + 0.24} fontSize="0.22" fill="#F0D9B5" opacity="0.7" aria-hidden="true">{n - rowOf(i, n)}</text>}
             {dark && edgeFile && <text x={x + 0.94} y={y + 0.94} fontSize="0.22" fill="#F0D9B5" opacity="0.7" textAnchor="end" aria-hidden="true">{'abcdefghijkl'[colOf(i, n)]}</text>}
@@ -61,11 +61,11 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
               onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSquare!(i); } },
             } : { 'aria-hidden': true, pointerEvents: 'none' as const })}
           >
-            {can && <circle r="0.5" fill="transparent" />}
+            {can && <circle r="0.5" fill="none" pointerEvents="all" />}
             {g.taken?.includes(i) && <circle r="0.42" fill="none" stroke="#D9342B" strokeWidth="0.1" />}
-            <circle r="0.4" fill="#000" fillOpacity="0.28" cy="0.05" />
+            <circle r="0.4" fill="#2A1507" cy="0.05" />
             <circle className="dr-body" r="0.38" fill={c.fill} stroke={c.rim} strokeWidth="0.06" />
-            <circle r="0.25" fill="none" stroke={c.rim} strokeOpacity="0.55" strokeWidth="0.04" />
+            <circle r="0.25" fill="none" stroke={c.inner} strokeWidth="0.04" />
             {p.king && <path d="M-0.17 0.09 L-0.17 -0.1 L-0.08 -0.02 L0 -0.14 L0.08 -0.02 L0.17 -0.1 L0.17 0.09 Z" fill="#FFD23F" stroke="#3B2414" strokeWidth="0.03" strokeLinejoin="round" />}
             {can && <circle className="dr-ring" r="0.46" fill="none" stroke="#FFFBF0" strokeWidth="0.06" />}
           </Slide>
@@ -80,8 +80,8 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
             transform={`translate(${x + 0.5} ${y + 0.5})`}
             onClick={() => onSquare?.(s.to)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSquare?.(s.to); } }}
           >
-            <circle r="0.5" fill="transparent" />
-            <circle r={s.over !== undefined ? 0.3 : 0.17} fill={s.over !== undefined ? '#D9342B' : '#FFD23F'} opacity="0.9" stroke="#FFFBF0" strokeWidth="0.05" />
+            <circle r="0.5" fill="none" pointerEvents="all" />
+            <circle r={s.over !== undefined ? 0.3 : 0.17} fill={s.over !== undefined ? '#D9342B' : '#FFD23F'} stroke="#FFFBF0" strokeWidth="0.05" />
           </g>
         );
       })}

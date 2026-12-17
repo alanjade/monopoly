@@ -158,7 +158,7 @@ export function LudoBoard({ pieces, seats, locked = [], quick = false, movable =
               onClick: tap, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } },
             } : { 'aria-hidden': true, pointerEvents: 'none' as const })}
           >
-            {can && <circle className="lg-hit" r={Math.max(r + 0.14, 0.5)} fill="transparent" />}
+            {can && <circle className="lg-hit" r={Math.max(r + 0.14, 0.5)} fill="none" pointerEvents="all" />}
             {can && <circle className="lg-ring" r={r + 0.18} fill="none" stroke="#FFFBF0" strokeWidth="0.1" />}
             {tk.pieces.length > 1 && <circle cx={0.07} cy={0.07} r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" opacity="0.7" />}
             <circle r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" />
