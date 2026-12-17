@@ -3,9 +3,9 @@ import { freshAuth } from './auth';
 import { roomsHttp } from './online';
 
 /** What the rooms server tells one player about a tournament (account ids are already replaced by player numbers). */
-export type TournamentView = ReturnType<typeof tournamentService.publicView>;
+export type TournamentView = ReturnType<typeof tournamentService.publicView> & { /** True when the server will let this player create and start tournaments. */ admin?: boolean };
 export type TournamentAction = 'create' | 'join' | 'leave' | 'start';
-export type TournamentReply = { ok: true; view: TournamentView } | { ok: false; error: string };
+export type TournamentReply = { ok: true; view: TournamentView } | { ok: false; error: string; /** On `not_found`: whether this player may create it. */ admin?: boolean };
 
 /** Same rule as the rooms server: lower-case letters, numbers and dashes, 3 to 32 long. */
 export const isTournamentName = (s: string): boolean => /^[a-z0-9-]{3,32}$/.test(s);
@@ -26,7 +26,7 @@ export async function callTournament(name: string, action?: TournamentAction, bo
       method: action ? 'POST' : 'GET', cache: 'no-store', headers, ...(action ? { body: JSON.stringify(body ?? {}) } : {}),
     });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) return { ok: false, error: typeof data.error === 'string' ? data.error : 'unavailable' };
+    if (!res.ok) return { ok: false, error: typeof data.error === 'string' ? data.error : 'unavailable', admin: data.admin === true };
     return { ok: true, view: data as unknown as TournamentView };
   } catch { return { ok: false, error: 'unavailable' }; }
 }

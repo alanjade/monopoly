@@ -27,15 +27,16 @@ beforeEach(() => {
     calls.push(`${init.method ?? 'GET'} ${action}`);
     const user = String((init.headers as Record<string, string> | undefined)?.authorization ?? '').replace(/^Bearer\s+/i, '') || null;
     const body = init.body ? JSON.parse(String(init.body)) : {};
+    const admin = user === 'u1';
     if (init.method === 'POST' && !user) return json({ error: 'sign_in' }, 401);
     try {
       if (action === 'create') { if (event) return json({ error: 'exists' }, 409); event = service.newEvent(body); }
-      else if (!event) return json({ error: 'not_found' }, 404);
+      else if (!event) return json({ error: 'not_found', admin }, 404);
       else if (action === 'join') event = service.register(event, user!, body.name);
       else if (action === 'leave') event = service.withdraw(event, user!);
       else if (action === 'start') event = service.start(event, Date.now(), () => 0.25);
     } catch (e) { if (e instanceof service.TournamentError) return json({ error: e.code }, 409); throw e; }
-    return json(service.publicView(event!, user));
+    return json({ ...service.publicView(event!, user), admin });
   }));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -71,6 +72,18 @@ describe('the tournament screen', () => {
     expect((screen.getByRole('button', { name: 'Start the tournament' }) as HTMLButtonElement).disabled).toBe(true);
     expect(calls).toContain('POST create');
     expect(calls).toContain('POST join');
+  });
+
+  it('offers Create and Start only to organisers', async () => {
+    signIn('u2');
+    render(<TournamentScreen />);
+    await waitFor(() => expect(screen.getByText('There is no tournament with that name yet.')).not.toBeNull());
+    expect(screen.queryByRole('button', { name: 'Create this tournament' })).toBeNull();
+    cleanup();
+    event = service.newEvent({ game: 'draughts' });
+    render(<TournamentScreen />);
+    await screen.findByRole('button', { name: 'Join' });
+    expect(screen.queryByRole('button', { name: 'Start the tournament' })).toBeNull();
   });
 
   it('sends a guest to sign in rather than letting them join', async () => {

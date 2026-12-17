@@ -101,6 +101,7 @@ function TournamentPage({ name }: { name: string }) {
   const t = useT();
   const [view, setView] = useState<TournamentView | null>(null);
   const [code, setCode] = useState<string | null>(null); // the server's error code when there is no view
+  const [canCreate, setCanCreate] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -111,7 +112,7 @@ function TournamentPage({ name }: { name: string }) {
 
   const refresh = useCallback(async () => {
     const r = await callTournament(name);
-    if (r.ok) { setView(r.view); setCode(null); } else { setView(null); setCode(r.error); }
+    if (r.ok) { setView(r.view); setCode(null); } else { setView(null); setCode(r.error); setCanCreate(r.admin === true); }
   }, [name]);
 
   // Matches move on without anyone pressing anything, so look again every few seconds until there is a champion.
@@ -147,7 +148,7 @@ function TournamentPage({ name }: { name: string }) {
         {code === 'not_found' ? (
           <>
             <p>{t('tour.notFound')}</p>
-            {signedIn ? (
+            {signedIn && !canCreate ? null : signedIn ? (
               <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontSize: 14, color: 'var(--muted)' }}>{t('tour.createTitle')}</span>
@@ -191,8 +192,8 @@ function TournamentPage({ name }: { name: string }) {
                 ? <button className="btn ghost" disabled={busy} onClick={() => void act('leave')}>{t('tour.leave')}</button>
                 : <button className="btn orange" disabled={busy} onClick={() => void act('join', { name: loadName() })}>{t('tour.join')}</button>
             ) : <Link href="/signin" className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('signin.signIn')}</Link>}
-            {signedIn && <button className="btn ghost" disabled={busy || view.players.length < 2} onClick={() => void act('start')}>{t('tour.start')}</button>}
-            {view.players.length < 2 && <span className="sub">{t('tour.needPlayers')}</span>}
+            {signedIn && view.admin === true && <button className="btn ghost" disabled={busy || view.players.length < 2} onClick={() => void act('start')}>{t('tour.start')}</button>}
+            {view.admin === true && view.players.length < 2 && <span className="sub">{t('tour.needPlayers')}</span>}
           </div>
         </>
       )}

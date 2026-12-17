@@ -45,7 +45,8 @@ export class TournamentObject extends DurableObject<{ ROOM: DurableObjectNamespa
       }
       await this.save(e);
     }
-    return e ? Response.json(service.publicView(e, user)) : Response.json({ error: 'not_found' }, { status: 404 });
+    // `admin` only tells the page whether to offer Create and Start; the checks above are what enforce it.
+    return e ? Response.json({ ...service.publicView(e, user), admin }) : Response.json({ error: 'not_found', admin }, { status: 404 });
   }
 
   private async save(e: service.Event): Promise<void> {
