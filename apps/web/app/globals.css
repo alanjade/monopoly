@@ -603,3 +603,8 @@ button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #000
 .wpass { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; flex: 1; padding: 24px 8px; }
 
 .snakes-die { display: flex; justify-content: center; padding: 6px 0; }
+
+/* Board pieces and targets are SVG groups that take focus and taps. Chromium paints its own focus ring and a tap highlight
+   on those, and on some GPUs both come out as a huge dark disc with a white rim. The pieces draw their own focus ring. */
+.dr-board *, .lg-board-wrap svg * { outline: none !important; -webkit-tap-highlight-color: transparent; }
+.dr-board, .lg-board-wrap svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

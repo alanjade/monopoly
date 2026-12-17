@@ -61,7 +61,6 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
               onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSquare!(i); } },
             } : { 'aria-hidden': true, pointerEvents: 'none' as const })}
           >
-            {can && <circle r="0.5" fill="none" pointerEvents="all" />}
             {g.taken?.includes(i) && <circle r="0.42" fill="none" stroke="#D9342B" strokeWidth="0.1" />}
             <circle r="0.4" fill="#2A1507" cy="0.05" />
             <circle className="dr-body" r="0.38" fill={c.fill} stroke={c.rim} strokeWidth="0.06" />
@@ -80,7 +79,6 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
             transform={`translate(${x + 0.5} ${y + 0.5})`}
             onClick={() => onSquare?.(s.to)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSquare?.(s.to); } }}
           >
-            <circle r="0.5" fill="none" pointerEvents="all" />
             <circle r={s.over !== undefined ? 0.3 : 0.17} fill={s.over !== undefined ? '#D9342B' : '#FFD23F'} stroke="#FFFBF0" strokeWidth="0.05" />
           </g>
         );
