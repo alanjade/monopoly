@@ -4,7 +4,7 @@ import { canAct, clone, createGame, reduce, resign } from './engine';
 import type { GameOptions } from './engine';
 import { botAction, playBots, waitingFor } from './bots';
 import type { BotLevel } from './bots';
-import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setDraughtsMode, cleanDraughtsMode, setWhotRules, takeBack, takeover, toPublic } from './lobby';
+import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setDraughtsMode, cleanDraughtsMode, setDraughtsRules, cleanDraughtsRules, setWhotRules, takeBack, takeover, toPublic } from './lobby';
 import type { GameKind, LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
@@ -63,7 +63,11 @@ const MAX_MESSAGE = 4000;
 /** Pause before each bot move, so clients can animate one move at a time. */
 const BOT_STEP_MS = 800;
 /** A new game in the mode the host picked. */
-const draughtsStart = (l: LobbyData): draughts.Draughts => draughts.newGame(true, draughts.MODES[cleanDraughtsMode(l.draughts)]);
+const draughtsStart = (l: LobbyData): draughts.Draughts => {
+  const mode = cleanDraughtsMode(l.draughts);
+  // The preset modes fix their own rules; the host's switches are for classic only.
+  return draughts.newGame(true, mode === 'classic' ? cleanDraughtsRules(l.draughtsRules) : draughts.MODES[mode]);
+};
 /** Draughts: how long a person has for each step (a jump in a chain is a step of its own). */
 const DRAUGHTS_MOVE_MS = 60_000;
 /** The draughts level a seat's bot plays at. Seats a bot takes over play 'balanced'. */
@@ -737,6 +741,10 @@ export class RoomCore {
         await this.broadcast(l);
       } else if (msg.t === 'dmode') {
         setDraughtsMode(l, id, msg.mode);
+        await this.io.storage.put('lobby', l);
+        await this.broadcast(l);
+      } else if (msg.t === 'drules') {
+        setDraughtsRules(l, id, msg.rules);
         await this.io.storage.put('lobby', l);
         await this.broadcast(l);
       } else if (msg.t === 'wrules') {

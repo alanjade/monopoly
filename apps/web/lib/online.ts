@@ -129,6 +129,8 @@ export interface RoomApi {
   setWhotRules: (rules: whot.WhotRules) => void;
   /** Host, Draughts rooms: pick the mode. */
   setDraughtsMode: (mode: draughts.Mode) => void;
+  /** Host, Draughts rooms: switch the local rules of classic mode. */
+  setDraughtsRules: (rules: NonNullable<PublicLobby['draughtsRules']>) => void;
   setSetup: (setup: LobbySetup) => void;
   leave: () => void;
   act: (action: Action) => void;
@@ -238,6 +240,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     setWhotRules: (rules) => send({ t: 'wrules', rules }),
     setDraughtsMode: (mode) => send({ t: 'dmode', mode }),
+    setDraughtsRules: (rules) => send({ t: 'drules', rules }),
     setSetup: (setup) => send({ t: 'setup', setup }),
     leave: () => send({ t: 'leave' }),
     act: (action) => send({ t: 'act', action }),

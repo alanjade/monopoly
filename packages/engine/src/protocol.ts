@@ -3,6 +3,7 @@ import type { Ayo } from './ayo';
 import type { Ludo } from './ludo';
 import type { Draughts, Mode } from './draughts';
 import type { Shape, WhotRules, WhotView } from './whot';
+import type { DraughtsRules } from './lobby';
 import type { GameOptions } from './engine';
 import type { LobbyErrorCode, LobbySetup, PublicLobby } from './lobby';
 import type { ChatMsg } from './chat';
@@ -16,6 +17,8 @@ export type ClientMsg =
   | { t: 'wrules'; rules: WhotRules }
   /** Host only, Draughts rooms: pick the mode before the start. */
   | { t: 'dmode'; mode: Mode }
+  /** Host only, Draughts rooms: switch the local rules (classic mode) before the start. */
+  | { t: 'drules'; rules: DraughtsRules }
   /** Host only, Monopoly and Ludo: set the game settings before the start; everyone in the lobby sees them. */
   | { t: 'setup'; setup: LobbySetup }
   | { t: 'start'; /** Ludo: how the game is played (default Naija). */ mode?: 'naija' | 'flex' | 'fasttrack'; /** Whot!: the house rules (default: the classic game). */ whot?: WhotRules; options?: Pick<GameOptions, 'startCash' | 'jackpot' | 'auctionOnDecline' | 'buildEvenly' | 'turnSeconds'> }

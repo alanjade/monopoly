@@ -228,6 +228,18 @@ describe('RoomCore', () => {
     const sideOf = (r: { host: P; guest: P }, side: 0 | 1): P => (seatsOf(r.host)[side]!.id === r.host.last('welcome')!.id ? r.host : r.guest);
     const first = (g: draughts.Draughts) => draughts.legalSteps(g)[0]!;
 
+    it('starts a classic game with the host\u2019s local rules, and ignores them in a preset mode', async () => {
+      for (const [mode, expected] of [['classic', true], ['russian', undefined]] as const) {
+        const r = await draughtsRoom();
+        await r.host.say({ t: 'dmode', mode });
+        await r.host.say({ t: 'drules', rules: { backward: true, majority: true } });
+        await r.guest.say({ t: 'drules', rules: { backward: false, majority: false } }); // not the host
+        expect(r.guest.last('lobby')?.lobby.draughtsRules).toEqual({ backward: true, majority: true });
+        await r.host.say({ t: 'start' });
+        expect(r.host.last('dstate')!.g.majority).toBe(expected);
+      }
+    });
+
     it('is listed as Draughts for two players, and refuses a third', async () => {
       const { h, host } = await draughtsRoom();
       expect(host.last('lobby')?.lobby).toMatchObject({ game: 'draughts', max: 2 });
