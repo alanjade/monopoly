@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as d from '../src/draughts';
+import { emptyLobby, setDraughtsMode, toPublic } from '../src/lobby';
 
 const at = (row: number, col: number, size: number) => row * size + col;
 const put = (mode: d.Mode, pieces: [number, number, d.Side][]): d.Draughts => {
@@ -34,5 +35,16 @@ describe('draughts modes', () => {
 
   it('promote: is a king at once', () => {
     expect(first('russian').board[at(0, 3, 8)]!.king).toBe(true);
+  });
+});
+
+describe('draughts mode in the lobby', () => {
+  it('lets only the host pick, and ignores unknown modes', () => {
+    const l = { ...emptyLobby(), game: 'draughts' as const, hostId: 1 };
+    expect(() => setDraughtsMode(l, 2, 'naija')).toThrow();
+    setDraughtsMode(l, 1, 'naija');
+    expect(toPublic(l, 'ABC123').draughts).toBe('naija');
+    setDraughtsMode(l, 1, 'toString');
+    expect(toPublic(l, 'ABC123').draughts).toBe('classic');
   });
 });

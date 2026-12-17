@@ -3,6 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { MODES } from '@/lib/draughts';
+import type { Mode as DraughtsMode } from '@/lib/draughts';
+import { ruleLines } from '../DraughtsGame';
 import type { GameOptions, LobbySetup, PublicLobby, PublicRoom } from '@lagos/engine';
 import { naira } from '@/lib/geo';
 import { loadSettings } from '@/lib/settings';
@@ -199,9 +202,9 @@ export function JoinScreen({ initialCode = '', game = null }: { initialCode?: st
   );
 }
 
-export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onWhotRules, onSetup, onLeave }: {
+export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onWhotRules, onDraughtsMode, onSetup, onLeave }: {
   lobby: PublicLobby; me: number; reconnecting: boolean; problem: string | null;
-  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode) => void; onWhotRules?: (r: WhotRules) => void; onSetup?: (s: LobbySetup) => void; onLeave: () => void;
+  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode) => void; onWhotRules?: (r: WhotRules) => void; onSetup?: (s: LobbySetup) => void; onDraughtsMode?: (m: DraughtsMode) => void; onLeave: () => void;
 }) {
   const t = useT();
   const mine = lobby.members.find((m) => m.id === me);
@@ -213,6 +216,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
   const change = (patch: Partial<LobbySetup>) => { const next = { ...setup, ...patch }; setLocal(next); onSetup?.(next); };
   const { startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds, mode: ludoMode } = setup;
   const game: GameKind = lobby.game ?? 'monopoly';
+  const draughtsMode: DraughtsMode = lobby.draughts ?? 'classic';
   const gameName = t(GAME_NAME_KEY[game]);
   const link = typeof window === 'undefined' ? '' : joinLink(lobby.code, game);
   const waiting = lobby.members.find((m) => !m.ready);
@@ -247,6 +251,18 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
           </div>
         ))}
       </div>
+
+      {lobby.game === 'draughts' && (
+        <div className="card">
+          <b style={{ fontSize: 13 }}>{t('draughts.mode')}</b>
+          {isHost ? (
+            <div className="btns" role="group" aria-label={t('draughts.mode')} style={{ marginTop: 8, flexWrap: 'wrap' }}>
+              {(Object.keys(MODES) as DraughtsMode[]).map((m) => <button key={m} className="chip" aria-pressed={draughtsMode === m} onClick={() => onDraughtsMode?.(m)}>{t(`draughts.mode.${m}` as const)}</button>)}
+            </div>
+          ) : <p>{t(`draughts.mode.${draughtsMode}` as const)}</p>}
+          <ul className="lg-rules">{ruleLines(true, MODES[draughtsMode]).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+        </div>
+      )}
 
       {lobby.game === 'whot' && (
         <div className="card">

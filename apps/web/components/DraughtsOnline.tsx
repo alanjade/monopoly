@@ -140,7 +140,7 @@ export default function DraughtsOnline({ room, me, problem, onMove, onRematch, o
       {botMe && !over && <button className="btn orange" onClick={onTakeBack}>{t('draughts.takeBack')}</button>}
       {awayUntil !== null && !over && <AwayNotice name={name(other)} until={awayUntil} isHost={room.hostId === me} onBot={() => onBot(seats[other]!.id)} t={t} />}
 
-      {showRules && <RulesDialog onClose={() => setShowRules(false)} t={t} flying={!!g.flying} />}
+      {showRules && <RulesDialog onClose={() => setShowRules(false)} t={t} flying={!!g.flying} variants={g} />}
       {resigning && <ResignDialog onYes={() => { setResigning(false); onResign(); }} onNo={() => setResigning(false)} t={t} />}
 
       {over && showOver && (

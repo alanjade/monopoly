@@ -4,7 +4,7 @@ import { canAct, clone, createGame, reduce, resign } from './engine';
 import type { GameOptions } from './engine';
 import { botAction, playBots, waitingFor } from './bots';
 import type { BotLevel } from './bots';
-import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setWhotRules, takeBack, takeover, toPublic } from './lobby';
+import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setDraughtsMode, cleanDraughtsMode, setWhotRules, takeBack, takeover, toPublic } from './lobby';
 import type { GameKind, LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
@@ -59,6 +59,8 @@ export const ROOM_CODE = /^\/room\/([A-Z0-9]{6})$/;
 const MAX_MESSAGE = 4000;
 /** Pause before each bot move, so clients can animate one move at a time. */
 const BOT_STEP_MS = 800;
+/** A new game in the mode the host picked. */
+const draughtsStart = (l: LobbyData): draughts.Draughts => draughts.newGame(true, draughts.MODES[cleanDraughtsMode(l.draughts)]);
 /** Draughts: how long a person has for each step (a jump in a chain is a step of its own). */
 const DRAUGHTS_MOVE_MS = 60_000;
 /** The draughts level a seat's bot plays at. Seats a bot takes over play 'balanced'. */
@@ -361,7 +363,7 @@ export class RoomCore {
       await this.settle(); // the game that just ended is counted before the next begins
       const users: Record<number, string> = {};
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-      await this.io.storage.put({ dstate: draughts.newGame(), seatIds: [...seatIds].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.put({ dstate: draughtsStart(l), seatIds: [...seatIds].reverse(), ledger: { users, counted: [] } satisfies Ledger });
       await this.io.storage.delete('drematch');
       await this.io.storage.delete('draughtsAt');
     } else {
@@ -615,6 +617,10 @@ export class RoomCore {
         setSetup(l, id, msg.setup);
         await this.io.storage.put('lobby', l);
         await this.broadcast(l);
+      } else if (msg.t === 'dmode') {
+        setDraughtsMode(l, id, msg.mode);
+        await this.io.storage.put('lobby', l);
+        await this.broadcast(l);
       } else if (msg.t === 'wrules') {
         setWhotRules(l, id, msg.rules);
         await this.io.storage.put('lobby', l);
@@ -644,7 +650,7 @@ export class RoomCore {
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
           // The server's seed also decides who plays Green and moves first, so it is not always the host.
           const ids = l.members.map((m) => m.id);
-          await this.io.storage.put({ lobby: l, dstate: draughts.newGame(), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, dstate: draughtsStart(l), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: { users, counted: [] } satisfies Ledger });
           await this.schedule(l);
           await this.broadcast(l);
           return;

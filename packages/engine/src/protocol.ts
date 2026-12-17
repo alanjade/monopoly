@@ -1,6 +1,6 @@
 import type { Action, GameState } from './types';
 import type { Ludo } from './ludo';
-import type { Draughts } from './draughts';
+import type { Draughts, Mode } from './draughts';
 import type { Shape, WhotRules, WhotView } from './whot';
 import type { GameOptions } from './engine';
 import type { LobbyErrorCode, LobbySetup, PublicLobby } from './lobby';
@@ -13,6 +13,8 @@ export type ClientMsg =
   | { t: 'ready'; ready: boolean }
   /** Host only, Whot! rooms: set the house rules before the game starts; everyone in the lobby sees them. */
   | { t: 'wrules'; rules: WhotRules }
+  /** Host only, Draughts rooms: pick the mode before the start. */
+  | { t: 'dmode'; mode: Mode }
   /** Host only, Monopoly and Ludo: set the game settings before the start; everyone in the lobby sees them. */
   | { t: 'setup'; setup: LobbySetup }
   | { t: 'start'; /** Ludo: how the game is played (default Naija). */ mode?: 'naija' | 'flex' | 'fasttrack'; /** Whot!: the house rules (default: the classic game). */ whot?: WhotRules; options?: Pick<GameOptions, 'startCash' | 'jackpot' | 'auctionOnDecline' | 'buildEvenly' | 'turnSeconds'> }
