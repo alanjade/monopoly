@@ -726,6 +726,7 @@ export const pcm: Dict = {
   "ayo.r.feed": "If di oda person no get seed, you must play move wey go give dem some.",
   "ayo.r.win": "Chop pass 24 seeds to win.",
   "online.gameAyo": "Ayò",
+  "online.gameSnakes": "Snakes and Ladders",
   "ayo.l.intro": "Di bottom row na your own. Chop pass 24 out of di 48 seeds to win.",
   "ayo.l.sow": "Tap di house wey dey shine. Im seeds go drop one one, anticlockwise.",
   "ayo.l.capture": "Make your last seed leave 2 for di oda row, and you go chop dem.",

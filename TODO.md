@@ -108,8 +108,8 @@
 
 ## Snakes and Ladders
 - [x] Pass and play with bots, 2 to 4 players, save and resume, profile record (`/snakes`)
-- [ ] Online rooms
-- [ ] Translate the `snakes.*` strings (English in every language for now)
+- [x] Online rooms: 2 to 4 players, the room rolls the die (30s turn clock, a bot takes over after two missed turns), resign skips your counter, rematch with whoever stayed (`e2e:snakes`)
+- [ ] Translate the `snakes.*` strings and `online.gameSnakes` (English in every language for now)
 
 ## Whot!
 - [x] Whot! engine (`packages/engine/src/whot.ts`, exported as `whot`): the 54-card deck, six cards each, match shape or number, 1 Hold on, 2 Pick two and 5 Pick three (a same-number card passes the pick on), 8 Suspension, 14 General market (everyone else picks one, you play again), 20 Whot (name the shape), a seeded shuffle, three bot levels. When the market is empty and someone must pick, the game ends and the lowest hand wins. Tested in `test/whot.test.ts` (rules, plus 25 bot games per level and size that must finish with legal moves only)

@@ -12,7 +12,7 @@ import { useT } from '@/lib/use-t';
 import { SEAT_COLORS, SnakesBoard } from './SnakesBoard';
 
 const BOT_MS = 900;
-const RULES = ['snakes.r.move', 'snakes.r.jump', 'snakes.r.six', 'snakes.r.win'] as const;
+export const RULES = ['snakes.r.move', 'snakes.r.jump', 'snakes.r.six', 'snakes.r.win'] as const;
 
 export default function SnakesGame() {
   const t = useT();

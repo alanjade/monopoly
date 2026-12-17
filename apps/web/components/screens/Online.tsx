@@ -27,6 +27,7 @@ import type { LimitStatus } from '@/lib/limits';
 import type { LimitInfo } from '@lagos/engine';
 import { TokenBadge } from '../TokenIcon';
 import { RULES } from '../AyoGame';
+import { RULES as SNAKES_RULES } from '../SnakesGame';
 
 const CASH = [1000, 1500, 2500];
 const NAME_MAX = 14;
@@ -55,7 +56,7 @@ export function OnlineScreen() {
   const [name, setName] = useName();
   const [listed, setListed] = useState(false);
   const [game, setGame] = useState<GameKind>('monopoly');
-  useEffect(() => { if (window.location.hash === '#ludo') setGame('ludo'); else if (window.location.hash === '#draughts') setGame('draughts'); else if (window.location.hash === '#whot') setGame('whot'); else if (window.location.hash === '#ayo') setGame('ayo'); }, []);
+  useEffect(() => { if (window.location.hash === '#ludo') setGame('ludo'); else if (window.location.hash === '#draughts') setGame('draughts'); else if (window.location.hash === '#whot') setGame('whot'); else if (window.location.hash === '#ayo') setGame('ayo'); else if (window.location.hash === '#snakes') setGame('snakes'); }, []);
   const [left, setLeft] = useState<LimitStatus | null>(null);
   useEffect(() => { void fetchLimit().then(setLeft); }, []);
   const create = () => {
@@ -74,6 +75,7 @@ export function OnlineScreen() {
         <button className="chip" aria-pressed={game === 'draughts'} onClick={() => setGame('draughts')}>{t('online.gameDraughts')}</button>
         <button className="chip" aria-pressed={game === 'whot'} onClick={() => setGame('whot')}>{t('online.gameWhot')}</button>
         <button className="chip" aria-pressed={game === 'ayo'} onClick={() => setGame('ayo')}>{t('online.gameAyo')}</button>
+        <button className="chip" aria-pressed={game === 'snakes'} onClick={() => setGame('snakes')}>{t('online.gameSnakes')}</button>
       </div>
       <div className="card">
         <div className="row" style={{ borderBottom: 0, paddingBottom: 0 }}>
@@ -166,7 +168,7 @@ export function PublicRooms({ onJoin }: { onJoin: (code: string) => void }) {
       <div className="card">
         {rooms.map((r) => (
           <div className="row" key={r.code}>
-            <span style={{ flex: 1, fontSize: 15 }}>{r.game === 'ludo' ? `${t('online.gameLudo')} · ` : r.game === 'draughts' ? `${t('online.gameDraughts')} · ` : r.game === 'whot' ? `${t('online.gameWhot')} · ` : r.game === 'ayo' ? `${t('online.gameAyo')} · ` : ''}{t('rooms.of', { host: r.host })}<span className="sub">{t('rooms.count', { players: r.players, max: r.max })}</span></span>
+            <span style={{ flex: 1, fontSize: 15 }}>{r.game === 'ludo' ? `${t('online.gameLudo')} · ` : r.game === 'draughts' ? `${t('online.gameDraughts')} · ` : r.game === 'whot' ? `${t('online.gameWhot')} · ` : r.game === 'ayo' ? `${t('online.gameAyo')} · ` : r.game === 'snakes' ? `${t('online.gameSnakes')} · ` : ''}{t('rooms.of', { host: r.host })}<span className="sub">{t('rooms.count', { players: r.players, max: r.max })}</span></span>
             <button className="btn orange small" onClick={() => onJoin(r.code)}>{t('rooms.join')}</button>
           </div>
         ))}
@@ -235,7 +237,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
-      <p>{lobby.game === 'ludo' ? t('ludo.title') : lobby.game === 'draughts' ? t('draughts.title') : lobby.game === 'whot' ? t('whot.title') : lobby.game === 'ayo' ? t('ayo.title') : 'Lagos Tycoon'}</p>
+      <p>{lobby.game === 'ludo' ? t('ludo.title') : lobby.game === 'draughts' ? t('draughts.title') : lobby.game === 'whot' ? t('whot.title') : lobby.game === 'ayo' ? t('ayo.title') : lobby.game === 'snakes' ? t('snakes.title') : 'Lagos Tycoon'}</p>
       <h1>{isHost ? t('lobby.host') : t('lobby.wait')}</h1>
       <p>{t('lobby.friends', { n: lobby.members.length, max: lobby.max })}</p>
 
@@ -273,6 +275,10 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
           )}
           <ul className="lg-rules">{ruleLines(true, draughtsMode === 'classic' ? draughtsRules : MODES[draughtsMode]).map((k) => <li key={k}>{t(k)}</li>)}</ul>
         </div>
+      )}
+
+      {lobby.game === 'snakes' && (
+        <div className="card"><ul className="lg-rules">{SNAKES_RULES.map((k) => <li key={k}>{t(k)}</li>)}</ul></div>
       )}
 
       {lobby.game === 'ayo' && (
@@ -349,7 +355,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
       {isHost
         ? <>
             <p style={{ textAlign: 'center' }}>{lobby.members.length < 2 ? t('lobby.needOne') : waiting ? t('lobby.waitingFor', { name: waiting.name }) : t('lobby.everyone')}</p>
-            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => (lobby.game === 'draughts' ? onStart() : lobby.game === 'whot' || lobby.game === 'ayo' ? onStart() : lobby.game === 'ludo' ? onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }, ludoMode) : onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }))}>{t('setup.start')}</button>
+            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => (lobby.game === 'draughts' ? onStart() : lobby.game === 'whot' || lobby.game === 'ayo' || lobby.game === 'snakes' ? onStart() : lobby.game === 'ludo' ? onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }, ludoMode) : onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }))}>{t('setup.start')}</button>
           </>
         : <button className="btn orange spacer" aria-pressed={!!mine?.ready} disabled={reconnecting} onClick={() => onReady(!mine?.ready)}>{mine?.ready ? t('lobby.notReady') : t('lobby.imReady')}</button>}
       <button className="link" onClick={onLeave}>{t('lobby.leave')}</button>

@@ -1,5 +1,6 @@
 import type { Action, GameState } from './types';
 import type { Ayo } from './ayo';
+import type { Snakes } from './snakes';
 import type { Ludo } from './ludo';
 import type { Draughts, Mode } from './draughts';
 import type { Shape, WhotRules, WhotView } from './whot';
@@ -11,7 +12,7 @@ import type { LimitInfo } from './gate';
 
 /** Messages a browser sends to a room. */
 export type ClientMsg =
-  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
+  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
   | { t: 'ready'; ready: boolean }
   /** Host only, Whot! rooms: set the house rules before the game starts; everyone in the lobby sees them. */
   | { t: 'wrules'; rules: WhotRules }
@@ -31,6 +32,8 @@ export type ClientMsg =
   | { t: 'lsum'; seat: number; piece: number }
   /** Draughts: take one step (a slide, or one jump of a capture) with the piece on `from`. */
   | { t: 'dmove'; from: number; to: number }
+  /** Snakes and Ladders: roll the die on your turn (the room rolls it, so nobody can pick a number). */
+  | { t: 'sroll' }
   /** Ayò: sow the house `pit` (0 to 11) on your turn. */
   | { t: 'amove'; pit: number }
   /** Whot!: play a card on your turn. A Whot card says which shape comes next in `want`. */
@@ -63,6 +66,8 @@ export type ServerMsg =
   | { t: 'lstate'; g: Ludo; seats: RoomSeat[]; hostId: number | null }
   /** Draughts rooms send this instead of `state`. `seats[0]` plays side 0 (Green, moves first), `seats[1]` side 1. */
   | { t: 'dstate'; g: Draughts; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
+  /** Snakes and Ladders rooms send this instead of `state`. `seats[i]` plays counter `i`. */
+  | { t: 'sstate'; g: Snakes; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   /** Ayò rooms send this instead of `state`. `seats[0]` plays side 0 (moves first), `seats[1]` side 1. */
   | { t: 'astate'; g: Ayo; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   /** Whot! rooms send this: the game as this player may see it (their own cards, counts for the rest), never the full game. */

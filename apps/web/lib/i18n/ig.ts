@@ -726,6 +726,7 @@ export const ig: Dict = {
   "ayo.r.feed": "Ọ bụrụ na onye nke ọzọ enweghị mkpụrụ, ị ga-enye ya ụfọdụ.",
   "ayo.r.win": "Rie karịa mkpụrụ 24 iji merie.",
   "online.gameAyo": "Ayò",
+  "online.gameSnakes": "Snakes and Ladders",
   "ayo.l.intro": "Ahịrị dị n’ala bụ nke gị. Rie karịa mkpụrụ 24 n’ime 48 iji merie.",
   "ayo.l.sow": "Pịa ụlọ na-enwu enwu. Mkpụrụ ya ga-adaba otu otu.",
   "ayo.l.capture": "Mee ka mkpụrụ ikpeazụ gị mee ụlọ onye nke ọzọ ka ọ bụrụ 2, ị rie ha.",

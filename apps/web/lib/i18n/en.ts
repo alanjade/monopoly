@@ -724,6 +724,7 @@ export const en = {
   "ayo.r.feed": "If your opponent has no seeds, you must play a move that gives them some.",
   "ayo.r.win": "Capture more than 24 seeds to win.",
   "online.gameAyo": "Ayò",
+  "online.gameSnakes": "Snakes and Ladders",
   "ayo.l.intro": "You have the bottom row. Capture more than 24 of the 48 seeds to win.",
   "ayo.l.sow": "Tap the glowing house. Its seeds drop one by one, anticlockwise.",
   "ayo.l.capture": "Make your last seed leave 2 in the other row, and you capture them.",

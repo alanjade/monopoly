@@ -726,6 +726,7 @@ export const ha: Dict = {
   "ayo.r.feed": "Idan abokin wasa ba shi da iri, dole ka yi motsin da zai ba shi wasu.",
   "ayo.r.win": "Ka cinye fiye da iri 24 don cin nasara.",
   "online.gameAyo": "Ayò",
+  "online.gameSnakes": "Snakes and Ladders",
   "ayo.l.intro": "Layin ƙasa naka ne. Cinye fiye da iri 24 cikin 48 don cin nasara.",
   "ayo.l.sow": "Taɓa gidan da ke haskawa. Irinsa za su zuba ɗaya bayan ɗaya.",
   "ayo.l.capture": "Sa irinka na ƙarshe ya mai da gidan abokin wasa 2, sai ka cinye su.",

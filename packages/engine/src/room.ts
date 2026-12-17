@@ -15,6 +15,7 @@ import * as ludo from './ludo';
 import * as draughts from './draughts';
 import * as whot from './whot';
 import * as ayo from './ayo';
+import * as snakes from './snakes';
 
 /** Where a room keeps things. A Durable Object's storage fits this as it is; a phone or laptop host can use memory or a file. */
 export interface RoomStorage {
@@ -51,6 +52,8 @@ export interface RoomIO {
   whotMoveMs?: number;
   /** Test override: how long a person has for each Ayò move (ms). */
   ayoMoveMs?: number;
+  /** Test override: how long a person has for each Snakes and Ladders roll (ms). */
+  snakesMoveMs?: number;
   /** The daily limit on finished online games. Left out, the room has no limit and counts nothing. */
   gate?: RoomGate;
 }
@@ -76,6 +79,10 @@ const DRAUGHTS_LEVEL: Record<BotLevel, draughts.Level> = { cautious: 'easy', bal
 const WHOT_TURN_MS = 45_000;
 /** Ludo: how long a person has for each roll or move. (An unusable roll stays on the table for 1.4 bot steps.) */
 const LUDO_TURN_MS = 45_000;
+
+/** Snakes and Ladders: how long a person has to roll. A bot rolls after 2 bot steps, so the counter has time to walk. */
+const SNAKES_TURN_MS = 30_000;
+const SNAKES_BOT_PAUSE = 2;
 
 /** Ayò: how long a person has for each move. */
 const AYO_MOVE_MS = 60_000;
@@ -488,6 +495,105 @@ export class RoomCore {
     await this.broadcast(l);
   }
 
+  /* ---------- Snakes and Ladders ---------- */
+
+  private snakesMember(l: LobbyData, seatIds: number[], g: snakes.Snakes): Member | undefined {
+    return l.members.find((m) => m.id === seatIds[g.turn]);
+  }
+
+  private async snakesTurnNo(): Promise<number> { return (await this.io.storage.get<number>('sturnNo')) ?? 0; }
+
+  /** What the game is waiting for next: a bot's roll, or a person's clock. */
+  private snakesDue(l: LobbyData, g: snakes.Snakes, seatIds: number[], turnNo: number): { key: string; ms: number; kind: 'bot' | 'turn' } | null {
+    if (g.winner !== null) return null;
+    const key = `${turnNo}`;
+    const who = this.snakesMember(l, seatIds, g);
+    if (who?.bot) return { key, ms: this.botStepMs() * SNAKES_BOT_PAUSE, kind: 'bot' };
+    if (who && !who.connected) return null; // away: the seat hold applies instead
+    return { key, ms: this.io.snakesMoveMs ?? SNAKES_TURN_MS, kind: 'turn' };
+  }
+
+  private async snakesDeadline(l: LobbyData): Promise<number | null> {
+    const g = await this.io.storage.get<snakes.Snakes>('sstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const due = g ? this.snakesDue(l, g, seatIds, await this.snakesTurnNo()) : null;
+    if (!due) { await this.io.storage.delete('snakesAt'); return null; }
+    const cur = await this.io.storage.get<{ key: string; at: number }>('snakesAt');
+    if (cur?.key === due.key) return cur.at;
+    const at = Date.now() + due.ms;
+    await this.io.storage.put('snakesAt', { key: due.key, at });
+    return at;
+  }
+
+  private async putSnakes(next: snakes.Snakes): Promise<void> {
+    await this.io.storage.put({ sstate: next, sturnNo: (await this.snakesTurnNo()) + 1 });
+  }
+
+  /** The clock ran out: a bot rolls, or the room rolls for a person who was too slow. */
+  private async playSnakesDue(l: LobbyData): Promise<void> {
+    const at = await this.io.storage.get<{ key: string; at: number }>('snakesAt');
+    if (!at || at.at > Date.now()) return;
+    const g = await this.io.storage.get<snakes.Snakes>('sstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const turnNo = await this.snakesTurnNo();
+    const due = g ? this.snakesDue(l, g, seatIds, turnNo) : null;
+    if (g && due && due.key === at.key) {
+      const who = this.snakesMember(l, seatIds, g);
+      if (due.kind === 'turn' && who) { recordMiss(l, who.id, `${turnNo}`); await this.io.storage.put('lobby', l); }
+      await this.putSnakes(snakes.roll(g));
+    }
+    await this.io.storage.delete('snakesAt');
+  }
+
+  /** A roll from a player. Out of turn it is refused. */
+  private async snakesAct(ws: RoomSocket, l: LobbyData, id: number): Promise<void> {
+    const g = await this.io.storage.get<snakes.Snakes>('sstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g) throw new LobbyError('started', 'The game has not started.');
+    const seat = seatIds.indexOf(id);
+    if (seat < 0 || g.winner !== null || g.turn !== seat) { this.send(ws, { t: 'error', code: 'not_your_turn', message: 'Not your turn' }); return; }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.putSnakes(snakes.roll(g));
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
+  /** Once every person still in the game has asked (bots always agree) a new game starts at the same table. */
+  private async snakesRematch(ws: RoomSocket, l: LobbyData, id: number): Promise<void> {
+    const g = await this.io.storage.get<snakes.Snakes>('sstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g || g.winner === null || !seatIds.includes(id) || g.out?.[seatIds.indexOf(id)]) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is no finished game to play again.' }); return; }
+    const gate = this.io.gate;
+    const userId = l.members.find((m) => m.id === id)?.userId;
+    if (gate && userId) {
+      try {
+        const v = await gate.check(userId);
+        if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit }); return; }
+      } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
+    }
+    const asked = (await this.io.storage.get<number[]>('srematch')) ?? [];
+    if (!asked.includes(id)) asked.push(id);
+    const stay = seatIds.filter((_, i) => !g.out?.[i]);
+    if (stay.length < 2) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is nobody left to play against.' }); return; }
+    if (stay.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot)) {
+      await this.settle();
+      const users: Record<number, string> = {};
+      for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+      const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+      // Whoever left is not at the next table: it is played by the people who stayed, in the same order.
+      await this.io.storage.put({ sstate: snakes.newGame(stay.length, seed), seatIds: stay, ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.delete('srematch');
+      await this.io.storage.delete('snakesAt');
+    } else {
+      await this.io.storage.put('srematch', asked);
+    }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
   /* ---------- Whot! ---------- */
 
   /** The room member who plays the seat whose turn it is. */
@@ -607,7 +713,7 @@ export class RoomCore {
   private async schedule(l: LobbyData, closing?: RoomSocket): Promise<void> {
     const open = this.io.sockets().filter((s) => s !== closing).length;
     const last = (await this.io.storage.get<number>('lastActive')) ?? Date.now();
-    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l), await this.whotDeadline(l), await this.ayoDeadline(l));
+    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l), await this.whotDeadline(l), await this.ayoDeadline(l), await this.snakesDeadline(l));
     if (d === null) await this.io.storage.deleteAlarm(); else await this.io.storage.setAlarm(Math.max(d, Date.now() + 1));
   }
 
@@ -627,6 +733,7 @@ export class RoomCore {
     await this.playDraughtsDue(l);
     await this.playWhotDue(l);
     await this.playAyoDue(l);
+    await this.playSnakesDue(l);
     await this.schedule(l);
     await this.broadcast(l);
   }
@@ -681,6 +788,14 @@ export class RoomCore {
       const asked = (await this.io.storage.get<number[]>('drematch')) ?? [];
       this.everyone({ t: 'dstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
       if (g.winner !== null || g.draw) await this.settle();
+      return;
+    }
+    if (l.game === 'snakes') {
+      const g = await this.io.storage.get<snakes.Snakes>('sstate');
+      if (!g) return;
+      const asked = (await this.io.storage.get<number[]>('srematch')) ?? [];
+      this.everyone({ t: 'sstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
+      if (g.winner !== null) await this.settle();
       return;
     }
     if (l.game === 'ayo') {
@@ -781,6 +896,15 @@ export class RoomCore {
           await this.broadcast(l);
           return;
         }
+        if (l.game === 'snakes') {
+          l.started = true;
+          const users: Record<number, string> = {};
+          for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+          await this.io.storage.put({ lobby: l, sstate: snakes.newGame(l.members.length, seed), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.schedule(l);
+          await this.broadcast(l);
+          return;
+        }
         if (l.game === 'ayo') {
           l.started = true;
           const users: Record<number, string> = {};
@@ -833,6 +957,20 @@ export class RoomCore {
       } else if (msg.t === 'wplay' || msg.t === 'wdraw') {
         if (l.game !== 'whot') throw new Error('This is not a Whot! room.');
         await this.whotAct(ws, l, id, msg);
+      } else if (msg.t === 'sroll') {
+        if (l.game !== 'snakes') throw new Error('This is not a Snakes and Ladders room.');
+        await this.snakesAct(ws, l, id);
+      } else if (msg.t === 'rematch' && l.game === 'snakes') {
+        await this.snakesRematch(ws, l, id);
+      } else if (msg.t === 'resign' && l.game === 'snakes') {
+        const g = await this.io.storage.get<snakes.Snakes>('sstate');
+        const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+        const seat = seatIds.indexOf(id);
+        if (!g || seat < 0) throw new LobbyError('started', 'The game has not started.');
+        await this.putSnakes(snakes.resign(g, seat));
+        await this.settle([id]);
+        await this.schedule(l);
+        await this.broadcast(l);
       } else if (msg.t === 'amove') {
         if (l.game !== 'ayo') throw new Error('This is not an Ayò room.');
         await this.ayoAct(ws, l, id, msg);
@@ -944,7 +1082,7 @@ export class RoomCore {
       throw e;
     }
     if (joined && userId) member.userId = userId;
-    if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : msg.game === 'draughts' ? 'draughts' : msg.game === 'whot' ? 'whot' : msg.game === 'ayo' ? 'ayo' : 'monopoly'; } // the room maker decides
+    if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : msg.game === 'draughts' ? 'draughts' : msg.game === 'whot' ? 'whot' : msg.game === 'ayo' ? 'ayo' : msg.game === 'snakes' ? 'snakes' : 'monopoly'; } // the room maker decides
     ws.attach({ id: member.id, saver: msg.saver === true });
     await this.io.storage.put('lobby', l);
     await this.schedule(l);
@@ -975,6 +1113,7 @@ export class RoomCore {
   private async gameOver(l: LobbyData): Promise<boolean> {
     if (l.game === 'ludo') { const g = await this.io.storage.get<ludo.Ludo>('lstate'); return !!g && g.winner !== null; }
     if (l.game === 'draughts') { const g = await this.io.storage.get<draughts.Draughts>('dstate'); return !!g && (g.winner !== null || g.draw); }
+    if (l.game === 'snakes') { const g = await this.io.storage.get<snakes.Snakes>('sstate'); return !!g && g.winner !== null; }
     if (l.game === 'ayo') { const g = await this.io.storage.get<ayo.Ayo>('astate'); return !!g && (g.winner !== null || g.draw); }
     if (l.game === 'whot') { const g = await this.io.storage.get<whot.Whot>('wstate'); return !!g && g.winner !== null; }
     return (await this.io.storage.get<GameState>('state'))?.phase === 'over';
@@ -987,7 +1126,7 @@ export class RoomCore {
     if (!l.members.some((m) => m.id === l.hostId)) l.hostId = l.members[0]?.id ?? null;
     for (const m of l.members) { m.bot = null; m.missed = 0; m.missedTurn = undefined; m.offlineSince = null; m.ready = m.id === l.hostId; }
     l.started = false;
-    for (const key of ['state', 'lstate', 'lturnNo', 'dstate', 'wstate', 'seatIds', 'ledger', 'chat', 'due', 'botAt', 'ludoAt', 'draughtsAt', 'whotAt', 'drematch', 'wrematch', 'astate', 'aturnNo', 'ayoAt', 'arematch']) await this.io.storage.delete(key);
+    for (const key of ['state', 'lstate', 'lturnNo', 'dstate', 'wstate', 'seatIds', 'ledger', 'chat', 'due', 'botAt', 'ludoAt', 'draughtsAt', 'whotAt', 'drematch', 'wrematch', 'astate', 'aturnNo', 'ayoAt', 'arematch', 'sstate', 'sturnNo', 'snakesAt', 'srematch']) await this.io.storage.delete(key);
     await this.io.storage.put('lobby', l);
   }
 

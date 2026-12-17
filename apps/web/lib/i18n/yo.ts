@@ -726,6 +726,7 @@ export const yo: Dict = {
   "ayo.r.feed": "Tí alátakò kò bá ní ọmọ, o gbọ́dọ̀ ta èyí tí yóò fún un ní díẹ̀.",
   "ayo.r.win": "Jẹ ju ọmọ ayò 24 lọ láti borí.",
   "online.gameAyo": "Ayò",
+  "online.gameSnakes": "Snakes and Ladders",
   "ayo.l.intro": "Ìlà ìsàlẹ̀ ni tìrẹ. Jẹ ju ọmọ ayò 24 nínú 48 lọ láti borí.",
   "ayo.l.sow": "Tẹ ilé tó ń tàn. Ọmọ inú rẹ̀ yóò bọ́ sílẹ̀ lọ́kọ̀ọ̀kan.",
   "ayo.l.capture": "Jẹ́ kí ọmọ ìkẹyìn rẹ sọ ilé alátakò di 2, o sì jẹ wọ́n.",

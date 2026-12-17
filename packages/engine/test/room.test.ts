@@ -213,6 +213,81 @@ describe('RoomCore', () => {
     });
   });
 
+  describe('Snakes and Ladders rooms', () => {
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    async function snakesRoom(players = 3, extra: Partial<RoomIO> = {}) {
+      const h = harness(undefined, extra);
+      const host = h.connect(); await host.say({ t: 'hello', name: 'Tunde', create: true, game: 'snakes' });
+      const ps = [host];
+      for (const name of ['Amaka', 'Bisi', 'Chidi'].slice(0, players - 1)) { const p = h.connect(); await p.say({ t: 'hello', name }); await p.say({ t: 'ready', ready: true }); ps.push(p); }
+      await host.say({ t: 'start' });
+      return { h, host, ps, game: () => host.last('sstate')!.g, seats: () => host.last('sstate')!.seats };
+    }
+
+    it('seats up to four, and refuses a fifth', async () => {
+      const r = await snakesRoom(4);
+      expect(r.seats()).toHaveLength(4);
+      const late = r.h.connect(); await late.say({ t: 'hello', name: 'Late' });
+      expect(late.last('error')).toBeTruthy();
+    });
+
+    it('the room rolls the die, in turn: out of turn is refused, and a roll moves the right counter', async () => {
+      const r = await snakesRoom(3);
+      await r.ps[1]!.say({ t: 'sroll' });
+      expect(r.ps[1]!.last('error')?.code).toBe('not_your_turn');
+      await r.ps[0]!.say({ t: 'sroll' });
+      const g = r.game();
+      expect(g.last).toMatchObject({ seat: 0 });
+      expect(g.pos[0]).toBe(g.last!.to);
+      expect(g.turn).toBe(g.last!.die === 6 ? 0 : 1);
+    });
+
+    it('sends the same game to everyone and never lets the client choose the number', async () => {
+      const r = await snakesRoom(2);
+      await r.ps[0]!.say({ t: 'sroll', die: 6 } as never);
+      expect(r.ps[1]!.last('sstate')!.g).toEqual(r.game());
+    });
+
+    it('a player who leaves is skipped and the last one left wins; with nobody to play against there is no rematch', async () => {
+      const r = await snakesRoom(3);
+      await r.ps[1]!.say({ t: 'resign' });
+      expect(r.game().out).toEqual([false, true, false]);
+      await r.ps[2]!.say({ t: 'resign' });
+      expect(r.game().winner).toBe(0);
+      await r.ps[1]!.say({ t: 'rematch' });
+      expect(r.ps[1]!.last('error')?.code).toBe('bad_request'); // those who left are not at the next table
+      await r.ps[0]!.say({ t: 'rematch' });
+      expect(r.ps[0]!.last('error')?.code).toBe('bad_request');
+      expect(r.game().winner).toBe(0);
+    });
+
+    it('after a game that was played to the end, everyone asking starts a new one at the same table', async () => {
+      const r = await snakesRoom(3);
+      await r.ps[2]!.say({ t: 'resign' }); // seat 2 leaves, the game goes on with two
+      await r.h.data.set('sstate', { ...r.game(), winner: 1, pos: [40, 100] });
+      await r.h.core.alarm();
+      await r.ps[0]!.say({ t: 'rematch' });
+      expect(r.host.last('sstate')!.rematch).toEqual([r.seats()[0]!.id]);
+      await r.ps[1]!.say({ t: 'rematch' });
+      expect(r.game().winner).toBeNull();
+      expect(r.game().pos).toEqual([0, 0]);
+      expect(r.seats()).toHaveLength(2);
+    });
+
+    it('a bot takes over a seat and rolls by itself; a person who is too slow is rolled for', async () => {
+      const r = await snakesRoom(2, { snakesMoveMs: 1 });
+      await sleep(5);
+      await r.h.core.alarm();
+      expect(r.game().last).toMatchObject({ seat: 0 });
+    });
+
+    it('does not let a Monopoly or Ludo message in', async () => {
+      const r = await snakesRoom(2);
+      await r.host.say({ t: 'lroll' });
+      expect(r.host.last('error')).toBeTruthy();
+    });
+  });
+
   describe('Draughts rooms', () => {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     async function draughtsRoom(extra: Partial<RoomIO> = {}) {
