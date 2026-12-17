@@ -12,6 +12,7 @@ import { playCue } from '@/lib/sound';
 import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
 import { DraughtsBoard, SIDE_COLOR } from './DraughtsBoard';
+import { DraughtsTutorial } from './DraughtsTutorial';
 
 type T = ReturnType<typeof useT>;
 const BOT_MS = 650;
@@ -71,7 +72,7 @@ const BOT_NAMES = ['You', 'Bisi'];
 /** A name the player typed, or nothing if it is one of the stand-ins (which are for playing the bot). */
 const own = (n: string) => (BOT_NAMES.includes(n) ? '' : n);
 
-function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup: (s: DraughtsSetup) => void; onStart: () => void; t: T }) {
+function Setup({ setup, setSetup, onStart, onLearn, t }: { setup: DraughtsSetup; setSetup: (s: DraughtsSetup) => void; onStart: () => void; onLearn: () => void; t: T }) {
   const set = (patch: Partial<DraughtsSetup>) => setSetup({ ...setup, ...patch });
   const [a, b] = setup.names;
   const rename = (side: Side, name: string) => set({ names: side === 0 ? [name, b] : [a, name] });
@@ -131,6 +132,7 @@ function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup
       {setup.vs === 'bot' && <div className="light-levels"><b style={{ fontSize: 14 }}>{t('draughts.level')}</b><LevelPicker level={setup.level} onPick={(level) => set({ level })} t={t} /></div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" onClick={onStart}>{t('draughts.start')}</button>
+        <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#draughts" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
         <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
@@ -141,7 +143,7 @@ function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup
 export default function DraughtsGame() {
   const t = useT();
   const [prefs, setPrefs] = useSettings();
-  const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'play'>('loading');
+  const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'learn' | 'play'>('loading');
   const [setup, setSetup] = useState<DraughtsSetup>(() => defaultSetup());
   const [g, setG] = useState<Draughts>(() => newGame());
   const [undo, setUndo] = useState<Draughts[]>([]);
@@ -226,8 +228,10 @@ export default function DraughtsGame() {
     );
   }
 
+  if (screen === 'learn') return <DraughtsTutorial onDone={() => setScreen('setup')} />;
+
   if (screen === 'setup') {
-    return <Setup setup={setup} setSetup={setSetup} onStart={() => { clearDraughts(); start(); }} t={t} />;
+    return <Setup setup={setup} setSetup={setSetup} onStart={() => { clearDraughts(); start(); }} onLearn={() => setScreen('learn')} t={t} />;
   }
 
   const steps = legalSteps(g);
