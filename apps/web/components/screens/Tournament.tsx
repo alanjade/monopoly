@@ -1,0 +1,207 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { loadAuth } from '@/lib/auth';
+import { GAME_NAME_KEY, loadName } from '@/lib/online';
+import { callTournament, cleanTournamentName, isTournamentName, myOpenRoom } from '@/lib/tournament';
+import type { TournamentAction, TournamentView } from '@/lib/tournament';
+import { useT } from '@/lib/use-t';
+import type { T } from '@/lib/i18n';
+import { Alert } from './ui';
+
+const POLL_MS = 5000;
+const MAX_PLAYERS = 16;
+type Rounds = NonNullable<TournamentView['rounds']>;
+
+const errorText = (t: T, code: string): string => {
+  switch (code) {
+    case 'closed': return t('tour.err.closed');
+    case 'full': return t('tour.err.full');
+    case 'need_players': return t('tour.needPlayers');
+    case 'not_allowed': return t('tour.err.not_allowed');
+    case 'exists': return t('tour.err.exists');
+    case 'sign_in': return t('tour.signinNeeded');
+    case 'accounts_off': return t('tour.off');
+    default: return t('tour.err.generic');
+  }
+};
+
+/** "Final", "Semi-final", "Quarter-final", then "Round 1" for the earlier ones. */
+function roundLabel(t: T, total: number, i: number): string {
+  const left = total - i;
+  return left === 1 ? t('tour.final') : left === 2 ? t('tour.semi') : left === 3 ? t('tour.quarter') : t('tour.round', { n: i + 1 });
+}
+
+function Bracket({ view, t }: { view: TournamentView; t: T }) {
+  const rounds: Rounds = view.rounds ?? [];
+  const who = (n: number | null, round: number): string => (n !== null ? view.players[n] ?? '?' : round === 0 ? t('tour.bye') : t('tour.tbd'));
+  return (
+    <div>
+      {rounds.map((round, ri) => (
+        <section key={ri} aria-label={roundLabel(t, rounds.length, ri)}>
+          <h3>{roundLabel(t, rounds.length, ri)}</h3>
+          {round.map((m, mi) => (
+            <div key={mi} className="card" data-testid={`match-${ri}-${mi}`}>
+              {[0, 1].map((s) => {
+                const n = m.players[s] ?? null;
+                const won = m.winner !== null && m.winner === n;
+                return (
+                  <div key={s} className="row" style={{ borderBottom: 0, opacity: m.winner !== null && !won ? 0.55 : 1 }}>
+                    <span style={{ flex: 1, fontWeight: won ? 700 : 400 }}>
+                      {who(n, ri)}{n !== null && n === view.you ? ` ${t('tour.you')}` : ''}
+                    </span>
+                    {n !== null && (m.wins[s] ?? 0) > 0 && <b>{m.wins[s]}</b>}
+                  </div>
+                );
+              })}
+              {m.room && m.winner === null && (
+                <Link href={`/room?code=${m.room}&game=${view.game}`} className="btn orange small" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('tour.play')}</Link>
+              )}
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Pick a tournament by name. */
+function NamePicker({ t }: { t: T }) {
+  const router = useRouter();
+  const [raw, setRaw] = useState('');
+  const name = cleanTournamentName(raw);
+  return (
+    <main className="screen light" style={{ paddingTop: 44 }}>
+      <h1>{t('tour.title')}</h1>
+      <p>{t('tour.intro')}</p>
+      <label className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ fontSize: 14, color: 'var(--muted)' }}>{t('tour.nameLabel')}</span>
+        <input className="name-input" value={raw} maxLength={32} placeholder="lagos-open" autoCapitalize="none" onChange={(e) => setRaw(e.target.value)} />
+        <span className="sub">{t('tour.nameHint')}</span>
+      </label>
+      <div className="btns spacer" style={{ flexDirection: 'column' }}>
+        <button className="btn orange" disabled={!isTournamentName(name)} onClick={() => router.push(`/tournament?name=${name}`)}>{t('tour.open')}</button>
+        <Link href="/online" className="link">{t('common.back')}</Link>
+      </div>
+    </main>
+  );
+}
+
+export function TournamentScreen() {
+  const t = useT();
+  const params = useSearchParams();
+  const name = cleanTournamentName(params.get('name') ?? '');
+  if (!isTournamentName(name)) return <NamePicker t={t} />;
+  return <TournamentPage name={name} />;
+}
+
+function TournamentPage({ name }: { name: string }) {
+  const t = useT();
+  const [view, setView] = useState<TournamentView | null>(null);
+  const [code, setCode] = useState<string | null>(null); // the server's error code when there is no view
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [title, setTitle] = useState('');
+  const [game, setGame] = useState<'draughts' | 'whot'>('draughts');
+
+  useEffect(() => { setSignedIn(loadAuth() !== null); }, []);
+
+  const refresh = useCallback(async () => {
+    const r = await callTournament(name);
+    if (r.ok) { setView(r.view); setCode(null); } else { setView(null); setCode(r.error); }
+  }, [name]);
+
+  // Matches move on without anyone pressing anything, so look again every few seconds until there is a champion.
+  const finished = view !== null && view.champion !== null;
+  useEffect(() => {
+    void refresh();
+    if (finished) return;
+    const id = setInterval(() => void refresh(), POLL_MS);
+    return () => clearInterval(id);
+  }, [refresh, finished]);
+
+  const act = async (action: TournamentAction, body?: Record<string, unknown>) => {
+    setBusy(true); setProblem(null);
+    const r = await callTournament(name, action, body);
+    setBusy(false);
+    if (r.ok) { setView(r.view); setCode(null); } else setProblem(errorText(t, r.error));
+  };
+
+  const header = (
+    <>
+      <h1>{view?.title ?? name}</h1>
+      {view && <p className="sub">{t(GAME_NAME_KEY[view.game])}</p>}
+    </>
+  );
+  const back = <Link href="/tournament" className="link">{t('common.back')}</Link>;
+
+  if (!view) {
+    if (code === null) return <main className="screen light" style={{ paddingTop: 44 }} aria-busy="true">{header}</main>;
+    return (
+      <main className="screen light" style={{ paddingTop: 44 }}>
+        <h1>{name}</h1>
+        <Alert text={problem} />
+        {code === 'not_found' ? (
+          <>
+            <p>{t('tour.notFound')}</p>
+            {signedIn ? (
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span style={{ fontSize: 14, color: 'var(--muted)' }}>{t('tour.createTitle')}</span>
+                  <input className="name-input" value={title} maxLength={40} placeholder="Lagos Open" onChange={(e) => setTitle(e.target.value)} />
+                </label>
+                <div className="btns" role="group">
+                  {(['draughts', 'whot'] as const).map((g) => (
+                    <button key={g} className={`btn ${game === g ? 'orange' : 'ghost'} small`} aria-pressed={game === g} onClick={() => setGame(g)}>{t(GAME_NAME_KEY[g])}</button>
+                  ))}
+                </div>
+                <button className="btn orange" disabled={busy} onClick={() => void act('create', { title, game })}>{t('tour.create')}</button>
+              </div>
+            ) : <Link href="/signin" className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('signin.signIn')}</Link>}
+          </>
+        ) : <p role="alert">{errorText(t, code)}</p>}
+        {back}
+      </main>
+    );
+  }
+
+  const started = view.rounds !== null;
+  const mine = myOpenRoom(view);
+  const joined = view.you !== null;
+  return (
+    <main className="screen light" style={{ paddingTop: 44 }}>
+      {header}
+      <Alert text={problem} />
+      {view.champion !== null && (
+        <div className="card" role="status"><b>{view.you === view.champion ? t('tour.youWon') : t('tour.champion', { name: view.players[view.champion] ?? '?' })}</b></div>
+      )}
+      {!started && (
+        <>
+          <div className="card">
+            <b>{t('tour.players', { n: view.players.length, max: MAX_PLAYERS })}</b>
+            {view.players.length === 0 && <span className="sub">{t('tour.noPlayers')}</span>}
+            {view.players.map((p, i) => <div key={i} className="row" style={{ borderBottom: 0 }}>{p}{i === view.you ? ` ${t('tour.you')}` : ''}</div>)}
+          </div>
+          <div className="btns spacer" style={{ flexDirection: 'column' }}>
+            {signedIn ? (
+              joined
+                ? <button className="btn ghost" disabled={busy} onClick={() => void act('leave')}>{t('tour.leave')}</button>
+                : <button className="btn orange" disabled={busy} onClick={() => void act('join', { name: loadName() })}>{t('tour.join')}</button>
+            ) : <Link href="/signin" className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('signin.signIn')}</Link>}
+            {signedIn && <button className="btn ghost" disabled={busy || view.players.length < 2} onClick={() => void act('start')}>{t('tour.start')}</button>}
+            {view.players.length < 2 && <span className="sub">{t('tour.needPlayers')}</span>}
+          </div>
+        </>
+      )}
+      {started && mine && view.champion === null && (
+        <Link href={`/room?code=${mine}&game=${view.game}`} className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('tour.play')}</Link>
+      )}
+      {started && <Bracket view={view} t={t} />}
+      <p className="sub">{t(view.game === 'whot' ? 'tour.rulesWhot' : 'tour.rulesDraughts')} {t('tour.rulesMore')}</p>
+      {back}
+    </main>
+  );
+}

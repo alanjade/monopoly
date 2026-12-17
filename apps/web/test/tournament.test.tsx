@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tournamentService as service } from '@lagos/engine';
+
+let query = 'name=lagos-open';
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams(query) }));
+vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
+
+import { TournamentScreen } from '@/components/screens/Tournament';
+import { callTournament, cleanTournamentName, isTournamentName } from '@/lib/tournament';
+
+/** A stand-in for the rooms server that runs the real tournament rules. The bearer token is the account id. */
+let event: service.Event | null;
+let calls: string[];
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+
+function signIn(userId: string) {
+  window.localStorage.setItem('lagos-tycoon:auth:v1', JSON.stringify({ accessToken: userId, refreshToken: 'r', expiresAt: Date.now() + 3_600_000, userId, email: `${userId}@example.com` }));
+}
+
+beforeEach(() => {
+  window.localStorage.clear(); query = 'name=lagos-open'; event = null; calls = [];
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+    const action = url.split('/tournament/lagos-open')[1]?.replace(/^\//, '') ?? '';
+    calls.push(`${init.method ?? 'GET'} ${action}`);
+    const user = String((init.headers as Record<string, string> | undefined)?.authorization ?? '').replace(/^Bearer\s+/i, '') || null;
+    const body = init.body ? JSON.parse(String(init.body)) : {};
+    if (init.method === 'POST' && !user) return json({ error: 'sign_in' }, 401);
+    try {
+      if (action === 'create') { if (event) return json({ error: 'exists' }, 409); event = service.newEvent(body); }
+      else if (!event) return json({ error: 'not_found' }, 404);
+      else if (action === 'join') event = service.register(event, user!, body.name);
+      else if (action === 'leave') event = service.withdraw(event, user!);
+      else if (action === 'start') event = service.start(event, Date.now(), () => 0.25);
+    } catch (e) { if (e instanceof service.TournamentError) return json({ error: e.code }, 409); throw e; }
+    return json(service.publicView(event!, user));
+  }));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+describe('tournament names', () => {
+  it('cleans what is typed and checks it like the server does', () => {
+    expect(cleanTournamentName('  Lagos Open ')).toBe('lagos-open');
+    expect(isTournamentName('lagos-open')).toBe(true);
+    expect(['ab', 'Lagos', 'has_underscore', 'x'.repeat(33)].some(isTournamentName)).toBe(false);
+  });
+  it('reports a server problem as a code instead of throwing', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    expect(await callTournament('lagos-open')).toEqual({ ok: false, error: 'unavailable' });
+  });
+});
+
+describe('the tournament screen', () => {
+  it('asks for a name when the address has none', () => {
+    query = '';
+    render(<TournamentScreen />);
+    expect((screen.getByRole('button', { name: 'Open' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByPlaceholderText('lagos-open'), { target: { value: 'Lagos Open' } });
+    expect((screen.getByRole('button', { name: 'Open' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('lets a signed-in player create it, join it and see the list of players', async () => {
+    signIn('u1');
+    render(<TournamentScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create this tournament' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Join' }));
+    expect(await screen.findByRole('button', { name: 'Leave' })).not.toBeNull();
+    expect(screen.getByText(/\(you\)/)).not.toBeNull();
+    expect((screen.getByRole('button', { name: 'Start the tournament' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(calls).toContain('POST create');
+    expect(calls).toContain('POST join');
+  });
+
+  it('sends a guest to sign in rather than letting them join', async () => {
+    event = service.newEvent({ title: 'Lagos Open', game: 'draughts' });
+    render(<TournamentScreen />);
+    expect(await screen.findByRole('heading', { name: 'Lagos Open' })).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/signin');
+    expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
+  });
+
+  it('draws the bracket after the start and links the player to their own match room only', async () => {
+    signIn('u1');
+    event = service.newEvent({ title: 'Lagos Open', game: 'whot' });
+    event = service.register(service.register(event, 'u1', 'Tunde'), 'u2', 'Ada');
+    event = service.register(event, 'u3', 'Chidi');
+    event = service.start(event, Date.now(), () => 0.25);
+    render(<TournamentScreen />);
+    expect(await screen.findByRole('heading', { name: 'Semi-final' })).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Final' })).not.toBeNull();
+    expect(screen.getByText('Bye')).not.toBeNull(); // three players: someone goes straight through
+    expect(screen.getByText(/Whot!: win two games/)).not.toBeNull();
+    const rooms = Object.values(event.pairings).map((p) => p.room);
+    const hrefs = new Set(screen.getAllByRole('link', { name: 'Play your match' }).map((a) => a.getAttribute('href')));
+    // The big button and the match card point at the same room, and the link names the game so the right table opens.
+    expect(hrefs.size).toBe(1);
+    const [href] = [...hrefs];
+    expect(href).toMatch(/^\/room\?code=[A-Z0-9]{6}&game=whot$/);
+    expect(rooms.some((r) => href === `/room?code=${r}&game=whot`)).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
+  });
+
+  it('names the champion once the last match is decided', async () => {
+    signIn('u2');
+    event = service.newEvent({ game: 'draughts' });
+    event = service.register(service.register(event, 'u1', 'Tunde'), 'u2', 'Ada');
+    event = service.start(event, Date.now(), () => 0.25);
+    const key = Object.keys(event.pairings)[0]!;
+    event = service.result(event, key, 'u2', Date.now(), () => 0.25);
+    render(<TournamentScreen />);
+    expect(await screen.findByText('You are the champion!')).not.toBeNull();
+    expect(screen.queryByRole('link', { name: 'Play your match' })).toBeNull();
+  });
+
+  it('shows the server\u2019s refusal as text when the tournament started while the page was open', async () => {
+    signIn('u3');
+    event = service.newEvent({ game: 'draughts' });
+    event = service.register(service.register(event, 'u1', 'A'), 'u2', 'B');
+    render(<TournamentScreen />);
+    const join = await screen.findByRole('button', { name: 'Join' });
+    event = service.start(event, Date.now(), () => 0.5); // the organiser starts it before u3 taps
+    fireEvent.click(join);
+    expect((await screen.findByRole('alert')).textContent).toBe('This tournament has already started.');
+  });
+});

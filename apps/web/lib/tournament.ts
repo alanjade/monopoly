@@ -1,0 +1,38 @@
+import type { tournamentService } from '@lagos/engine';
+import { freshAuth } from './auth';
+import { roomsHttp } from './online';
+
+/** What the rooms server tells one player about a tournament (account ids are already replaced by player numbers). */
+export type TournamentView = ReturnType<typeof tournamentService.publicView>;
+export type TournamentAction = 'create' | 'join' | 'leave' | 'start';
+export type TournamentReply = { ok: true; view: TournamentView } | { ok: false; error: string };
+
+/** Same rule as the rooms server: lower-case letters, numbers and dashes, 3 to 32 long. */
+export const isTournamentName = (s: string): boolean => /^[a-z0-9-]{3,32}$/.test(s);
+export const cleanTournamentName = (raw: string): string => raw.trim().toLowerCase().replace(/\s+/g, '-');
+
+/**
+ * One call to a tournament. GET reads it; the actions are POSTs. The player's sign-in token says who is asking:
+ * the server never trusts an id from the page. `error` is the server's code (`not_found`, `closed`, `sign_in`…),
+ * or `unavailable` when the server cannot be reached.
+ */
+export async function callTournament(name: string, action?: TournamentAction, body?: Record<string, unknown>): Promise<TournamentReply> {
+  try {
+    const auth = await freshAuth();
+    const headers: Record<string, string> = {};
+    if (auth) headers.authorization = `Bearer ${auth.accessToken}`;
+    if (action) headers['content-type'] = 'application/json';
+    const res = await fetch(`${roomsHttp()}/tournament/${name}${action ? `/${action}` : ''}`, {
+      method: action ? 'POST' : 'GET', cache: 'no-store', headers, ...(action ? { body: JSON.stringify(body ?? {}) } : {}),
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) return { ok: false, error: typeof data.error === 'string' ? data.error : 'unavailable' };
+    return { ok: true, view: data as unknown as TournamentView };
+  } catch { return { ok: false, error: 'unavailable' }; }
+}
+
+/** The room a player's open match is played in, if they have one: the bracket only shows a room code to the two players in it. */
+export function myOpenRoom(v: TournamentView): string | null {
+  for (const round of v.rounds ?? []) for (const m of round) if (m.room && m.winner === null) return m.room;
+  return null;
+}

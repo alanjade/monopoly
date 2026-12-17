@@ -86,6 +86,7 @@ export function OnlineScreen() {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" onClick={create}>{t('online.create')}</button>
         <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.joinCode')}</Link>
+        {(game === 'draughts' || game === 'whot') && <Link href="/tournament" className="link">{t('tour.link')}</Link>}
         <Link href={gameHome(game)} className="link">{t('common.back')}</Link>
       </div>
     </main>
