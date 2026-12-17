@@ -7,8 +7,9 @@ import type { GameOptions, PublicLobby, PublicRoom } from '@lagos/engine';
 import { naira } from '@/lib/geo';
 import { loadSettings } from '@/lib/settings';
 import { TURN_CHOICES, turnLabel } from '@/lib/countdown';
-import { CODE_LENGTH, GAME_NAME_KEY, cleanCode, codeFromScan, fetchPublicRooms, isCode, joinLink, loadName, makeCode, saveName } from '@/lib/online';
+import { CODE_LENGTH, cleanCode, codeFromScan, fetchPublicRooms, isCode, joinLink, loadName, makeCode, saveName } from '@/lib/online';
 import type { GameKind, RoomError } from '@/lib/online';
+import { gameHome } from '@/lib/paths';
 import { roomErrorText } from '@/lib/errors';
 import { MODES as LUDO_MODES } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
@@ -77,7 +78,7 @@ export function OnlineScreen() {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" onClick={create}>{t('online.create')}</button>
         <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.joinCode')}</Link>
-        <Link href="/tycoon" className="link">{t('common.back')}</Link>
+        <Link href={gameHome(game)} className="link">{t('common.back')}</Link>
       </div>
     </main>
   );
@@ -168,7 +169,7 @@ export function PublicRooms({ onJoin }: { onJoin: (code: string) => void }) {
   );
 }
 
-export function JoinScreen({ initialCode = '', game = null }: { initialCode?: string; game?: GameKind | null }) {
+export function JoinScreen({ initialCode = '' }: { initialCode?: string }) {
   const router = useRouter();
   const t = useT();
   const [name, setName] = useName();
@@ -177,7 +178,7 @@ export function JoinScreen({ initialCode = '', game = null }: { initialCode?: st
   const chars = code.padEnd(CODE_LENGTH, '_').split('');
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
-      <h1>{game ? t('join.titleGame', { game: t(GAME_NAME_KEY[game]) }) : t('join.title')}</h1>
+      <h1>{t('join.title')}</h1>
       <p>{t('join.point')}</p>
       <Scanner onCode={(c) => go(c)} />
       <p style={{ textAlign: 'center' }}>{t('join.orType')}</p>
@@ -211,15 +212,13 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
   const [turnSeconds, setTurnSeconds] = useState(0);
   const [copied, setCopied] = useState(false);
   const [ludoMode, setLudoMode] = useState<Mode>('naija');
-  const game: GameKind = lobby.game ?? 'monopoly';
-  const gameName = t(GAME_NAME_KEY[game]);
-  const link = typeof window === 'undefined' ? '' : joinLink(lobby.code, game);
+  const link = typeof window === 'undefined' ? '' : joinLink(lobby.code);
   const waiting = lobby.members.find((m) => !m.ready);
   const canStart = lobby.members.length >= 2 && !waiting;
 
   const share = async () => {
     try {
-      if (navigator.share) { await navigator.share({ title: gameName, text: t('lobby.shareText', { game: gameName, code: lobby.code }), url: link }); return; }
+      if (navigator.share) { await navigator.share({ title: 'Lagos Tycoon', text: t('lobby.shareText', { code: lobby.code }), url: link }); return; }
       await navigator.clipboard.writeText(link);
       setCopied(true); setTimeout(() => setCopied(false), 2000);
     } catch { /* share cancelled */ }
@@ -326,7 +325,7 @@ export function LimitScreen({ limit }: { limit?: LimitInfo }) {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={busy} onClick={() => void watch()}>{busy ? t('limit.adBusy') : t('limit.ad')}</button>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <Link href="/tycoon" className="link">{t('common.back')}</Link>
+        <Link href="/" className="link">{t('common.back')}</Link>
       </div>
     </main>
   );
@@ -342,7 +341,7 @@ export function GuestLimitScreen() {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <Link href="/tycoon" className="link">{t('common.back')}</Link>
+        <Link href="/" className="link">{t('common.back')}</Link>
       </div>
     </main>
   );

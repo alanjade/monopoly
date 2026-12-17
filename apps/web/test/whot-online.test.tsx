@@ -206,3 +206,16 @@ describe('the Whot! room connection', () => {
     expect(ws.sent.at(-1)).toEqual({ t: 'rematch' });
   });
 });
+
+describe('Back from the online screens', () => {
+  it('goes to the game that was picked, not to Lagos Tycoon', () => {
+    window.location.hash = '#whot';
+    const { unmount } = render(<OnlineScreen />);
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/whot');
+    unmount();
+    window.location.hash = '#ludo';
+    render(<OnlineScreen />);
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/ludo');
+    window.location.hash = '';
+  });
+});

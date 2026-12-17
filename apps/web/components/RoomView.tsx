@@ -9,6 +9,7 @@ import DraughtsOnline from './DraughtsOnline';
 import WhotOnline from './WhotOnline';
 import LudoOnline from './LudoOnline';
 import { ludo } from '@lagos/engine';
+import { onlineHome } from '@/lib/paths';
 import { GuestLimitScreen, LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
 import { guestBlocked, noteOnlineFinish } from '@/lib/limits';
 import { forgetRoom, loadName, saveName, useRoom } from '@/lib/online';
@@ -42,14 +43,14 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
   if (room.hostNotice !== null) return <NewHostScreen onClose={room.dismissHost} />;
 
   if (room.ludo && me !== null && room.ludo.seats.some((s) => s.id === me)) {
-    const leave = () => { if (recordGame(`room:${code}`, room.ludo!.g.winner !== null && room.ludo!.g.hands.indexOf(ludo.handOf(room.ludo!.g, room.ludo!.g.winner!)) === room.ludo!.seats.findIndex((s) => s.id === me), 'ludo')) { pushSoon(); noteOnlineFinish(); } if (room.ludo!.g.winner === null) room.resign(); forgetRoom(code); router.push('/online'); };
+    const leave = () => { if (recordGame(`room:${code}`, room.ludo!.g.winner !== null && room.ludo!.g.hands.indexOf(ludo.handOf(room.ludo!.g, room.ludo!.g.winner!)) === room.ludo!.seats.findIndex((s) => s.id === me), 'ludo')) { pushSoon(); noteOnlineFinish(); } if (room.ludo!.g.winner === null) room.resign(); forgetRoom(code); router.push(onlineHome('ludo')); };
     return <LudoOnline room={room.ludo} me={me} problem={room.problem} onRoll={room.ludoRoll} onMove={room.ludoMove} onSum={room.ludoSum} onLeave={leave} />;
   }
   if (room.draughts && me !== null && room.draughts.seats.some((s) => s.id === me)) {
     const d = room.draughts;
     const finished = d.g.winner !== null || d.g.draw;
     // A finished game counts for whoever won it; giving one up counts as a loss.
-    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'draughts')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push('/online'); };
+    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'draughts')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('draughts')); };
     const iWon = d.g.winner !== null && d.seats[d.g.winner]?.id === me;
     return <DraughtsOnline room={d} me={me} problem={room.problem} onMove={room.draughtsMove} onRematch={room.draughtsRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
@@ -57,7 +58,7 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
     const w = room.whot;
     const finished = w.v.winner !== null;
     // A finished game counts for whoever won it; giving one up counts as a loss.
-    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'whot')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push('/online'); };
+    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'whot')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('whot')); };
     const iWon = w.v.winner !== null && w.seats[w.v.winner]?.id === me;
     return <WhotOnline room={w} me={me} problem={room.problem} onPlay={room.whotPlay} onDraw={room.whotDraw} onRematch={room.whotRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
@@ -68,7 +69,7 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
   if (lobby && me !== null) {
     return <LobbyScreen lobby={lobby} me={me} reconnecting={room.link === 'reconnecting'} problem={room.problem}
       onReady={room.setReady} onStart={room.start} onWhotRules={room.setWhotRules}
-      onLeave={() => { forgetRoom(code); router.push('/online'); }} />;
+      onLeave={() => { forgetRoom(code); router.push(onlineHome(room.lobby?.game ?? kind)); }} />;
   }
   return <Connecting code={code} />;
 }
