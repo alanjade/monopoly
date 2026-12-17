@@ -878,4 +878,6 @@ export const yo: Dict = {
   "tour.state.playing": "A ń ṣeré rẹ̀",
   "tour.state.done": "Ó ti parí",
   "tour.playerCount": "Àwọn olùdíje: {n}",
+  "tour.ready": "Eré rẹ ti ṣetán",
+  "tour.readyIn": "Dé yàrá náà láàárín {time}, tàbí kí o pàdánù eré náà.",
 };

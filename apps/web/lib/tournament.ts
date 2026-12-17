@@ -31,9 +31,9 @@ export async function callTournament(name: string, action?: TournamentAction, bo
   } catch { return { ok: false, error: 'unavailable' }; }
 }
 
-/** The room a player's open match is played in, if they have one: the bracket only shows a room code to the two players in it. */
-export function myOpenRoom(v: TournamentView): string | null {
-  for (const round of v.rounds ?? []) for (const m of round) if (m.room && m.winner === null) return m.room;
+/** The player's open match: its room, and when they forfeit if nobody has come yet (null once play has begun). */
+export function myOpenMatch(v: TournamentView): { room: string; due: number | null } | null {
+  for (const round of v.rounds ?? []) for (const m of round) if (m.room && m.winner === null) return { room: m.room, due: m.due };
   return null;
 }
 

@@ -119,6 +119,8 @@ export function publicView(e: Event, viewer: string | null) {
     rounds: e.bracket?.rounds.map((r, round) => r.map((m, index) => ({
       players: m.players.map(num), wins: m.wins, draws: m.draws, winner: num(m.winner),
       room: viewer !== null && m.players.includes(viewer) ? e.pairings[`${round}:${index}`]?.room ?? null : null,
+      /** When a player who has not come to the room yet forfeits (ms), for the two players in the match only. */
+      due: viewer !== null && m.players.includes(viewer) ? e.pairings[`${round}:${index}`]?.deadline ?? null : null,
     }))) ?? null,
   };
 }

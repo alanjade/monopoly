@@ -7,6 +7,9 @@ let query = 'name=lagos-open';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams(query) }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
+const cues: string[] = [];
+vi.mock('@/lib/sound', () => ({ playCue: (c: string) => { cues.push(c); } }));
+
 import { TournamentScreen } from '@/components/screens/Tournament';
 import { callTournament, cleanTournamentName, isTournamentName } from '@/lib/tournament';
 
@@ -21,7 +24,7 @@ function signIn(userId: string) {
 }
 
 beforeEach(() => {
-  window.localStorage.clear(); query = 'name=lagos-open'; event = null; calls = []; listReply = null;
+  cues.length = 0; window.localStorage.clear(); query = 'name=lagos-open'; event = null; calls = []; listReply = null;
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://demo.supabase.co'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url.endsWith('/tournaments')) calls.push('GET list');
@@ -42,7 +45,7 @@ beforeEach(() => {
     return json({ ...service.publicView(event!, user), admin });
   }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.useRealTimers(); cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('tournament names', () => {
   it('cleans what is typed and checks it like the server does', () => {
@@ -163,4 +166,32 @@ describe('the tournament screen', () => {
     fireEvent.click(join);
     expect((await screen.findByRole('alert')).textContent).toBe('This tournament has already started.');
   });
+
+  it('tells a player their match is ready and how long they have to come', async () => {
+    signIn('u1');
+    event = service.newEvent({ game: 'draughts' });
+    event = service.start(service.register(service.register(event, 'u1', 'A'), 'u2', 'B'), Date.now(), () => 0.25);
+    render(<TournamentScreen />);
+    expect((await screen.findByText('Your match is ready')).closest('[role=status]')!.textContent).toMatch(/within [23]:\d\d or you lose the match/);
+    expect(cues).toEqual([]); // already ready when the page opened: not news
+    expect(document.title).toContain('Your match is ready');
+  });
+
+  it('plays a sound when a match becomes ready while the page is open', async () => {
+    // Three players: one goes straight to round two and waits there for the other match to finish.
+    event = service.newEvent({ game: 'draughts' });
+    event = service.start(['u1', 'u2', 'u3'].reduce((e, id) => service.register(e, id, id), event), Date.now(), () => 0.25);
+    const first = event.bracket!.rounds[0]!;
+    const waiting = first.find((m) => m.players[1] === null)!.players[0]!;
+    const playing = first.find((m) => m.players[1] !== null)!;
+    signIn(waiting);
+    render(<TournamentScreen />);
+    await screen.findByRole('heading', { name: 'Final' }); // the first look has landed
+    expect(screen.queryByText('Your match is ready')).toBeNull();
+    const key = Object.keys(event.pairings)[0]!;
+    event = service.result(event, key, playing.players[0]!, Date.now(), () => 0.25);
+    // The page looks again every 5 seconds on its own.
+    await screen.findByText('Your match is ready', {}, { timeout: 8000 });
+    expect(cues).toEqual(['cash']);
+  }, 15000);
 });

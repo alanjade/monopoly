@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAuth } from '@/lib/auth';
 import { GAME_NAME_KEY, loadName } from '@/lib/online';
-import { callTournament, cleanTournamentName, fetchTournaments, isTournamentName, myOpenRoom } from '@/lib/tournament';
+import { callTournament, cleanTournamentName, fetchTournaments, isTournamentName, myOpenMatch } from '@/lib/tournament';
 import type { TournamentAction, TournamentSummary, TournamentView } from '@/lib/tournament';
+import { clockText } from '@/lib/countdown';
+import { playCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
 import type { T } from '@/lib/i18n';
 import { Alert } from './ui';
@@ -111,6 +113,19 @@ export function TournamentScreen() {
   return <TournamentPage name={name} />;
 }
 
+/** Your match is ready: what to do, and how long you have. The server decides the forfeit; this only counts down to it. */
+function ReadyBanner({ room, game, due, t }: { room: string; game: string; due: number | null; t: T }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (due === null) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [due]);
+  return (
+    <div className="card" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <b>{t('tour.ready')}</b>
+      {due !== null && <span className="sub">{t('tour.readyIn', { time: clockText(Math.max(0, Math.ceil((due - now) / 1000))) })}</span>}
+      <Link href={`/room?code=${room}&game=${game}`} className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('tour.play')}</Link>
+    </div>
+  );
+}
+
 function TournamentPage({ name }: { name: string }) {
   const t = useT();
   const [view, setView] = useState<TournamentView | null>(null);
@@ -137,6 +152,20 @@ function TournamentPage({ name }: { name: string }) {
     const id = setInterval(() => void refresh(), POLL_MS);
     return () => clearInterval(id);
   }, [refresh, finished]);
+
+  // A match that becomes ready while the page is open: a sound, and the tab's title says so if the player is looking elsewhere.
+  const mine = view ? myOpenMatch(view) : null;
+  const seenRoom = useRef<string | null | undefined>(undefined); // undefined: nothing loaded yet, so the first sight is not news
+  useEffect(() => {
+    if (!view) return;
+    const was = seenRoom.current; seenRoom.current = mine?.room ?? null;
+    if (was !== undefined && mine && mine.room !== was) playCue('cash');
+  }, [view, mine?.room]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!mine || mine.due === null) return;
+    const title = document.title; document.title = `● ${t('tour.ready')}`;
+    return () => { document.title = title; };
+  }, [mine?.room, mine?.due === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = async (action: TournamentAction, body?: Record<string, unknown>) => {
     setBusy(true); setProblem(null);
@@ -184,7 +213,6 @@ function TournamentPage({ name }: { name: string }) {
   }
 
   const started = view.rounds !== null;
-  const mine = myOpenRoom(view);
   const joined = view.you !== null;
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
@@ -211,9 +239,7 @@ function TournamentPage({ name }: { name: string }) {
           </div>
         </>
       )}
-      {started && mine && view.champion === null && (
-        <Link href={`/room?code=${mine}&game=${view.game}`} className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('tour.play')}</Link>
-      )}
+      {started && mine && view.champion === null && <ReadyBanner room={mine.room} game={view.game} due={mine.due} t={t} />}
       {started && <Bracket view={view} t={t} />}
       <p className="sub">{t(view.game === 'whot' ? 'tour.rulesWhot' : 'tour.rulesDraughts')} {t('tour.rulesMore')}</p>
       {back}

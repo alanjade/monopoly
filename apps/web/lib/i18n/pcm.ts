@@ -878,4 +878,6 @@ export const pcm: Dict = {
   "tour.state.playing": "Dem dey play am",
   "tour.state.done": "E don finish",
   "tour.playerCount": "Players: {n}",
+  "tour.ready": "Your match don ready",
+  "tour.readyIn": "Enter the room inside {time} or you go lose the match.",
 };

@@ -878,4 +878,6 @@ export const ha: Dict = {
   "tour.state.playing": "Ana buga ta",
   "tour.state.done": "Ta ƙare",
   "tour.playerCount": "'Yan wasa: {n}",
+  "tour.ready": "Wasanka ya shirya",
+  "tour.readyIn": "Ka shiga ɗakin cikin {time} ko kuma ka rasa wasan.",
 };

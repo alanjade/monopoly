@@ -878,4 +878,6 @@ export const ig: Dict = {
   "tour.state.playing": "A na-akpọ ya",
   "tour.state.done": "Ọ gwụla",
   "tour.playerCount": "Ndị egwuregwu: {n}",
+  "tour.ready": "Egwuregwu gị dị njikere",
+  "tour.readyIn": "Bata n'ụlọ ahụ n'ime {time} ma ọ bụghị ị ga-atụfu egwuregwu ahụ.",
 };

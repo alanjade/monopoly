@@ -20,7 +20,7 @@
 - [ ] Ludo and pause-menu translations added in this round (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [ ] Counter-offer translations (Pidgin, Yorùbá, Igbo, Hausa) need a read-through by native speakers
 - [x] Bot stalemate fixed: bots with ₦2,000 or more build past their house cap, so games finish
-- [x] Tournaments: single-elimination brackets for two-player Draughts and Whot! (up to 16 players, byes, Whot! is best of three, a tiebreak after two draws, a no-show forfeits after 3 minutes). Engine in `packages/engine/src/tournament.ts` and `tournament-service.ts`, one `TournamentObject` per tournament in `apps/rooms`, match rooms report results themselves. Web: `/tournament?name=…` (`components/screens/Tournament.tsx`, `lib/tournament.ts`) lists players, joins, leaves, starts and draws the bracket with a link to your own match room; it looks again every 5 seconds. Create and Start show only to organisers (the server sends an `admin` flag; it is a display hint, the server still enforces it). The name page lists open, running and recently finished tournaments (`GET /tournaments`, kept in the room `Registry`; a finished one stays a day, an untouched one a week; the laptop host has no list yet). Linked from the Draughts and Whot! online screen
+- [x] Tournaments: single-elimination brackets for two-player Draughts and Whot! (up to 16 players, byes, Whot! is best of three, a tiebreak after two draws, a no-show forfeits after 3 minutes). Engine in `packages/engine/src/tournament.ts` and `tournament-service.ts`, one `TournamentObject` per tournament in `apps/rooms`, match rooms report results themselves. Web: `/tournament?name=…` (`components/screens/Tournament.tsx`, `lib/tournament.ts`) lists players, joins, leaves, starts and draws the bracket with a link to your own match room; it looks again every 5 seconds. Create and Start show only to organisers (the server sends an `admin` flag; it is a display hint, the server still enforces it). The name page lists open, running and recently finished tournaments (`GET /tournaments`, kept in the room `Registry`; a finished one stays a day, an untouched one a week; the laptop host has no list yet). When your match is ready the page shows a banner with the time left before a no-show forfeits (the server sends `due` to the two players only), plays a sound and puts it in the tab title. Linked from the Draughts and Whot! online screen
 
 ## Rules and engine
 - [x] Real rent table (from the Lekki Phase 1 deed: 8%, 30%, 83%, 150%, 208% and 250% of price by house level)
@@ -60,8 +60,9 @@
 - [x] Leave room mid-game: Resign and leave on the pause menu (engine `resign`, room message `resign`)
 
 ## Tournaments
+- [ ] Match-ready notice only works while the tournament page is open in a tab; a closed app or a phone in a pocket needs push notifications (the Android app could do this)
+- [ ] The countdown uses the phone's clock against the server's deadline, so a phone with the wrong time shows the wrong minutes (the forfeit itself is always the server's)
 - [ ] Never run on a real Worker: `TOURNAMENT_ADMINS` (comma separated account ids) must be set before anyone can create or start one, and the `TOURNAMENT` Durable Object binding has not been deployed yet
-- [ ] Web: match rooms are reached by a link only; nothing tells you when your next match is ready unless the page is open (needs a push or a notice on the Draughts and Whot! screens)
 - [ ] Only Draughts classic mode is offered at create (the server accepts a mode, the form does not send one)
 - [ ] Native-speaker read of the `tour.*` strings in Pidgin, Yorùbá, Igbo and Hausa (first drafts, written by me; the words for knockout, bye, tiebreak and quarter-final need the most care)
 

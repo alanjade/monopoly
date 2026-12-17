@@ -876,6 +876,8 @@ export const en = {
   "tour.state.playing": "Being played",
   "tour.state.done": "Finished",
   "tour.playerCount": "Players: {n}",
+  "tour.ready": "Your match is ready",
+  "tour.readyIn": "Come to the room within {time} or you lose the match.",
 } as const;
 
 export type Key = keyof typeof en;
