@@ -127,8 +127,8 @@ export default function DraughtsOnline({ room, me, problem, onMove, onRematch, o
         <DraughtsBoard
           g={g} perspective={mySide} selected={mine ? selected : null} movable={mine ? movablePieces(g) : []} targets={targets} onSquare={onSquare}
           label={t('draughts.boardAria')}
-          pieceLabel={(p, i) => t('draughts.pieceAria', { colour: t(colourKey(p.side)), kind: t(p.king ? 'draughts.king' : 'draughts.man'), square: squareName(i) })}
-          targetLabel={(s) => t(s.over !== undefined ? 'draughts.jumpTo' : 'draughts.moveTo', { square: squareName(s.to) })}
+          pieceLabel={(p, i) => t('draughts.pieceAria', { colour: t(colourKey(p.side)), kind: t(p.king ? 'draughts.king' : 'draughts.man'), square: squareName(i, Math.sqrt(g.board.length)) })}
+          targetLabel={(s) => t(s.over !== undefined ? 'draughts.jumpTo' : 'draughts.moveTo', { square: squareName(s.to, Math.sqrt(g.board.length)) })}
         />
       </div>
 

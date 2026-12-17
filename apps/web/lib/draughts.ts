@@ -6,4 +6,6 @@ export type Piece = draughts.Piece;
 export type Step = draughts.Step;
 export type Side = draughts.Side;
 export type Level = draughts.Level;
-export const { SIZE, QUIET_LIMIT, LEVELS, rowOf, colOf, isDark, squareName, newGame, legalSteps, movablePieces, mustCapture, count, kings, play, resign, botStep, jumpsFrom, slidesFrom } = draughts;
+export type Mode = draughts.Mode;
+export type Options = draughts.Options;
+export const { MODES, sizeOf, SIZE, QUIET_LIMIT, LEVELS, rowOf, colOf, isDark, squareName, newGame, legalSteps, movablePieces, mustCapture, count, kings, play, resign, botStep, jumpsFrom, slidesFrom } = draughts;

@@ -1,6 +1,6 @@
 'use client';
 
-import { SIZE, colOf, isDark, rowOf, squareName } from '@/lib/draughts';
+import { colOf, isDark, rowOf, sizeOf, squareName } from '@/lib/draughts';
 import type { Draughts, Piece, Side, Step } from '@/lib/draughts';
 import { Slide } from './Slide';
 
@@ -26,23 +26,24 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
   pieceLabel: (p: Piece, square: number) => string;
   targetLabel: (s: Step) => string;
 }) {
-  const at = (i: number): [number, number] => (perspective === 0 ? [colOf(i), rowOf(i)] : [SIZE - 1 - colOf(i), SIZE - 1 - rowOf(i)]);
+  const n = sizeOf(g.board);
+  const at = (i: number): [number, number] => (perspective === 0 ? [colOf(i, n), rowOf(i, n)] : [n - 1 - colOf(i, n), n - 1 - rowOf(i, n)]);
   const lastSquares = new Set(g.last.flatMap((s) => [s.from, s.to]));
   const pieces = g.board.flatMap((p, i) => (p ? [{ p, i }] : [])).sort((a, b) => a.p.id - b.p.id);
-  const squares = Array.from({ length: SIZE * SIZE }, (_, i) => i);
+  const squares = Array.from({ length: n * n }, (_, i) => i);
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="group" aria-label={label} className="dr-board" style={{ display: 'block', width: '100%', touchAction: 'manipulation' }}>
+    <svg viewBox={`0 0 ${n} ${n}`} role="group" aria-label={label} className="dr-board" style={{ display: 'block', width: '100%', touchAction: 'manipulation' }}>
       {squares.map((i) => {
         const [x, y] = at(i);
-        const dark = isDark(i);
-        const edgeFile = y === SIZE - 1, edgeRank = x === 0;
+        const dark = isDark(i, n, g.mirrored);
+        const edgeFile = y === n - 1, edgeRank = x === 0;
         return (
           <g key={i} onClick={dark && onSquare ? () => onSquare(i) : undefined}>
             <rect x={x} y={y} width="1" height="1" fill={dark ? '#6B3F1D' : '#F0D9B5'} />
             {dark && lastSquares.has(i) && <rect x={x} y={y} width="1" height="1" fill="#F0B23A" opacity="0.38" />}
             {dark && selected === i && <rect x={x + 0.04} y={y + 0.04} width="0.92" height="0.92" fill="none" stroke="#FFD23F" strokeWidth="0.08" />}
-            {dark && edgeRank && <text x={x + 0.06} y={y + 0.24} fontSize="0.22" fill="#F0D9B5" opacity="0.7" aria-hidden="true">{SIZE - rowOf(i)}</text>}
-            {dark && edgeFile && <text x={x + 0.94} y={y + 0.94} fontSize="0.22" fill="#F0D9B5" opacity="0.7" textAnchor="end" aria-hidden="true">{'abcdefgh'[colOf(i)]}</text>}
+            {dark && edgeRank && <text x={x + 0.06} y={y + 0.24} fontSize="0.22" fill="#F0D9B5" opacity="0.7" aria-hidden="true">{n - rowOf(i, n)}</text>}
+            {dark && edgeFile && <text x={x + 0.94} y={y + 0.94} fontSize="0.22" fill="#F0D9B5" opacity="0.7" textAnchor="end" aria-hidden="true">{'abcdefghijkl'[colOf(i, n)]}</text>}
           </g>
         );
       })}
@@ -61,6 +62,7 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
             } : { 'aria-hidden': true, pointerEvents: 'none' as const })}
           >
             {can && <circle r="0.5" fill="transparent" />}
+            {g.taken?.includes(i) && <circle r="0.42" fill="none" stroke="#D9342B" strokeWidth="0.1" />}
             <circle r="0.4" fill="#000" fillOpacity="0.28" cy="0.05" />
             <circle className="dr-body" r="0.38" fill={c.fill} stroke={c.rim} strokeWidth="0.06" />
             <circle r="0.25" fill="none" stroke={c.rim} strokeOpacity="0.55" strokeWidth="0.04" />

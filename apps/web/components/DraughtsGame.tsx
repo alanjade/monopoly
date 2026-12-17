@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { LEVELS, botStep, count, legalSteps, movablePieces, mustCapture, newGame, play, resign, squareName } from '@/lib/draughts';
-import type { Draughts, Level, Side, Step } from '@/lib/draughts';
-import { UNDO_MAX, clearDraughts, defaultSetup, loadDraughts, saveDraughts } from '@/lib/draughts-session';
+import { LEVELS, MODES, botStep, sizeOf, count, legalSteps, movablePieces, mustCapture, newGame, play, resign, squareName } from '@/lib/draughts';
+import type { Draughts, Level, Mode, Options, Side, Step } from '@/lib/draughts';
+import { UNDO_MAX, clearDraughts, defaultSetup, loadDraughts, rulesOf, saveDraughts } from '@/lib/draughts-session';
 import type { DraughtsSetup } from '@/lib/draughts-session';
 import { NAME_MAX, loadName, recordGame } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
@@ -17,8 +17,13 @@ type T = ReturnType<typeof useT>;
 const BOT_MS = 650;
 /** The next jump of a chain follows faster, so a double jump reads as one move. */
 const CHAIN_MS = 450;
-type Variants = { backward?: boolean; majority?: boolean };
-export const ruleLines = (flying: boolean, v: Variants = {}) => ['draughts.r.board', flying ? 'draughts.r.moveFlying' : 'draughts.r.move', flying ? 'draughts.r.captureFlying' : 'draughts.r.capture', ...(v.backward ? ['draughts.r.backward' as const] : []), ...(v.majority ? ['draughts.r.majority' as const] : []), 'draughts.r.chain', 'draughts.r.crown', 'draughts.r.win'] as const;
+type Variants = Pick<Draughts, 'backward' | 'majority' | 'mirrored' | 'crown'> & { size?: number; board?: Draughts['board'] };
+export const ruleLines = (flying: boolean, v: Variants = {}) => {
+  const n = v.board ? sizeOf(v.board) : v.size ?? 8;
+  const board = n === 12 ? 'draughts.r.board12' : n === 10 ? (v.mirrored ? 'draughts.r.board10m' : 'draughts.r.board10') : 'draughts.r.board';
+  const crown = v.crown === 'pass' ? 'draughts.r.crownPass' : v.crown === 'promote' ? 'draughts.r.crownPromote' : 'draughts.r.crown';
+  return [board, flying ? 'draughts.r.moveFlying' : 'draughts.r.move', flying ? 'draughts.r.captureFlying' : 'draughts.r.capture', ...(v.backward ? ['draughts.r.backward' as const] : []), ...(v.majority ? ['draughts.r.majority' as const] : []), 'draughts.r.chain', crown, 'draughts.r.win'] as const;
+};
 export const colourKey = (side: Side): 'draughts.green' | 'draughts.gold' => (side === 0 ? 'draughts.green' : 'draughts.gold');
 
 function Rules({ t, flying, v }: { t: T; flying: boolean; v: Variants }) {
@@ -83,7 +88,13 @@ function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup
         <button className="chip" aria-pressed={setup.vs === 'bot'} onClick={() => pickVs('bot')}>{t('draughts.vsBot')}</button>
         <button className="chip" aria-pressed={setup.vs === 'two'} onClick={() => pickVs('two')}>{t('draughts.vsTwo')}</button>
       </div>
-      <Rules t={t} flying={setup.flying} v={setup} />
+      <div className="light-levels">
+        <b style={{ fontSize: 14 }}>{t('draughts.mode')}</b>
+        <div className="btns" role="group" aria-label={t('draughts.mode')} style={{ flexWrap: 'wrap' }}>
+          {(Object.keys(MODES) as Mode[]).map((m) => <button key={m} className="chip" aria-pressed={setup.mode === m} onClick={() => set({ mode: m })}>{t(`draughts.mode.${m}` as const)}</button>)}
+        </div>
+      </div>
+      <Rules t={t} flying={rulesOf(setup).flying} v={rulesOf(setup)} />
       {setup.vs === 'bot' && (
         <div className="light-levels">
           <b style={{ fontSize: 14 }}>{t('draughts.youPlay')}</b>
@@ -93,6 +104,7 @@ function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup
           </div>
         </div>
       )}
+      {setup.mode === 'classic' && <>
       <div className="light-levels">
         <b style={{ fontSize: 14 }}>{t('draughts.kings')}</b>
         <div className="btns" role="group" aria-label={t('draughts.kings')}>
@@ -107,6 +119,7 @@ function Setup({ setup, setSetup, onStart, t }: { setup: DraughtsSetup; setSetup
           <button className="chip" aria-pressed={setup.majority} onClick={() => set({ majority: !setup.majority })}>{t('draughts.majority')}</button>
         </div>
       </div>
+      </>}
       <div className="card">
         {([0, 1] as const).map((side) => (
           <div className="row" key={side}>
@@ -196,7 +209,7 @@ export default function DraughtsGame() {
     setUndo(undo.slice(0, -1)); setG(back); setSelected(null);
   };
 
-  const start = () => { gameKey.current = ''; setG(newGame(setup.flying, { backward: setup.backward, majority: setup.majority })); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
+  const start = () => { gameKey.current = ''; setG(newGame(rulesOf(setup).flying, rulesOf(setup))); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
 
   if (screen === 'loading') return <main className="screen dark draughts-theme" aria-label={t('draughts.title')} />;
 
@@ -265,8 +278,8 @@ export default function DraughtsGame() {
         <DraughtsBoard
           g={g} perspective={perspective} selected={mine ? selected : null} movable={mine ? movablePieces(g) : []} targets={targets} onSquare={onSquare}
           label={t('draughts.boardAria')}
-          pieceLabel={(p, i) => t('draughts.pieceAria', { colour: t(colourKey(p.side)), kind: t(p.king ? 'draughts.king' : 'draughts.man'), square: squareName(i) })}
-          targetLabel={(s) => t(s.over !== undefined ? 'draughts.jumpTo' : 'draughts.moveTo', { square: squareName(s.to) })}
+          pieceLabel={(p, i) => t('draughts.pieceAria', { colour: t(colourKey(p.side)), kind: t(p.king ? 'draughts.king' : 'draughts.man'), square: squareName(i, sizeOf(g.board)) })}
+          targetLabel={(s) => t(s.over !== undefined ? 'draughts.jumpTo' : 'draughts.moveTo', { square: squareName(s.to, sizeOf(g.board)) })}
         />
       </div>
 
