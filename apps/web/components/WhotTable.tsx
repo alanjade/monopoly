@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SHAPES, bestShape, canPlayView, cleanRules } from '@/lib/whot';
 import type { Card, Shape, WhotRules, WhotView } from '@/lib/whot';
 import { useT } from '@/lib/use-t';
@@ -13,10 +13,10 @@ export function ruleLines(rules?: WhotRules) { return [...BASE_RULES, ...houseRu
 /** Only the lines for house rules that are switched on (none for the classic game). */
 export function houseRuleLines(rules?: WhotRules) {
   const r = cleanRules(rules);
-  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : []), ...(r.replenish ? (['whot.r.replenish'] as const) : [])];
+  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : []), ...(r.replenish ? (['whot.r.replenish'] as const) : []), ...(r.lastCard ? (['whot.r.lastCard'] as const) : [])];
 }
 
-/** The two house rules as switches, for the screen where a game is set up. */
+/** The house rules as switches, for the screen where a game is set up. */
 export function RuleSwitches({ rules, onChange, t }: { rules: WhotRules; onChange: (r: WhotRules) => void; t: T }) {
   return (
     <div className="light-levels">
@@ -25,6 +25,7 @@ export function RuleSwitches({ rules, onChange, t }: { rules: WhotRules; onChang
         <button className="chip" aria-pressed={rules.passOn} onClick={() => onChange({ ...rules, passOn: !rules.passOn })}>{t('whot.rule.passOn')}</button>
         <button className="chip" aria-pressed={rules.defend3} onClick={() => onChange({ ...rules, defend3: !rules.defend3 })}>{t('whot.rule.defend3')}</button>
         <button className="chip" aria-pressed={rules.replenish} onClick={() => onChange({ ...rules, replenish: !rules.replenish })}>{t('whot.rule.replenish')}</button>
+        <button className="chip" aria-pressed={rules.lastCard} onClick={() => onChange({ ...rules, lastCard: !rules.lastCard })}>{t('whot.rule.lastCard')}</button>
       </div>
     </div>
   );
@@ -78,6 +79,11 @@ function Opponent({ name, n, active, out, t }: { name: string; n: number; active
 export function whotLast(v: WhotView, names: string[], t: T): string {
   const ev = v.last;
   if (!ev) return '';
+  const what = whotMove(ev, names, t);
+  return ev.missed ? `${what} ${t('whot.ev.missed', { name: names[ev.seat] ?? '', n: ev.missed })}` : what;
+}
+
+function whotMove(ev: NonNullable<WhotView['last']>, names: string[], t: T): string {
   const name = names[ev.seat] ?? '';
   if (ev.kind === 'play' && ev.card) return ev.card.shape === 'whot' ? t('whot.ev.whot', { name, shape: t(`whot.shape.${ev.shape ?? 'circle'}` as const) }) : t('whot.ev.play', { name, card: cardName(ev.card, t) });
   if (ev.kind === 'market') return t('whot.ev.market', { name });
@@ -96,15 +102,24 @@ export function whotStatus(v: WhotView, names: string[], t: T, mine: boolean): s
 /** The market and the played pile, the other players, and your own hand: the same for a game against bots and an online one. */
 export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
   v: WhotView; names: string[]; mine: boolean; note?: string | null;
-  onPlay: (card: number, want?: Shape) => void; onDraw: () => void; t: T;
+  onPlay: (card: number, want?: Shape, call?: boolean) => void; onDraw: () => void; t: T;
 }) {
   /** The Whot card the person tapped, while they choose the shape to ask for. */
   const [asking, setAsking] = useState<Card | null>(null);
+  /** "Last card!" is armed: it goes with the next play. Forgotten once the hand or the turn changes. */
+  const [called, setCalled] = useState(false);
+  useEffect(() => setCalled(false), [v.hand.length, v.turn]);
+  const canCall = mine && v.hand.length === 2 && cleanRules(v.rules).lastCard;
+  const send = (card: number, want?: Shape) => {
+    if (canCall && called) onPlay(card, want, true);
+    else if (want) onPlay(card, want);
+    else onPlay(card);
+  };
   const sorted = useMemo(() => [...v.hand].sort((a, b) => (a.shape === b.shape ? a.n - b.n : a.shape < b.shape ? -1 : 1)), [v.hand]);
   const tap = (c: Card) => {
     if (!mine || !canPlayView(v, c)) return;
     if (c.shape === 'whot') { setAsking(c); return; }
-    onPlay(c.id);
+    send(c.id);
   };
   const best = asking ? bestShape(v.hand.filter((c) => c.id !== asking.id)) : 'circle';
 
@@ -129,6 +144,8 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
       <p className="wlast" aria-live="polite">{whotLast(v, names, t)}</p>
       <p className="lg-status" role="status" aria-live="polite">{note ?? whotStatus(v, names, t, mine)}</p>
 
+      {canCall && <button type="button" className={`btn small wcall ${called ? 'orange' : 'ghost'}`} aria-pressed={called} onClick={() => setCalled(!called)}>{t('whot.lastCard')}</button>}
+
       <div className={`whand${mine ? ' mine' : ''}`} role="group" aria-label={names[v.seat] ?? ''}>
         {sorted.map((c) => <CardFace key={c.id} card={c} t={t} playable={mine && canPlayView(v, c)} onTap={() => tap(c)} />)}
       </div>
@@ -139,7 +156,7 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
             <h1>{t('whot.ask')}</h1>
             <div className="wshapes">
               {[best, ...SHAPES.filter((s) => s !== best)].map((s, i) => (
-                <button key={s} className={`btn ${i === 0 ? 'orange' : 'ghost'}`} autoFocus={i === 0} onClick={() => { onPlay(asking.id, s); setAsking(null); }}><ShapeIcon shape={s} className="wc-btn" /> {t(`whot.shape.${s}` as const)}</button>
+                <button key={s} className={`btn ${i === 0 ? 'orange' : 'ghost'}`} autoFocus={i === 0} onClick={() => { send(asking.id, s); setAsking(null); }}><ShapeIcon shape={s} className="wc-btn" /> {t(`whot.shape.${s}` as const)}</button>
               ))}
             </div>
             <button className="btn ghost" onClick={() => setAsking(null)}>{t('common.cancel')}</button>

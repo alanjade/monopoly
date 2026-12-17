@@ -112,7 +112,7 @@ export interface RoomApi {
   /** The Whot! game, in a Whot! room (otherwise null). */
   whot: RoomWhot | null;
   /** Whot!: play a card (a Whot card says which shape comes next). */
-  whotPlay: (card: number, want?: whot.Shape) => void;
+  whotPlay: (card: number, want?: whot.Shape, call?: boolean) => void;
   /** Whot!: pick from the market, which ends the turn. */
   whotDraw: () => void;
   /** Whot!: ask to play again; the room starts it once everyone has asked. */
@@ -235,7 +235,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
 
   const send = useCallback((m: ClientMsg) => { const ws = wsRef.current; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); }, []);
   return {
-    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), ayo: ayoGame, ayoMove: (pit) => send({ t: 'amove', pit }), ayoRematch: () => send({ t: 'rematch' }), whot: whotGame, whotPlay: (card, want) => send({ t: 'wplay', card, ...(want ? { want } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, fatal, problem,
+    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), ayo: ayoGame, ayoMove: (pit) => send({ t: 'amove', pit }), ayoRematch: () => send({ t: 'rematch' }), whot: whotGame, whotPlay: (card, want, call) => send({ t: 'wplay', card, ...(want ? { want } : {}), ...(call ? { call } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, fatal, problem,
     setReady: (ready) => send({ t: 'ready', ready }),
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     setWhotRules: (rules) => send({ t: 'wrules', rules }),

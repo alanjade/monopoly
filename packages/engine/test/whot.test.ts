@@ -190,34 +190,34 @@ describe('house rules', () => {
   });
   it('passOn off: nothing can be played on a pick, the player picks the lot', () => {
     for (const n of [2, 5] as const) {
-      const g = facing(n, { passOn: false, defend3: false, replenish: false });
+      const g = facing(n, { passOn: false, defend3: false, replenish: false, lastCard: false });
       expect(whot.playable(g)).toEqual([]);
       const h = whot.draw(g);
       expect(h.hands[1]).toHaveLength(2 + (n === 2 ? 2 : 3));
     }
   });
   it('defend3: a 5 on Pick three cancels it and nobody picks; a 2 still passes on', () => {
-    const g = facing(5, { passOn: true, defend3: true, replenish: false });
+    const g = facing(5, { passOn: true, defend3: true, replenish: false, lastCard: false });
     const h = whot.play(g, 902);
     expect(h.pick).toBe(0);
     expect(h.pickN).toBeNull();
     expect(h.turn).toBe(0);
     expect(h.last?.kind).toBe('defend');
     expect(h.hands[0]).toHaveLength(1); // seat 0 picked nothing
-    const two = facing(2, { passOn: true, defend3: true, replenish: false });
+    const two = facing(2, { passOn: true, defend3: true, replenish: false, lastCard: false });
     expect(whot.play(two, 902).pick).toBe(4);
   });
   it('defend3 with passOn off: the 5 defends, a 2 can only be picked', () => {
-    const g = facing(5, { passOn: false, defend3: true, replenish: false });
+    const g = facing(5, { passOn: false, defend3: true, replenish: false, lastCard: false });
     expect(whot.playable(g).map((c) => c.id)).toEqual([902]);
-    expect(whot.playable(facing(2, { passOn: false, defend3: true, replenish: false }))).toEqual([]);
+    expect(whot.playable(facing(2, { passOn: false, defend3: true, replenish: false, lastCard: false }))).toEqual([]);
   });
   it('the rules are kept in the game and in each player’s view, and older saves play the classic game', () => {
-    const g = whot.newGame(2, 1, { passOn: false, defend3: true, replenish: false });
-    expect(whot.viewFor(g, 0).rules).toEqual({ passOn: false, defend3: true, replenish: false });
+    const g = whot.newGame(2, 1, { passOn: false, defend3: true, replenish: false, lastCard: false });
+    expect(whot.viewFor(g, 0).rules).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
     const old = { ...whot.newGame(2, 1) } as Record<string, unknown>; delete old.rules;
-    expect(whot.viewFor(old as never, 0).rules).toEqual({ passOn: true, defend3: false, replenish: false });
-    expect(whot.cleanRules({ passOn: 'no', defend3: 1 })).toEqual({ passOn: true, defend3: false, replenish: false });
+    expect(whot.viewFor(old as never, 0).rules).toEqual({ passOn: true, defend3: false, replenish: false, lastCard: false });
+    expect(whot.cleanRules({ passOn: 'no', defend3: 1 })).toEqual({ passOn: true, defend3: false, replenish: false, lastCard: false });
   });
 });
 
@@ -246,7 +246,7 @@ describe('whot: no going out on a special card', () => {
 });
 
 describe('whot: replenishing the market', () => {
-  const rules = { ...whot.CLASSIC, replenish: true };
+  const rules = { ...whot.CLASSIC, replenish: true, lastCard: false };
   const spent = (extra: Partial<whot.Whot> = {}) => rig([[c(1, 'circle', 3), c(2, 'cross', 7)], [c(3, 'star', 3), c(4, 'star', 2)]], c(50, 'circle', 4), { market: [], pile: [c(10, 'circle', 5), c(11, 'cross', 10), c(12, 'square', 13), c(50, 'circle', 4)], ...extra });
   it('off: an empty market closes the game', () => {
     expect(whot.draw(spent()).winner).not.toBeNull();

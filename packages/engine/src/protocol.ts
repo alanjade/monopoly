@@ -34,7 +34,7 @@ export type ClientMsg =
   /** Ayò: sow the house `pit` (0 to 11) on your turn. */
   | { t: 'amove'; pit: number }
   /** Whot!: play a card on your turn. A Whot card says which shape comes next in `want`. */
-  | { t: 'wplay'; card: number; want?: Shape }
+  | { t: 'wplay'; card: number; want?: Shape; call?: boolean }
   /** Whot!: pick from the market (the whole pick owed, or one card). Ends your turn. */
   | { t: 'wdraw' }
   /** Draughts, Whot! and Ayò: ask to play again with the same table. It starts once everyone at the table has asked. */

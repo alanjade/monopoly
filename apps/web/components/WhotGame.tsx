@@ -101,7 +101,7 @@ export default function WhotGame() {
   // The bots take their turns one after another, with a pause so the person can follow.
   useEffect(() => {
     if (screen !== 'play' || g.winner !== null || g.turn === 0) return;
-    const timer = setTimeout(() => setG((cur) => (cur.winner === null && cur.turn !== 0 ? (() => { const a = botPick(cur, level); return a.type === 'play' ? play(cur, a.card, a.want) : draw(cur); })() : cur)), BOT_MS);
+    const timer = setTimeout(() => setG((cur) => (cur.winner === null && cur.turn !== 0 ? (() => { const a = botPick(cur, level); return a.type === 'play' ? play(cur, a.card, a.want, a.call) : draw(cur); })() : cur)), BOT_MS);
     return () => clearTimeout(timer);
   }, [screen, g, level]);
 
@@ -136,7 +136,7 @@ export default function WhotGame() {
     setG((cur) => {
       if (cur.winner !== null || cur.turn !== 0) return cur;
       const a = botPick(cur, 'balanced');
-      return a.type === 'play' ? play(cur, a.card, a.want) : draw(cur);
+      return a.type === 'play' ? play(cur, a.card, a.want, a.call) : draw(cur);
     });
   });
 
@@ -167,7 +167,7 @@ export default function WhotGame() {
       )}
 
       <WhotTable v={v} names={names} mine={mine} t={t} note={timeUp}
-        onPlay={(card: number, want?: Shape) => setG((cur) => play(cur, card, want))} onDraw={() => setG((cur) => draw(cur))} />
+        onPlay={(card: number, want?: Shape, call?: boolean) => setG((cur) => play(cur, card, want, call))} onDraw={() => setG((cur) => draw(cur))} />
 
       {showRules && (
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.rulesTitle')}>
