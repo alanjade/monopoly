@@ -13,6 +13,8 @@ const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) process.exit
 // What a player may play: the same rule the room checks.
 const canPlay = (v, c) => {
   if (v.winner !== null) return false;
+  // Nobody may finish on a special card (1, 2, 5, 8, 14 or Whot): with only that left, you pick.
+  if (v.hand.length === 1 && (c.shape === 'whot' || [1, 2, 5, 8, 14].includes(c.n))) return false;
   if (v.pick > 0) return c.shape !== 'whot' && c.n === v.pickN;
   if (c.shape === 'whot') return true;
   if (v.want) return c.shape === v.want;
