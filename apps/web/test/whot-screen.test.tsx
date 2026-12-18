@@ -29,6 +29,7 @@ describe('Whot! screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
     expect(handButtons()).toHaveLength(4);
     expect(loadWhot()?.g.players).toBe(8);
+    expect(screen.getByTestId('my-cards').textContent).toBe('4 cards');
     expect(document.querySelectorAll('.wopps > *')).toHaveLength(7);
   });
 

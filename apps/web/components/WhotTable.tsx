@@ -249,6 +249,7 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
       <div className={`whand${mine ? ' mine' : ''}`} role="group" aria-label={names[v.seat] ?? ''}>
         {sorted.map((c) => <CardFace key={c.id} card={c} t={t} playable={mine && canPlayView(v, c)} onTap={() => tap(c)} />)}
       </div>
+      {v.seat >= 0 && sorted.length > 0 && <p className="sub" data-testid="my-cards" style={{ textAlign: 'center', margin: '6px 0 0' }}>{sorted.length === 1 ? t('whot.cardOne') : t('whot.cardsN', { n: sorted.length })}</p>}
 
       {asking && (
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.ask')} onKeyDown={(e) => { if (e.key === 'Escape') setAsking(null); }}>
