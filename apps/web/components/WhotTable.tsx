@@ -1,23 +1,55 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { SHAPES, bestShape, canPlayView, cleanRules } from '@/lib/whot';
-import type { Card, Shape, WhotRules, WhotView } from '@/lib/whot';
+import { MODES, SHAPES, bestShape, canPlayView, cleanRules, isGone, modeOf, score } from '@/lib/whot';
+import type { Card, Mode, Shape, WhotRules, WhotView } from '@/lib/whot';
 import { useT } from '@/lib/use-t';
 
 type T = ReturnType<typeof useT>;
 
-const BASE_RULES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.noSpecialOut', 'whot.r.win'] as const;
-/** The rules to show: the classic lines, then one line for each house rule that is switched on. */
-export function ruleLines(rules?: WhotRules) { return [...BASE_RULES, ...houseRuleLines(rules)]; }
-/** Only the lines for house rules that are switched on (none for the classic game). */
-export function houseRuleLines(rules?: WhotRules) {
-  const r = cleanRules(rules);
+const BASE_RULES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3', 'whot.r.suspend', 'whot.r.market', 'whot.r.whot', 'whot.r.noSpecialOut'] as const;
+/** How a game is won, by mode: the rules line that goes after the card rules. */
+const WIN_LINE = { classic: 'whot.r.win', knockout: 'whot.r.knockout', finish: 'whot.r.finish' } as const;
+/** The rules to show: the classic lines (with the way the game is won), then one line for each house rule that is switched on. */
+export function ruleLines(rules?: WhotRules) { const r = cleanRules(rules); return [...BASE_RULES, WIN_LINE[r.mode ?? 'classic'], ...houseOnlyLines(r)]; }
+function houseOnlyLines(r: WhotRules) {
   return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : []), ...(r.replenish ? (['whot.r.replenish'] as const) : []), ...(r.lastCard ? (['whot.r.lastCard'] as const) : [])];
 }
+/** Only the lines for what differs from the classic game: a game mode and the house rules that are switched on (none for the classic game). */
+export function houseRuleLines(rules?: WhotRules) {
+  const r = cleanRules(rules);
+  return [...(r.mode ? [WIN_LINE[r.mode]] : []), ...houseOnlyLines(r)];
+}
 
-/** The house rules as switches, for the screen where a game is set up. */
+/** `rules` set to a game mode (classic is the absence of one, as `cleanRules` has it). */
+const withMode = (rules: WhotRules, mode: Mode): WhotRules => {
+  const next = { ...rules };
+  delete next.mode;
+  return mode === 'classic' ? next : { ...next, mode };
+};
+
+const PLACES = ['whot.place.1', 'whot.place.2', 'whot.place.3', 'whot.place.4'] as const;
+/** "1st", "2nd", ... for a place counted from 1. */
+export const placeName = (place: number, t: T): string => t(PLACES[Math.min(Math.max(place, 1), PLACES.length) - 1]!);
+
+/** The game mode and the house rules as switches, for the screen where a game is set up. */
 export function RuleSwitches({ rules, onChange, t }: { rules: WhotRules; onChange: (r: WhotRules) => void; t: T }) {
+  const mode = modeOf(rules);
+  return (
+    <>
+      <div className="light-levels">
+        <b style={{ fontSize: 14 }}>{t('whot.mode')}</b>
+        <div className="lg-levels" role="group" aria-label={t('whot.mode')}>
+          {MODES.map((m) => <button key={m} className="chip" aria-pressed={mode === m} onClick={() => onChange(withMode(rules, m))}>{t(`whot.mode.${m}` as const)}</button>)}
+        </div>
+        {mode !== 'classic' && <p className="sub">{t('whot.mode.needs3')}</p>}
+      </div>
+      <HouseSwitches rules={rules} onChange={onChange} t={t} />
+    </>
+  );
+}
+
+function HouseSwitches({ rules, onChange, t }: { rules: WhotRules; onChange: (r: WhotRules) => void; t: T }) {
   return (
     <div className="light-levels">
       <b style={{ fontSize: 14 }}>{t('whot.houseRules')}</b>
@@ -65,12 +97,70 @@ export function CardFace({ card, t, playable = false, onTap, small = false }: { 
   return <button type="button" className={cls} disabled={!playable} aria-label={cardName(card, t)} onClick={onTap}>{face}</button>;
 }
 
-function Opponent({ name, n, active, out, t }: { name: string; n: number; active: boolean; out: boolean; t: T }) {
+/** `place` is the place (from 1) of a player who has gone out in Finish order; `knocked` is a player knocked out in Knockout. */
+function Opponent({ name, n, active, out, place, knocked, t }: { name: string; n: number; active: boolean; out: boolean; place?: number; knocked?: boolean; t: T }) {
+  const done = out || knocked === true || place !== undefined;
+  const label = out ? t('whot.out') : knocked ? t('whot.knocked') : place !== undefined ? t('whot.finishedPlace', { place: placeName(place, t) }) : n === 1 ? t('whot.cardOne') : t('whot.cardsN', { n });
   return (
-    <div className={`lg-player wplayer${active ? ' active' : ''}${out ? ' wout' : ''}`} aria-current={active ? 'true' : undefined}>
+    <div className={`lg-player wplayer${active ? ' active' : ''}${done ? ' wout' : ''}`} aria-current={active ? 'true' : undefined}>
       <span className="lg-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
-      <span className="lg-pname"><b>{name}</b><small>{out ? t('whot.out') : n === 1 ? t('whot.cardOne') : t('whot.cardsN', { n })}</small></span>
-      {n === 1 && !out && <em className="wlastcard">{t('whot.lastCard')}</em>}
+      <span className="lg-pname"><b>{name}</b><small>{label}</small></span>
+      {n === 1 && !done && <em className="wlastcard">{t('whot.lastCard')}</em>}
+    </div>
+  );
+}
+
+/** What a player is shown next to their place when the game is over. */
+function standingNote(v: WhotView, p: number, t: T): string {
+  if (v.out[p]) return t('whot.out');
+  const k = (v.knocked ?? []).indexOf(p);
+  if (k >= 0) return t('whot.knockedRound', { n: k + 1 });
+  const hand = v.hands?.[p];
+  if (!hand) return '';
+  return hand.length === 0 ? t('whot.wentOut') : t('whot.handTotal', { n: score(hand) });
+}
+
+/** The places from first to last, once the game is over (the same for every mode). */
+export function Standings({ v, names, t }: { v: WhotView; names: string[]; t: T }) {
+  if (!v.standings) return null;
+  return (
+    <ol className="wstandings" aria-label={t('whot.standings')}>
+      {v.standings.map((p, i) => (
+        <li key={p} className={p === v.seat ? 'me' : undefined} aria-current={p === v.seat ? 'true' : undefined}>
+          <b className="wplace">{placeName(i + 1, t)}</b>
+          <span className="wname">{names[p] ?? ''}</span>
+          <small>{standingNote(v, p, t)}</small>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * Knockout: the round that just ended, every hand, and who was knocked out. `children` is what comes after: a button to deal the
+ * next round, or a note that it is coming.
+ */
+export function RoundSummary({ v, names, t, children }: { v: WhotView; names: string[]; t: T; children?: React.ReactNode }) {
+  const r = v.roundEnd;
+  if (!r) return null;
+  const earlier = (v.knocked ?? []).slice(0, -1); // knocked out in rounds before this one
+  const rows = names.map((_, p) => p).filter((p) => !v.out[p] && !earlier.includes(p)).sort((a, b) => (r.totals[a] ?? 0) - (r.totals[b] ?? 0) || a - b);
+  return (
+    <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.roundOver', { n: r.round })}>
+      <div className="inner">
+        <h1>{t('whot.roundOver', { n: r.round })}</h1>
+        <p>{r.closed ? `${t('whot.closed')} ` : ''}{t('whot.roundWon', { name: names[r.winner] ?? '' })}</p>
+        <ol className="wstandings">
+          {rows.map((p) => (
+            <li key={p} className={`${p === v.seat ? 'me' : ''}${p === r.eliminated ? ' knock' : ''}`.trim() || undefined}>
+              <span className="wname">{names[p] ?? ''}</span>
+              <small>{t('whot.handTotal', { n: r.totals[p] ?? 0 })}</small>
+            </li>
+          ))}
+        </ol>
+        <p role="status"><b>{t('whot.roundKnocked', { name: names[r.eliminated] ?? '', n: r.totals[r.eliminated] ?? 0 })}</b></p>
+        {children}
+      </div>
     </div>
   );
 }
@@ -94,7 +184,11 @@ function whotMove(ev: NonNullable<WhotView['last']>, names: string[], t: T): str
 }
 
 export function whotStatus(v: WhotView, names: string[], t: T, mine: boolean): string {
-  if (v.winner !== null) return t('whot.won', { name: names[v.winner] ?? '' });
+  if (v.winner !== null) return t(modeOf(v.rules) === 'knockout' ? 'whot.champion' : 'whot.won', { name: names[v.winner] ?? '' });
+  if (v.roundEnd) return t('whot.roundOver', { n: v.roundEnd.round });
+  const placed = v.seat >= 0 ? (v.placed ?? []).indexOf(v.seat) : -1;
+  if (placed >= 0) return t('whot.youPlaced', { place: placeName(placed + 1, t) });
+  if (v.seat >= 0 && (v.knocked ?? []).includes(v.seat)) return t('whot.youKnocked');
   if (mine) return v.pick > 0 ? t('whot.pickOwed', { num: v.pickN ?? 2, n: v.pick }) : t('whot.yourTurn');
   return t('whot.thinking', { name: names[v.turn] ?? '' });
 }
@@ -125,8 +219,13 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
 
   return (
     <>
+      {modeOf(v.rules) === 'knockout' && <p className="wround" role="status">{t('whot.roundN', { n: v.round ?? 1 })}</p>}
       <div className="lg-row wopps">
-        {v.counts.map((n, p) => (p === v.seat ? null : <Opponent key={p} name={names[p] ?? ''} n={n} out={v.out[p] === true} active={v.turn === p && v.winner === null} t={t} />))}
+        {v.counts.map((n, p) => {
+          if (p === v.seat) return null;
+          const place = (v.placed ?? []).indexOf(p);
+          return <Opponent key={p} name={names[p] ?? ''} n={n} out={v.out[p] === true} place={place >= 0 ? place + 1 : undefined} knocked={(v.knocked ?? []).includes(p)} active={v.turn === p && v.winner === null && !v.roundEnd && !isGone(v, p)} t={t} />;
+        })}
       </div>
 
       <div className="wtable">

@@ -28,11 +28,25 @@ import type { BotLevel } from './bots';
  * The first to play their last card wins. Without `replenish`, when someone has to pick more cards than the market has left (one card, the
  * whole Pick two or Pick three owed, or a General market for everyone), the market is closed: the game ends at once,
  * nobody picks, and the player with the lowest total in hand wins (Whot counts 20).
+ *
+ * Game modes (`WhotRules.mode`, for 3 or 4 players; with 2 the game is always classic):
+ *   classic   one game, the first to go out wins. Everyone else is placed by the total they still hold.
+ *   knockout  rounds. A round ends when someone goes out (or the market closes and the lowest hand wins); the player holding
+ *             the highest total is knocked out, the rest are dealt again, until one player is left: the champion.
+ *   finish    one game played to the end. Whoever goes out is placed 1st, 2nd, ... and play goes on among the rest; the last
+ *             player still holding cards comes last.
+ * In every mode, `standings` gives the places from first to last once the game is over. Players who resign are placed last
+ * (the first to leave is last of all).
  */
 export type Shape = 'circle' | 'triangle' | 'cross' | 'square' | 'star';
 export const SHAPES: readonly Shape[] = ['circle', 'triangle', 'cross', 'square', 'star'];
 
 export interface Card { id: number; shape: Shape | 'whot'; n: number }
+
+export type Mode = 'classic' | 'knockout' | 'finish';
+export const MODES: readonly Mode[] = ['classic', 'knockout', 'finish'];
+/** Knockout and Finish order need at least this many players. */
+export const ELIMINATION_MIN_PLAYERS = 3;
 
 export interface WhotRules {
   /** A player owing Pick two or Pick three may play the same number to pass it on (true unless switched off). */
@@ -43,15 +57,21 @@ export interface WhotRules {
   replenish: boolean;
   /** A play that leaves one card must be called, or the player picks two (false unless switched on). */
   lastCard: boolean;
+  /** How the game is played. Absent means classic: `cleanRules` leaves it out for classic, so the classic rules look as they always did. */
+  mode?: Mode;
 }
 export const CLASSIC: WhotRules = { passOn: true, defend3: false, replenish: false, lastCard: false };
 /** Whatever a client or an old save sent, as a complete set of rules. */
 export const cleanRules = (r: unknown): WhotRules => {
   const x = (r && typeof r === 'object' ? r : {}) as Partial<WhotRules>;
+  const mode = MODES.find((m) => m === x.mode) ?? 'classic';
   return { passOn: typeof x.passOn === 'boolean' ? x.passOn : CLASSIC.passOn, defend3: typeof x.defend3 === 'boolean' ? x.defend3 : CLASSIC.defend3,
     replenish: typeof x.replenish === 'boolean' ? x.replenish : CLASSIC.replenish,
-    lastCard: typeof x.lastCard === 'boolean' ? x.lastCard : CLASSIC.lastCard };
+    lastCard: typeof x.lastCard === 'boolean' ? x.lastCard : CLASSIC.lastCard,
+    ...(mode !== 'classic' ? { mode } : {}) };
 };
+/** The game mode of a set of rules (classic when none is set). */
+export const modeOf = (r: unknown): Mode => cleanRules(r).mode ?? 'classic';
 
 /** The numbers each shape has in a standard Whot deck. */
 export const NUMBERS: Record<Shape, readonly number[]> = {
@@ -91,6 +111,19 @@ export interface LastEvent {
   missed?: number;
 }
 
+/** How a knockout round ended. */
+export interface RoundEnd {
+  round: number;
+  /** The seat that went out, or held the lowest hand when the market closed. Safe from knockout. */
+  winner: number;
+  /** The seat knocked out: the highest hand. */
+  eliminated: number;
+  /** The total each seat held when the round ended (0 for seats that were not playing). */
+  totals: number[];
+  /** The market closed, so the lowest hand won. */
+  closed: boolean;
+}
+
 export interface Whot {
   players: number;
   hands: Card[][];
@@ -110,6 +143,18 @@ export interface Whot {
   rules?: WhotRules;
   /** Seats that have left the game (their cards went back to the market). Absent in older saves: nobody has left. */
   out?: boolean[];
+  /** The seats that resigned, in the order they left. */
+  quit?: number[];
+  /** Finish order: the seats that played their last card, first to last. */
+  placed?: number[];
+  /** Knockout: the seats knocked out, first to last (the first is knocked out in round 1, and so on). */
+  knocked?: number[];
+  /** Knockout: the round being played, from 1. */
+  round?: number;
+  /** Knockout: the seat that began the round. The next round begins on the next seat still in. */
+  starter?: number;
+  /** Knockout: how the round that just ended went. While `winner` is still null the next round has not been dealt (`nextRound`). */
+  roundEnd?: RoundEnd | null;
   seed: number;
   last: LastEvent | null;
 }
@@ -136,7 +181,10 @@ export function newGame(players = 2, seed = 1, rules: WhotRules = CLASSIC): Whot
   // Turn over a plain card to start: specials go back under the market.
   let top = market.pop()!;
   while (isSpecial(top)) { market.unshift(top); top = market.pop()!; }
-  return { players, hands, market, pile: [top], turn: 0, want: null, pick: 0, pickN: null, winner: null, rules: cleanRules(rules), out: Array.from({ length: players }, () => false), seed: s, last: null };
+  // With two players there is nobody to place or knock out: the game is classic.
+  const clean = cleanRules(rules);
+  if (players < ELIMINATION_MIN_PLAYERS) delete clean.mode;
+  return { players, hands, market, pile: [top], turn: 0, want: null, pick: 0, pickN: null, winner: null, rules: clean, out: Array.from({ length: players }, () => false), ...(clean.mode === 'knockout' ? { round: 1, starter: 0 } : {}), seed: s, last: null };
 }
 
 export const clone = (g: Whot): Whot => ({ ...g, hands: g.hands.map((h) => [...h]), market: [...g.market], pile: [...g.pile], ...(g.out ? { out: [...g.out] } : {}) });
@@ -144,10 +192,10 @@ export const clone = (g: Whot): Whot => ({ ...g, hands: g.hands.map((h) => [...h
 export const topCard = (g: Whot): Card => g.pile[g.pile.length - 1]!;
 
 /** What decides whether a card can be played: the same in the full game and in one player's view of it. */
-interface Table { /** Cards the player holds, including this one. */ size: number; winner: number | null; pick: number; pickN: number | null; want: Shape | null; top: Card; rules?: WhotRules }
+interface Table { /** Cards the player holds, including this one. */ size: number; winner: number | null; /** A knockout round has ended and the next is not dealt. */ between?: boolean; pick: number; pickN: number | null; want: Shape | null; top: Card; rules?: WhotRules }
 
 const fits = (t: Table, c: Card): boolean => {
-  if (t.winner !== null) return false;
+  if (t.winner !== null || t.between) return false;
   // Going out on a special card is not allowed: with one card left, a special one cannot be played.
   if (t.size === 1 && noOut(c)) return false;
   // Owing cards: only the same number passes it on (Whot does not), unless the rules take that away. A 5 may still defend Pick three.
@@ -161,7 +209,7 @@ const fits = (t: Table, c: Card): boolean => {
 };
 
 /** Can the player on turn play this card now? */
-export const canPlay = (g: Whot, c: Card): boolean => fits({ size: g.hands[g.turn]!.length, winner: g.winner, pick: g.pick, pickN: g.pickN, want: g.want, top: topCard(g), rules: g.rules }, c);
+export const canPlay = (g: Whot, c: Card): boolean => fits({ size: g.hands[g.turn]!.length, winner: g.winner, between: !!g.roundEnd, pick: g.pick, pickN: g.pickN, want: g.want, top: topCard(g), rules: g.rules }, c);
 
 export const playable = (g: Whot): Card[] => g.hands[g.turn]!.filter((c) => canPlay(g, c));
 
@@ -189,10 +237,47 @@ function refill(g: Whot): void {
 /** Cards that can still be picked: what is in the market, plus (with `replenish`) the played cards below the top one. */
 const supply = (g: Whot): number => g.market.length + (cleanRules(g.rules).replenish ? Math.max(0, g.pile.length - 1) : 0);
 
-/** The market is closed: the game ends and the lowest hand wins. */
+/**
+ * The market is closed: the lowest hand wins. Classic: the game ends. Knockout: the round ends (the highest hand is knocked out).
+ * Finish order: the game ends, whoever went out already keeps their place and the rest are placed by the total they hold.
+ */
 function close(g: Whot, seat: number): Whot {
-  g.winner = blockedWinner(g); g.pick = 0; g.pickN = null; g.last = { seat, kind: 'draw', n: 0 };
+  g.pick = 0; g.pickN = null; g.last = { seat, kind: 'draw', n: 0 };
+  const lowest = blockedWinner(g);
+  const mode = modeOf(g.rules);
+  if (mode === 'knockout') return endRound(g, lowest, true);
+  g.winner = mode === 'finish' && g.placed?.length ? g.placed[0]! : lowest;
   return g;
+}
+
+/** A player played their last card: the game, the round or the player's place is settled. */
+function goOut(x: Whot, seat: number): Whot {
+  x.pick = 0; x.pickN = null;
+  const mode = modeOf(x.rules);
+  if (mode === 'knockout') return endRound(x, seat, false);
+  if (mode === 'finish') {
+    x.placed = [...(x.placed ?? []), seat];
+    if (active(x).length <= 1) { x.winner = x.placed[0]!; return x; }
+    x.turn = next(x);
+    return x;
+  }
+  x.winner = seat;
+  return x;
+}
+
+/** Knockout: the round is over. The highest hand is knocked out (a tie: the one with more cards, then a draw from the seed). */
+function endRound(x: Whot, roundWinner: number, closed: boolean): Whot {
+  const totals = x.hands.map((h) => score(h));
+  const others = active(x).filter((p) => p !== roundWinner);
+  const worst = Math.max(...others.map((p) => totals[p]!));
+  let tied = others.filter((p) => totals[p] === worst);
+  if (tied.length > 1) { const most = Math.max(...tied.map((p) => x.hands[p]!.length)); tied = tied.filter((p) => x.hands[p]!.length === most); }
+  let eliminated = tied[0]!;
+  if (tied.length > 1) { const [v, s] = nextRandom(x.seed); x.seed = s; eliminated = tied[Math.floor(v * tied.length)]!; }
+  x.knocked = [...(x.knocked ?? []), eliminated];
+  x.roundEnd = { round: x.round ?? 1, winner: roundWinner, eliminated, totals, closed };
+  if (active(x).length === 1) x.winner = roundWinner; // the champion
+  return x;
 }
 
 /** Take up to `n` cards from the market for a seat. Returns how many were taken. */
@@ -208,15 +293,18 @@ function take(g: Whot, seat: number, n: number): number {
   return got;
 }
 
+/** The seat resigned. */
 const isOut = (g: Whot, p: number): boolean => g.out?.[p] === true;
-/** The seat `by` steps on from the one on turn, skipping seats that have left. */
+/** The seat is no longer playing: it resigned, went out (Finish order) or was knocked out (Knockout). */
+const isGone = (g: Whot, p: number): boolean => isOut(g, p) || g.placed?.includes(p) === true || g.knocked?.includes(p) === true;
+/** The seat `by` steps on from the one on turn, skipping seats that are no longer playing. */
 function next(g: Whot, by = 1): number {
   let t = g.turn;
-  for (let i = 0; i < by; i++) { do { t = (t + 1) % g.players; } while (isOut(g, t) && t !== g.turn); }
+  for (let i = 0; i < by; i++) { do { t = (t + 1) % g.players; } while (isGone(g, t) && t !== g.turn); }
   return t;
 }
-/** Seats still in the game. */
-export const active = (g: Whot): number[] => Array.from({ length: g.players }, (_, p) => p).filter((p) => !isOut(g, p));
+/** Seats still playing. */
+export const active = (g: Whot): number[] => Array.from({ length: g.players }, (_, p) => p).filter((p) => !isGone(g, p));
 
 /** The player with the lowest hand wins when the market closes (ties: the earliest seat). */
 function blockedWinner(g: Whot): number {
@@ -252,7 +340,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
     x.want = want && SHAPES.includes(want) ? want : bestShape(x.hands[seat]!);
     x.last.shape = x.want;
   }
-  if (x.hands[seat]!.length === 0) { x.winner = seat; x.pick = 0; x.pickN = null; return x; }
+  if (x.hands[seat]!.length === 0) return goOut(x, seat);
 
   if (card.shape === 'whot') { x.pick = 0; x.pickN = null; x.turn = next(x); return x; }
   if (card.n === 1) { return x; } // hold on: the same player plays again
@@ -260,7 +348,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   if (card.n === 14) {
     // General market: everyone else picks one card, then the player plays again. Too few cards left: the market closes.
     if (!cleanRules(x.rules).replenish && supply(x) < active(x).length - 1) return close(x, seat);
-    for (let p = 0; p < x.players; p++) if (p !== seat && !isOut(x, p)) take(x, p, 1);
+    for (let p = 0; p < x.players; p++) if (p !== seat && !isGone(x, p)) take(x, p, 1);
     x.last = { seat, kind: 'market', card };
     return x;
   }
@@ -274,6 +362,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
 /** Pick from the market: the whole pick owed, or one card when nothing is owed. Ends the turn. An empty market closes the game. */
 export function draw(g: Whot): Whot {
   if (g.winner !== null) throw new Error('game over');
+  if (g.roundEnd) throw new Error('round over');
   const x = clone(g);
   const seat = x.turn;
   const owed = x.pick > 0;
@@ -286,19 +375,61 @@ export function draw(g: Whot): Whot {
   return x;
 }
 
-/** A player leaves the game: their cards go back under the market, they are skipped, and the last one left wins. */
+/**
+ * Knockout: deal the next round to the players still in. The round's first player is the next seat after the one who began the
+ * last round. Does nothing unless a round has just ended and the game is not over.
+ */
+export function nextRound(g: Whot): Whot {
+  if (g.winner !== null || !g.roundEnd) return g;
+  const x = clone(g);
+  const [market, s] = shuffle(buildDeck(), x.seed);
+  const hands: Card[][] = Array.from({ length: x.players }, () => []);
+  const seats = active(x);
+  for (let r = 0; r < DEAL; r++) for (const p of seats) hands[p]!.push(market.pop()!);
+  let top = market.pop()!;
+  while (isSpecial(top)) { market.unshift(top); top = market.pop()!; }
+  let starter = x.starter ?? 0;
+  do { starter = (starter + 1) % x.players; } while (isGone(x, starter));
+  return { ...x, hands, market, pile: [top], turn: starter, starter, want: null, pick: 0, pickN: null, roundEnd: null, round: (x.round ?? 1) + 1, seed: s, last: null };
+}
+
+/**
+ * A player leaves the game: their cards go back under the market, they are skipped, and the last one left wins.
+ * A player who has already gone out or been knocked out has nothing to leave.
+ */
 export function resign(g: Whot, seat: number): Whot {
-  if (g.winner !== null || !Number.isInteger(seat) || seat < 0 || seat >= g.players || isOut(g, seat)) return g;
+  if (g.winner !== null || !Number.isInteger(seat) || seat < 0 || seat >= g.players || isGone(g, seat)) return g;
   const x = clone(g);
   x.out = x.out ?? Array.from({ length: x.players }, () => false);
   x.out[seat] = true;
+  x.quit = [...(x.quit ?? []), seat];
   x.market.unshift(...x.hands[seat]!);
   x.hands[seat] = [];
   x.last = { seat, kind: 'resign' };
   const left = active(x);
-  if (left.length === 1) { x.winner = left[0]!; x.pick = 0; x.pickN = null; return x; }
+  if (left.length === 1) { x.winner = modeOf(x.rules) === 'finish' ? (x.placed?.[0] ?? left[0]!) : left[0]!; x.pick = 0; x.pickN = null; return x; }
   if (x.turn === seat) { x.pick = 0; x.pickN = null; x.turn = next(x); }
   return x;
+}
+
+/**
+ * The places, from first to last. Meaningful once the game is over.
+ * Classic: the winner, then the rest by the total they hold (fewest first). Finish order: in the order they went out, then
+ * the rest by the total they hold. Knockout: the champion, then the last player knocked out, back to the first.
+ * Players who resigned come after everyone else, the first to leave last of all.
+ */
+export function standings(g: Whot): number[] {
+  const mode = modeOf(g.rules);
+  const all = Array.from({ length: g.players }, (_, p) => p);
+  const quit = g.quit ?? all.filter((p) => isOut(g, p));
+  const left = new Set(quit);
+  const held = (p: number) => score(g.hands[p] ?? []);
+  const byHand = (a: number, b: number) => held(a) - held(b) || (g.hands[a]?.length ?? 0) - (g.hands[b]?.length ?? 0) || a - b;
+  const head = mode === 'finish' ? (g.placed ?? []) : mode === 'knockout' ? (g.winner !== null ? [g.winner, ...[...(g.knocked ?? [])].reverse()] : []) : (g.winner !== null ? [g.winner] : []);
+  const order: number[] = [];
+  for (const p of head) if (!left.has(p) && !order.includes(p)) order.push(p);
+  order.push(...all.filter((p) => !left.has(p) && !order.includes(p)).sort(byHand));
+  return [...order, ...[...quit].reverse()];
 }
 
 /**
@@ -321,22 +452,35 @@ export interface WhotView {
   winner: number | null;
   /** The house rules of this game. Absent from older servers: the classic game. */
   rules?: WhotRules;
+  /** Seats that resigned. */
   out: boolean[];
   last: LastEvent | null;
-  /** Every hand, once the game is over. */
+  /** Every hand, once the game is over or a knockout round has ended. */
   hands: Card[][] | null;
+  /** Finish order: the seats that have gone out, first to last. Absent from older servers. */
+  placed?: number[];
+  /** Knockout: the seats knocked out, first to last. Absent from older servers. */
+  knocked?: number[];
+  /** Knockout: the round being played. */
+  round?: number;
+  /** Knockout: how the round that just ended went (also kept when the game is over). */
+  roundEnd?: RoundEnd | null;
+  /** The places from first to last, once the game is over. */
+  standings?: number[] | null;
 }
 
 export function viewFor(g: Whot, seat: number): WhotView {
   return {
     players: g.players, seat, hand: seat >= 0 && seat < g.players ? [...g.hands[seat]!] : [], counts: g.hands.map((h) => h.length),
     marketN: g.market.length, pileN: g.pile.length, top: topCard(g), turn: g.turn, want: g.want, pick: g.pick, pickN: g.pickN, winner: g.winner, rules: cleanRules(g.rules),
-    out: Array.from({ length: g.players }, (_, p) => isOut(g, p)), last: g.last, hands: g.winner !== null ? g.hands.map((h) => [...h]) : null,
+    out: Array.from({ length: g.players }, (_, p) => isOut(g, p)), last: g.last, hands: g.winner !== null || g.roundEnd ? g.hands.map((h) => [...h]) : null,
+    placed: [...(g.placed ?? [])], knocked: [...(g.knocked ?? [])], round: g.round ?? 1, roundEnd: g.roundEnd ?? null,
+    standings: g.winner !== null ? standings(g) : null,
   };
 }
 
 /** Can this card be played on the table the view shows? (Only the player on turn may, and the room checks that.) */
-export const canPlayView = (v: WhotView, c: Card): boolean => fits({ ...v, size: v.hand.length }, c);
+export const canPlayView = (v: WhotView, c: Card): boolean => fits({ ...v, size: v.hand.length, between: !!v.roundEnd }, c);
 
 export function reduce(g: Whot, a: Action): Whot {
   return a.type === 'play' ? play(g, a.card, a.want, a.call) : draw(g);

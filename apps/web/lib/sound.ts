@@ -24,6 +24,8 @@ export function cueFor(prev: GameState, next: GameState): Cue | null {
 /** The sound for the move that just changed a Whot! table: a card laid, cards picked, a penalty, or the win. */
 export function whotCue(prev: Whot, next: Whot): Cue | null {
   if (next.winner !== null && prev.winner === null) return 'win';
+  if (next.roundEnd && !prev.roundEnd) return 'bankrupt'; // a player was knocked out
+  if ((next.placed?.length ?? 0) > (prev.placed?.length ?? 0)) return 'buy'; // a player went out and has a place
   const e = next.last;
   if (!e || e === prev.last) return null;
   if (e.kind === 'penalty') return 'pay';

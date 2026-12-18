@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { isGone } from '@/lib/whot';
 import type { Shape } from '@/lib/whot';
 import { clockText, useCountdown } from '@/lib/countdown';
 import type { RoomWhot } from '@/lib/online';
 import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
-import { WhotTable, ruleLines, whotStatus } from './WhotTable';
+import { RoundSummary, Standings, WhotTable, ruleLines, whotStatus } from './WhotTable';
 
 /** The room gives a person this long for each move; the bar here counts down from when the move arrived. */
 const MOVE_SECONDS = 45;
@@ -38,8 +39,10 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
   const { v, seats } = room;
   const names = seats.map((s) => s.name);
   const over = v.winner !== null;
+  /** Knockout: a round has ended and the room is about to deal the next one. */
+  const between = !over && !!v.roundEnd;
   const botMe = !!seats[v.seat]?.bot;
-  const mine = !over && v.turn === v.seat && !botMe;
+  const mine = !over && !between && v.turn === v.seat && !botMe;
   const [showRules, setShowRules] = useState(false);
   const [resigning, setResigning] = useState(false);
   const [showOver, setShowOver] = useState(false);
@@ -51,14 +54,14 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
   }, [over]);
 
   const key = `${v.turn}:${v.pick}:${v.marketN}:${v.pileN}:${v.counts.join('.')}`;
-  const onClock = !over && !seats[v.turn]?.bot && seats[v.turn]?.connected !== false;
+  const onClock = !over && !between && !seats[v.turn]?.bot && seats[v.turn]?.connected !== false;
   const left = useCountdown(MOVE_SECONDS, key, onClock, () => {});
 
   // Hold times arrive as "ms left"; count down from when they arrived so a wrong phone clock does not matter.
   const awayUntil = useMemo(() => {
-    const p = seats.findIndex((s, i) => i !== v.seat && !v.out[i] && !s.connected && !s.bot && s.holdLeft !== null);
+    const p = seats.findIndex((s, i) => i !== v.seat && !isGone(v, i) && !s.connected && !s.bot && s.holdLeft !== null);
     return p >= 0 ? { seat: p, at: Date.now() + seats[p]!.holdLeft! } : null;
-  }, [seats, v.seat, v.out]);
+  }, [seats, v]);
 
   const status = whotStatus(v, names, t, mine);
   const closed = over && v.last?.kind === 'draw' && v.last.n === 0;
@@ -77,7 +80,7 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
 
       <div className="lg-tools">
         <button className="chip" onClick={() => setShowRules(true)}>{t('ludo.rules')}</button>
-        {!over && !v.out[v.seat] && <button className="chip" onClick={() => setResigning(true)}>{t('ludo.resign')}</button>}
+        {!over && !isGone(v, v.seat) && <button className="chip" onClick={() => setResigning(true)}>{t('ludo.resign')}</button>}
         <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>
       </div>
 
@@ -108,11 +111,14 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
         </div>
       )}
 
+      {between && <RoundSummary v={v} names={names} t={t}><p className="sub" role="status">{t('whot.roundSoon')}</p></RoundSummary>}
+
       {over && showOver && (
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
             {closed && <p>{t('whot.closed')}</p>}
+            <Standings v={v} names={names} t={t} />
             {wanting.length > 0 && <p className="rematch-note" role="status">{t(wanting.length > 1 ? 'draughts.rematchAskedMany' : 'draughts.rematchAsked', { name: wanting.join(', ') })}</p>}
             {asked
               ? <button className="btn orange" disabled>{t('draughts.rematchWait', { name: others.find((s) => !room.rematch.includes(s.id))?.name ?? '' })}</button>

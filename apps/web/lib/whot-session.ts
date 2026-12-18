@@ -23,6 +23,11 @@ const isGame = (g: unknown): g is Whot => {
   const x = g as Whot | null;
   if (!x || !Number.isInteger(x.players) || x.players < MIN_PLAYERS || x.players > MAX_PLAYERS) return false;
   const ok = (cs: unknown) => Array.isArray(cs) && cs.every(isCard);
+  // Places and rounds (Knockout, Finish order): absent in older saves, otherwise seat numbers.
+  const seats = (s: unknown) => s === undefined || (Array.isArray(s) && s.every((p) => Number.isInteger(p) && p >= 0 && p < x.players));
+  if (!seats(x.placed) || !seats(x.knocked) || !seats(x.quit)) return false;
+  if (x.round !== undefined && !(Number.isInteger(x.round) && x.round >= 1)) return false;
+  if (x.roundEnd != null && !(Number.isInteger(x.roundEnd.winner) && Number.isInteger(x.roundEnd.eliminated) && Array.isArray(x.roundEnd.totals))) return false;
   return Array.isArray(x.hands) && x.hands.length === x.players && x.hands.every(ok) && ok(x.market) && ok(x.pile) && x.pile.length > 0
     && Number.isInteger(x.turn) && x.turn >= 0 && x.turn < x.players && Number.isInteger(x.pick) && x.pick >= 0
     && (x.want === null || SHAPES.includes(x.want)) && (x.winner === null || Number.isInteger(x.winner))

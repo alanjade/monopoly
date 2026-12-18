@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { CLASSIC, botPick, draw, newGame, play, viewFor } from '@/lib/whot';
+import { CLASSIC, active, botPick, draw, newGame, nextRound, play, viewFor } from '@/lib/whot';
 import type { Shape, Whot, WhotRules } from '@/lib/whot';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
@@ -14,10 +14,12 @@ import { pushSoon } from '@/lib/cloud';
 import { playCue, whotCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
-import { RuleSwitches, WhotTable, ruleLines, whotStatus } from './WhotTable';
+import { RoundSummary, RuleSwitches, Standings, WhotTable, ruleLines, whotStatus } from './WhotTable';
 import { WhotTutorial } from './WhotTutorial';
 
 const BOT_MS = 900;
+/** Knockout, when nobody at the phone is still in: how long the round summary shows before the next round is dealt. */
+const ROUND_MS = 2500;
 const PLAYER_COUNTS = [2, 3, 4] as const;
 type T = ReturnType<typeof useT>;
 
@@ -114,23 +116,32 @@ export default function WhotGame() {
     if (typed && !(shared && typed === 'You')) return typed;
     return shared ? t('whot.playerN', { n: s + 1 }) : s === 0 && !bot(0) ? t('ludo.you') : defaultConfig()[s]!.name;
   };
-  const mine = screen === 'play' && g.winner === null && !bot(g.turn) && !curtain && g.turn === seatView;
+  const mine = screen === 'play' && g.winner === null && !g.roundEnd && !bot(g.turn) && !curtain && g.turn === seatView;
   const botMove = (cur: Whot, lvl: BotLevel): Whot => { const a = botPick(cur, lvl); return a.type === 'play' ? play(cur, a.card, a.want, a.call) : draw(cur); };
+  /** Knockout: a person at the phone is still in the game (otherwise the rounds are dealt without waiting for a tap). */
+  const peopleIn = active(g).some((p) => !bot(p));
 
   // The bots take their turns one after another, with a pause so the person can follow.
   useEffect(() => {
-    if (screen !== 'play' || g.winner !== null || !bot(g.turn)) return;
-    const timer = setTimeout(() => setG((cur) => (cur.winner === null && isBot(cfg, cur.turn) ? botMove(cur, level) : cur)), BOT_MS);
+    if (screen !== 'play' || g.winner !== null || g.roundEnd || !bot(g.turn)) return;
+    const timer = setTimeout(() => setG((cur) => (cur.winner === null && !cur.roundEnd && isBot(cfg, cur.turn) ? botMove(cur, level) : cur)), BOT_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, g, level, cfg]);
 
+  // Knockout, with only bots left in: the next round is dealt after a short look at the summary.
+  useEffect(() => {
+    if (screen !== 'play' || g.winner !== null || !g.roundEnd || peopleIn) return;
+    const timer = setTimeout(() => setG((cur) => nextRound(cur)), ROUND_MS);
+    return () => clearTimeout(timer);
+  }, [screen, g, peopleIn]);
+
   // When the turn passes to another person on the same phone, hide the cards until they have taken it.
   useEffect(() => {
-    if (screen !== 'play' || g.winner !== null || !shared || bot(g.turn) || g.turn === viewer) return;
+    if (screen !== 'play' || g.winner !== null || g.roundEnd || !shared || bot(g.turn) || g.turn === viewer) return;
     setViewer(g.turn); setCurtain(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, g.turn, g.winner, shared, viewer, cfg]);
+  }, [screen, g.turn, g.winner, g.roundEnd, shared, viewer, cfg]);
 
   // A sound for each move on the table, the bots' as well as the person's.
   useEffect(() => {
@@ -169,7 +180,7 @@ export default function WhotGame() {
     setTimeUp(t('ludo.timeUp', { name: name(g.turn) }));
     setTimeout(() => setTimeUp(null), 4000);
     setG((cur) => {
-      if (cur.winner !== null || isBot(cfg, cur.turn)) return cur;
+      if (cur.winner !== null || cur.roundEnd || isBot(cfg, cur.turn)) return cur;
       return botMove(cur, 'balanced');
     });
   });
@@ -183,7 +194,7 @@ export default function WhotGame() {
   const closed = g.winner !== null && g.last?.kind === 'draw' && g.last.n === 0;
   const status = whotStatus(v, names, t, mine);
 
-  if (curtain && g.winner === null) {
+  if (curtain && g.winner === null && !g.roundEnd) {
     return (
       <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
         <header className="lg-top">
@@ -230,11 +241,20 @@ export default function WhotGame() {
         </div>
       )}
 
+      {g.winner === null && g.roundEnd && (
+        <RoundSummary v={v} names={names} t={t}>
+          {peopleIn
+            ? <button className="btn orange" autoFocus onClick={() => setG((cur) => nextRound(cur))}>{t('whot.roundNext')}</button>
+            : <p className="sub" role="status">{t('whot.roundSoon')}</p>}
+        </RoundSummary>
+      )}
+
       {g.winner !== null && (
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
             {closed && <p>{t('whot.closed')}</p>}
+            <Standings v={v} names={names} t={t} />
             <button className="btn orange" onClick={start}>{t('ludo.again')}</button>
             <button className="btn ghost" onClick={() => { clearWhot(); setScreen('setup'); setSaved(null); }}>{t('common.back')}</button>
           </div>

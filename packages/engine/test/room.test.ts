@@ -618,6 +618,75 @@ describe('RoomCore', () => {
       expect(viewOf(r.ps[1]!).hands).toHaveLength(3);
     });
 
+    describe('game modes', () => {
+      const classic = { passOn: true, defend3: false, replenish: false, lastCard: false };
+      it('the host picks the mode in the lobby: three or more players play it, two play classic, and rubbish is classic', async () => {
+        const r = await whotRoom(3);
+        await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'knockout' } });
+        expect(r.ps[2]!.last('lobby')?.lobby.whot).toEqual({ ...classic, mode: 'knockout' });
+        await r.host.say({ t: 'start' });
+        expect(stored(r.h).rules).toEqual({ ...classic, mode: 'knockout' });
+        expect(stored(r.h)).toMatchObject({ round: 1 });
+        expect(viewOf(r.ps[1]!)).toMatchObject({ round: 1, knocked: [], placed: [], roundEnd: null, standings: null });
+        const two = await whotRoom(2);
+        await two.host.say({ t: 'wrules', rules: { ...classic, mode: 'finish' } });
+        await two.host.say({ t: 'start' });
+        expect(stored(two.h).rules).toEqual(classic);
+        const junk = await whotRoom(3);
+        await junk.host.say({ t: 'wrules', rules: { mode: 'sudden death' } as never });
+        expect(junk.host.last('lobby')?.lobby.whot).toEqual(classic);
+        await r.ps[1]!.say({ t: 'wrules', rules: { ...classic, mode: 'finish' } });
+        expect(r.ps[1]!.last('error')?.code).toBe('not_host');
+      });
+
+      it('knockout: a round ends, everyone sees the hands, and the next round is dealt after a pause', async () => {
+        const r = await whotRoom(3, { whotRoundMs: 1 });
+        await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'knockout' } }); await r.host.say({ t: 'start' });
+        r.h.data.set('wstate', { ...stored(r.h), turn: 0, pile: [card(901, 'circle', 3)], hands: [[card(902, 'circle', 4)], [card(903, 'star', 7)], [card(904, 'star', 9)]] });
+        await r.ps[0]!.say({ t: 'wplay', card: 902 });
+        for (const p of r.ps) {
+          expect(viewOf(p)).toMatchObject({ winner: null, knocked: [2], round: 1, roundEnd: { winner: 0, eliminated: 2, totals: [0, 7, 9], closed: false } });
+          expect(viewOf(p).hands).toHaveLength(3);
+        }
+        await r.ps[1]!.say({ t: 'wdraw' });
+        expect(r.ps[1]!.last('error')).toBeDefined(); // between rounds nobody plays
+        await sleep(4); await r.h.core.alarm();
+        expect(viewOf(r.host)).toMatchObject({ round: 2, knocked: [2], roundEnd: null, winner: null, counts: [6, 6, 0] });
+        expect(viewOf(r.host).hands).toBeNull();
+        expect([0, 1]).toContain(viewOf(r.host).turn);
+      });
+
+      it('knockout: the last round names the champion and gives every place', async () => {
+        const r = await whotRoom(3);
+        await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'knockout' } }); await r.host.say({ t: 'start' });
+        r.h.data.set('wstate', { ...stored(r.h), knocked: [1], round: 2, turn: 2, pile: [card(901, 'circle', 3)], hands: [[card(902, 'star', 8)], [], [card(904, 'circle', 9)]] });
+        await r.ps[2]!.say({ t: 'wplay', card: 904 });
+        for (const p of r.ps) expect(viewOf(p)).toMatchObject({ winner: 2, knocked: [1, 0], standings: [2, 0, 1] });
+      });
+
+      it('finish order: a player who goes out is placed and the game goes on; the last one ends it', async () => {
+        const r = await whotRoom(3);
+        await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'finish' } }); await r.host.say({ t: 'start' });
+        r.h.data.set('wstate', { ...stored(r.h), turn: 0, pile: [card(901, 'circle', 3)], hands: [[card(902, 'circle', 4)], [card(903, 'circle', 7)], [card(904, 'star', 9), card(905, 'star', 2)]] });
+        await r.ps[0]!.say({ t: 'wplay', card: 902 });
+        expect(viewOf(r.ps[2]!)).toMatchObject({ placed: [0], winner: null, turn: 1, standings: null });
+        await r.ps[0]!.say({ t: 'resign' }); // already out: nothing to leave
+        expect(viewOf(r.host).out).toEqual([false, false, false]);
+        await r.ps[1]!.say({ t: 'wplay', card: 903 });
+        for (const p of r.ps) expect(viewOf(p)).toMatchObject({ placed: [0, 1], winner: 0, standings: [0, 1, 2] });
+        expect(viewOf(r.ps[2]!).hands).toHaveLength(3);
+      });
+
+      it('a rematch keeps the game mode and starts a fresh game', async () => {
+        const r = await whotRoom(3);
+        await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'knockout' } }); await r.host.say({ t: 'start' });
+        r.h.data.set('wstate', { ...stored(r.h), winner: 0, knocked: [1, 2], round: 3 });
+        for (const p of r.ps) await p.say({ t: 'rematch' });
+        expect(stored(r.h).rules).toEqual({ ...classic, mode: 'knockout' });
+        expect(viewOf(r.host)).toMatchObject({ winner: null, round: 1, knocked: [], counts: [6, 6, 6] });
+      });
+    });
+
     it('plays again with the same table once everyone has asked, the first seat passed on', async () => {
       const r = await whotRoom(2); await r.host.say({ t: 'start' });
       await r.host.say({ t: 'rematch' });

@@ -50,6 +50,8 @@ export interface RoomIO {
   draughtsMoveMs?: number;
   /** Test override: how long a person has for each Whot! move (ms). */
   whotMoveMs?: number;
+  /** Test override: how long the table sees a finished knockout round before the next is dealt (ms). */
+  whotRoundMs?: number;
   /** Test override: how long a person has for each Ayò move (ms). */
   ayoMoveMs?: number;
   /** Test override: how long a person has for each Snakes and Ladders roll (ms). */
@@ -86,6 +88,8 @@ const DRAUGHTS_MOVE_MS = 60_000;
 const DRAUGHTS_LEVEL: Record<BotLevel, draughts.Level> = { cautious: 'easy', balanced: 'medium', aggressive: 'hard' };
 /** Whot!: how long a person has to play a card or pick. */
 const WHOT_TURN_MS = 45_000;
+/** Whot! knockout: how long everyone sees who was knocked out before the next round is dealt. */
+const WHOT_ROUND_MS = 8_000;
 /** Ludo: how long a person has for each roll or move. (An unusable roll stays on the table for 1.4 bot steps.) */
 const LUDO_TURN_MS = 45_000;
 
@@ -611,8 +615,10 @@ export class RoomCore {
   }
 
   /** What the Whot! game is waiting for next: a bot's move, or a person's clock. */
-  private whotDue(l: LobbyData, g: whot.Whot, seatIds: number[]): { key: string; ms: number; kind: 'bot' | 'turn' } | null {
+  private whotDue(l: LobbyData, g: whot.Whot, seatIds: number[]): { key: string; ms: number; kind: 'bot' | 'turn' | 'round' } | null {
     if (g.winner !== null) return null;
+    // A knockout round has ended: the next is dealt after a pause, whoever is at the table (nobody has to tap).
+    if (g.roundEnd) return { key: `round:${g.round ?? 1}`, ms: this.io.whotRoundMs ?? WHOT_ROUND_MS, kind: 'round' };
     // Names this exact moment: it changes with every card played or picked, so a reschedule for another reason does not restart the clock.
     const key = `${g.turn}:${g.pick}:${g.market.length}:${g.pile.length}:${g.hands.map((h) => h.length).join('.')}`;
     const who = this.whotMember(l, seatIds, g);
@@ -640,7 +646,9 @@ export class RoomCore {
     const g = await this.io.storage.get<whot.Whot>('wstate');
     const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
     const due = g ? this.whotDue(l, g, seatIds) : null;
-    if (g && due && due.key === at.key) {
+    if (g && due && due.key === at.key && due.kind === 'round') {
+      await this.io.storage.put('wstate', whot.nextRound(g));
+    } else if (g && due && due.key === at.key) {
       const who = this.whotMember(l, seatIds, g);
       const next = whot.reduce(g, whot.botPick(g, who?.bot ?? 'balanced'));
       // A person who let the clock run out: two turns in a row and a bot takes the seat.
