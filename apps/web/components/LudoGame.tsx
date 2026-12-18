@@ -18,6 +18,7 @@ import { Die } from './Dice';
 import { LudoBoard } from './LudoBoard';
 import { LudoTutorial } from './LudoTutorial';
 import type { Pick } from './LudoBoard';
+import { BackLink } from '@/components/BackLink';
 
 const LEVELS = BOT_LEVELS;
 const BOT_MS = 750;
@@ -140,7 +141,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, m
         <button className="btn orange" disabled={!anyHuman} onClick={onStart}>{t('ludo.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#ludo" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
-        <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
+        <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -316,7 +317,7 @@ export default function LudoGame() {
   return (
     <main className="screen dark ludo-theme ludo-screen" aria-label={t('ludo.title')}>
       <header className="lg-top">
-        <Link href="/" className="btn ghost small">{t('common.back')}</Link>
+        <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
         <h1>{t('ludo.title')}</h1>
         <button className="btn ghost small" onClick={() => { clearLudo(); setScreen('setup'); }}>{t('ludo.new')}</button>
       </header>

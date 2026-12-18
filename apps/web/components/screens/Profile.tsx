@@ -10,6 +10,7 @@ import { pushSoon, syncProfile } from '@/lib/cloud';
 import { GAME_IDS, NAME_MAX, loadName, loadProfile, saveColor, saveName, sinceLabel, winRate } from '@/lib/profile';
 import type { Profile } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
+import { BackLink } from '@/components/BackLink';
 
 function Stat({ figure, label }: { figure: string; label: string }) {
   return (
@@ -97,7 +98,7 @@ export function ProfileScreen() {
 
       {editing === null ? (
         <div className="btns spacer">
-          <Link href="/" className="btn ghost">{t('common.back')}</Link>
+          <BackLink fallback="/" className="btn ghost">{t('common.back')}</BackLink>
           <button className="btn orange" onClick={() => setEditing(name)}>{t('profile.editName')}</button>
         </div>
       ) : (

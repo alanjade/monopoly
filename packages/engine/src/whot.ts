@@ -27,7 +27,7 @@ import type { BotLevel } from './bots';
  *
  * The first to play their last card wins. Without `replenish`, when someone has to pick more cards than the market has left (one card, the
  * whole Pick two or Pick three owed, or a General market for everyone), the market is closed: the game ends at once,
- * nobody picks, and the player with the lowest total in hand wins (Whot counts 20).
+ * nobody picks, and the player with the lowest total in hand wins (Whot counts 20, and stars count double).
  *
  * Game modes (`WhotRules.mode`, for 3 or 4 players; with 2 the game is always classic):
  *   classic   one game, the first to go out wins. Everyone else is placed by the total they still hold.
@@ -96,7 +96,7 @@ export const buildDeck = (): Card[] => {
 
 /** Numbers that do something when played. The first card turned over is never one of these. */
 export const isSpecial = (c: Card): boolean => c.n === 1 || c.n === 2 || c.n === 5 || c.n === 8 || c.n === 14 || c.shape === 'whot';
-/** Cards you cannot go out on (a rule of every game): Hold on, Pick two, Pick three, Suspension, General market and Whot. */
+/** Cards you cannot go out on: Hold on, Pick two, Pick three, Suspension, General market and Whot. Played as the last card, one is allowed but does not win: the player picks one more from the market. */
 export const noOut = (c: Card): boolean => c.shape === 'whot' || c.n === 1 || c.n === 2 || c.n === 5 || c.n === 8 || c.n === 14;
 export const isPick = (c: Card): boolean => c.shape !== 'whot' && (c.n === 2 || c.n === 5);
 
@@ -109,6 +109,8 @@ export interface LastEvent {
   n?: number;
   /** Cards picked for not calling "Last card" with this play. */
   missed?: number;
+  /** Cards picked from the market because the card played was the player's last and a special card (so it did not go out). */
+  extra?: number;
 }
 
 /** How a knockout round ended. */
@@ -196,8 +198,6 @@ interface Table { /** Cards the player holds, including this one. */ size: numbe
 
 const fits = (t: Table, c: Card): boolean => {
   if (t.winner !== null || t.between) return false;
-  // Going out on a special card is not allowed: with one card left, a special one cannot be played.
-  if (t.size === 1 && noOut(c)) return false;
   // Owing cards: only the same number passes it on (Whot does not), unless the rules take that away. A 5 may still defend Pick three.
   if (t.pick > 0) {
     const r = cleanRules(t.rules);
@@ -213,7 +213,9 @@ export const canPlay = (g: Whot, c: Card): boolean => fits({ size: g.hands[g.tur
 
 export const playable = (g: Whot): Card[] => g.hands[g.turn]!.filter((c) => canPlay(g, c));
 
-export const score = (hand: readonly Card[]): number => hand.reduce((s, c) => s + c.n, 0);
+/** What a hand is worth when the market closes or a round ends: the numbers added up, stars counting double (Whot counts 20). */
+export const cardValue = (c: Card): number => (c.shape === 'star' ? c.n * 2 : c.n);
+export const score = (hand: readonly Card[]): number => hand.reduce((s, c) => s + cardValue(c), 0);
 
 /** The shape a player holds most of (ties go to the first in SHAPES): the best shape to ask for. */
 export function bestShape(hand: readonly Card[]): Shape {
@@ -336,6 +338,11 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   x.want = null;
   x.last = { seat, kind: 'play', card };
 
+  // A special card may be the last card played, but it does not win: the player picks one more from the market and plays on.
+  // (If there is nothing left to pick, the player goes out.)
+  let extra = 0;
+  if (x.hands[seat]!.length === 0 && noOut(card)) { extra = take(x, seat, 1); if (extra > 0) x.last.extra = extra; }
+
   if (card.shape === 'whot') {
     x.want = want && SHAPES.includes(want) ? want : bestShape(x.hands[seat]!);
     x.last.shape = x.want;
@@ -349,11 +356,11 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
     // General market: everyone else picks one card, then the player plays again. Too few cards left: the market closes.
     if (!cleanRules(x.rules).replenish && supply(x) < active(x).length - 1) return close(x, seat);
     for (let p = 0; p < x.players; p++) if (p !== seat && !isGone(x, p)) take(x, p, 1);
-    x.last = { seat, kind: 'market', card };
+    x.last = { seat, kind: 'market', card, ...(extra ? { extra } : {}) };
     return x;
   }
   // Pick three defended: the 5 cancels what was owed, and play moves on with nothing to pick.
-  if (card.n === 5 && g.pick > 0 && cleanRules(x.rules).defend3) { x.pick = 0; x.pickN = null; x.last = { seat, kind: 'defend', card }; x.turn = next(x); return x; }
+  if (card.n === 5 && g.pick > 0 && cleanRules(x.rules).defend3) { x.pick = 0; x.pickN = null; x.last = { seat, kind: 'defend', card, ...(extra ? { extra } : {}) }; x.turn = next(x); return x; }
   if (isPick(card)) { x.pick += card.n === 2 ? 2 : 3; x.pickN = card.n; x.turn = next(x); return x; }
   x.turn = next(x);
   return x;

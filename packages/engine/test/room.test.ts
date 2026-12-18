@@ -642,7 +642,7 @@ describe('RoomCore', () => {
       it('knockout: a round ends, everyone sees the hands, and the next round is dealt after a pause', async () => {
         const r = await whotRoom(3, { whotRoundMs: 1 });
         await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'knockout' } }); await r.host.say({ t: 'start' });
-        r.h.data.set('wstate', { ...stored(r.h), turn: 0, pile: [card(901, 'circle', 3)], hands: [[card(902, 'circle', 4)], [card(903, 'star', 7)], [card(904, 'star', 9)]] });
+        r.h.data.set('wstate', { ...stored(r.h), turn: 0, pile: [card(901, 'circle', 3)], hands: [[card(902, 'circle', 4)], [card(903, 'square', 7)], [card(904, 'square', 9)]] });
         await r.ps[0]!.say({ t: 'wplay', card: 902 });
         for (const p of r.ps) {
           expect(viewOf(p)).toMatchObject({ winner: null, knocked: [2], round: 1, roundEnd: { winner: 0, eliminated: 2, totals: [0, 7, 9], closed: false } });
@@ -659,7 +659,7 @@ describe('RoomCore', () => {
       it('knockout: the last round names the champion and gives every place', async () => {
         const r = await whotRoom(3);
         await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'knockout' } }); await r.host.say({ t: 'start' });
-        r.h.data.set('wstate', { ...stored(r.h), knocked: [1], round: 2, turn: 2, pile: [card(901, 'circle', 3)], hands: [[card(902, 'star', 8)], [], [card(904, 'circle', 9)]] });
+        r.h.data.set('wstate', { ...stored(r.h), knocked: [1], round: 2, turn: 2, pile: [card(901, 'circle', 3)], hands: [[card(902, 'square', 8)], [], [card(904, 'circle', 9)]] });
         await r.ps[2]!.say({ t: 'wplay', card: 904 });
         for (const p of r.ps) expect(viewOf(p)).toMatchObject({ winner: 2, knocked: [1, 0], standings: [2, 0, 1] });
       });

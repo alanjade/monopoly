@@ -15,6 +15,7 @@ import { playCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
 import type { T } from '@/lib/i18n';
 import { Alert } from './ui';
+import { BackLink } from '@/components/BackLink';
 
 const POLL_MS = 5000;
 const MAX_PLAYERS = 16;
@@ -102,7 +103,7 @@ function NamePicker({ t }: { t: T }) {
       )}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={!isTournamentName(name)} onClick={() => router.push(`/tournament?name=${name}`)}>{t('tour.open')}</button>
-        <Link href="/online" className="link">{t('common.back')}</Link>
+        <BackLink fallback="/online" className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -184,7 +185,7 @@ function TournamentPage({ name }: { name: string }) {
       {view && <p className="sub">{t(GAME_NAME_KEY[view.game])}{view.game === 'draughts' && view.mode ? ` · ${t(`draughts.mode.${view.mode}` as const)}` : ''}</p>}
     </>
   );
-  const back = <Link href="/tournament" className="link">{t('common.back')}</Link>;
+  const back = <BackLink fallback="/tournament" className="link">{t('common.back')}</BackLink>;
 
   if (!view) {
     if (code === null) return <main className="screen light" style={{ paddingTop: 44 }} aria-busy="true">{header}</main>;

@@ -16,6 +16,7 @@ import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
 import { RoundSummary, RuleSwitches, Standings, WhotTable, ruleLines, whotStatus } from './WhotTable';
 import { WhotTutorial } from './WhotTutorial';
+import { BackLink } from '@/components/BackLink';
 
 const BOT_MS = 900;
 /** Knockout, when nobody at the phone is still in: how long the round summary shows before the next round is dealt. */
@@ -71,7 +72,7 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
         <button className={onContinue ? 'btn ghost' : 'btn orange'} disabled={cfg.slice(0, count).every((_, i) => isBot(cfg, i))} onClick={onStart}>{t('ludo.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#whot" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
-        <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
+        <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -198,7 +199,7 @@ export default function WhotGame() {
     return (
       <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
         <header className="lg-top">
-          <Link href="/" className="btn ghost small">{t('common.back')}</Link>
+          <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
           <h1>{t('whot.title')}</h1>
           <button className="btn ghost small" onClick={() => { clearWhot(); setScreen('setup'); setSaved(null); }}>{t('ludo.new')}</button>
         </header>
@@ -214,7 +215,7 @@ export default function WhotGame() {
   return (
     <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
       <header className="lg-top">
-        <Link href="/" className="btn ghost small">{t('common.back')}</Link>
+        <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
         <h1>{t('whot.title')}</h1>
         <button className="btn ghost small" onClick={() => { clearWhot(); setScreen('setup'); setSaved(null); }}>{t('ludo.new')}</button>
       </header>

@@ -99,7 +99,7 @@ describe('whot rules', () => {
     expect(() => whot.draw(h)).toThrow();
   });
   it('closes the game when someone must pick from an empty market: the lowest hand wins', () => {
-    const g = rig([[c(1, 'cross', 4), c(2, 'cross', 9)], [c(3, 'star', 7), c(4, 'star', 3)]], c(50, 'circle', 10), { market: [] });
+    const g = rig([[c(1, 'cross', 4), c(2, 'cross', 9)], [c(3, 'square', 7), c(4, 'square', 3)]], c(50, 'circle', 10), { market: [] });
     const h = whot.draw(g);
     expect(h.winner).toBe(1);
     expect(whot.playable(h)).toEqual([]);
@@ -221,27 +221,66 @@ describe('house rules', () => {
   });
 });
 
-describe('whot: no going out on a special card', () => {
+describe('whot: a special card as the last card', () => {
   const top = c(1, 'circle', 4);
-  it('a last card of 1, 2, 8, 14 or Whot cannot be played; a plain one can', () => {
+  it('can be played, but does not win: the player picks one card from the market and holds it', () => {
     for (const card of [c(2, 'circle', 1), c(3, 'circle', 2), c(8, 'circle', 5), c(4, 'circle', 8), c(5, 'circle', 14), c(6, 'whot', 20)]) {
-      const g = rig([[card], [c(7, 'star', 3)]], top);
-      expect(whot.playable(g)).toEqual([]);
-      expect(() => whot.play(g, card.id)).toThrow();
-      expect(whot.canPlayView(whot.viewFor(g, 0), card)).toBe(false);
+      const g = rig([[card], [c(7, 'cross', 3)]], top);
+      expect(whot.playable(g)).toHaveLength(1);
+      expect(whot.canPlayView(whot.viewFor(g, 0), card)).toBe(true);
+      const h = whot.play(g, card.id, 'cross');
+      expect(h.winner).toBeNull();
+      expect(h.hands[0]).toHaveLength(1);
+      expect(h.last).toMatchObject({ seat: 0, extra: 1 });
+      expect(h.market.length).toBeLessThan(20); // the extra card (and any general-market picks) left it
     }
-    const plain = rig([[c(2, 'circle', 7)], [c(7, 'star', 3)]], top);
-    expect(whot.play(plain, 2).winner).toBe(0);
   });
-  it('a special card is fine while other cards remain, and the player is then stuck with it', () => {
-    const g = rig([[c(2, 'circle', 8), c(3, 'circle', 7)], [c(7, 'star', 3), c(8, 'star', 4)]], top);
+  it('a plain last card still wins, with no extra pick', () => {
+    const plain = rig([[c(2, 'circle', 7)], [c(7, 'cross', 3)]], top);
+    const h = whot.play(plain, 2);
+    expect(h.winner).toBe(0);
+    expect(h.last?.extra).toBeUndefined();
+  });
+  it('the special effect still applies after the extra pick (Hold on: the same player plays again)', () => {
+    const g = rig([[c(2, 'circle', 1)], [c(7, 'cross', 3)]], top);
+    const h = whot.play(g, 2);
+    expect(h.turn).toBe(0);
+    expect(h.hands[0]).toHaveLength(1);
+  });
+  it('Pick two passes the pick to the next player', () => {
+    const g = rig([[c(3, 'circle', 2)], [c(7, 'cross', 3)]], top);
+    const h = whot.play(g, 3);
+    expect(h.turn).toBe(1);
+    expect(h.pick).toBeGreaterThan(0);
+  });
+  it('with an empty market there is nothing to pick, so the player goes out', () => {
+    const g = rig([[c(2, 'circle', 8)], [c(7, 'cross', 3)]], top, { market: [] });
+    expect(whot.play(g, 2).winner).toBe(0);
+  });
+  it('is fine while other cards remain', () => {
+    const g = rig([[c(2, 'circle', 8), c(3, 'circle', 7)], [c(7, 'cross', 3), c(8, 'cross', 4)]], top);
     expect(whot.playable(g)).toHaveLength(2);
-    const after = whot.play(g, 3); // plays the 7, left holding the 8
+    const after = whot.play(g, 2);
     expect(after.winner).toBeNull();
+    expect(after.hands[0]).toHaveLength(1);
+    expect(after.last?.extra).toBeUndefined();
   });
-  it('cannot be switched off by an old save or message', () => {
-    const g = rig([[c(2, 'circle', 8)], [c(7, 'star', 3)]], top, { rules: { ...whot.CLASSIC, noSpecialOut: false } as whot.WhotRules });
-    expect(whot.playable(g)).toEqual([]);
+});
+
+describe('whot: stars count double', () => {
+  it('a card is worth its number, a star twice that, and Whot 20', () => {
+    expect(whot.cardValue(c(1, 'star', 5))).toBe(10);
+    expect(whot.cardValue(c(2, 'circle', 5))).toBe(5);
+    expect(whot.cardValue(c(3, 'whot', 20))).toBe(20);
+    expect(whot.score([c(1, 'star', 5), c(2, 'circle', 5)])).toBe(15);
+  });
+  it('a closed market goes to the lower total, counting stars double', () => {
+    // seat 0: 9 + 4 = 13; seat 1: star 7 + star 3 = 20
+    const g = rig([[c(1, 'cross', 4), c(2, 'cross', 9)], [c(3, 'star', 7), c(4, 'star', 3)]], c(50, 'circle', 10), { market: [] });
+    expect(whot.draw(g).winner).toBe(0);
+    // seat 1: star 2 + star 3 = 10 beats 13
+    const h = rig([[c(1, 'cross', 4), c(2, 'cross', 9)], [c(3, 'star', 2), c(4, 'star', 3)]], c(50, 'circle', 10), { market: [] });
+    expect(whot.draw(h).winner).toBe(1);
   });
 });
 

@@ -11,6 +11,7 @@ import { playCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
 import { RollDie } from './RollDie';
 import { SEAT_COLORS, SnakesBoard } from './SnakesBoard';
+import { BackLink } from '@/components/BackLink';
 
 const BOT_MS = 900;
 export const RULES = ['snakes.r.move', 'snakes.r.jump', 'snakes.r.six', 'snakes.r.win'] as const;
@@ -73,7 +74,7 @@ export default function SnakesGame() {
           {saved && <button className="btn orange" onClick={() => { setSeats(saved.seats); setCount(saved.g.pos.length); setGame({ id: saved.id, g: saved.g }); }}>{t('ludo.continue')}</button>}
           <button className={saved ? 'btn ghost' : 'btn orange'} onClick={start}>{t('ludo.start')}</button>
           <Link href="/online#snakes" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
-          <Link href="/" className="btn ghost">{t('common.back')}</Link>
+          <BackLink fallback="/" className="btn ghost">{t('common.back')}</BackLink>
         </div>
       </main>
     );
@@ -85,7 +86,7 @@ export default function SnakesGame() {
   return (
     <main className="screen light" aria-label={t('snakes.title')}>
       <header className="lg-top">
-        <Link href="/" className="btn ghost small">{t('common.back')}</Link>
+        <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
         <h1>{t('snakes.title')}</h1>
         <button className="btn ghost small" onClick={() => { setSaved(g.winner === null ? { ...game, seats } : null); setGame(null); }}>{t('ludo.new')}</button>
       </header>

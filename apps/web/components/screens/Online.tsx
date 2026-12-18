@@ -28,6 +28,7 @@ import type { LimitInfo } from '@lagos/engine';
 import { TokenBadge } from '../TokenIcon';
 import { RULES } from '../AyoGame';
 import { RULES as SNAKES_RULES } from '../SnakesGame';
+import { BackLink } from '@/components/BackLink';
 
 const CASH = [1000, 1500, 2500];
 const NAME_MAX = 14;
@@ -87,7 +88,7 @@ export function OnlineScreen() {
         <button className="btn orange" onClick={create}>{t('online.create')}</button>
         <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.joinCode')}</Link>
         {(game === 'draughts' || game === 'whot') && <Link href="/tournament" className="link">{t('tour.link')}</Link>}
-        <Link href={gameHome(game)} className="link">{t('common.back')}</Link>
+        <BackLink fallback={gameHome(game)} className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -202,7 +203,7 @@ export function JoinScreen({ initialCode = '', game = null }: { initialCode?: st
       <PublicRooms onJoin={(c) => { if (name.trim()) go(c); else setCode(c); }} />
       <NameField value={name} onChange={setName} />
       <button className="btn orange spacer" disabled={!isCode(code)} onClick={() => go(code)}>{t('join.button')}</button>
-      <Link href="/online" className="link">{t('common.back')}</Link>
+      <BackLink fallback="/online" className="link">{t('common.back')}</BackLink>
     </main>
   );
 }
@@ -386,7 +387,7 @@ export function LimitScreen({ limit }: { limit?: LimitInfo }) {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={busy} onClick={() => void watch()}>{busy ? t('limit.adBusy') : t('limit.ad')}</button>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <Link href="/" className="link">{t('common.back')}</Link>
+        <BackLink fallback="/" className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -402,7 +403,7 @@ export function GuestLimitScreen() {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <Link href="/" className="link">{t('common.back')}</Link>
+        <BackLink fallback="/" className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -417,7 +418,7 @@ export function RoomProblem({ error, code }: { error: RoomError; code: string })
       <p>{t('room.signInText')}</p>
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
-        <Link href="/" className="link">{t('common.back')}</Link>
+        <BackLink fallback="/" className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );

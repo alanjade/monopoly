@@ -9,6 +9,7 @@ import '@fontsource/space-grotesk/latin-700.css';
 import '@fontsource/space-grotesk/latin-ext-600.css';
 import '@fontsource/space-grotesk/latin-ext-700.css';
 import './globals.css';
+import { NavTracker } from '@/components/NavTracker';
 import { SettingsApplier } from '@/components/SettingsApplier';
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body><SettingsApplier /><div id="sr-live" className="sr-only" role="status" aria-live="polite" />{children}</body>
+      <body><SettingsApplier /><NavTracker /><div id="sr-live" className="sr-only" role="status" aria-live="polite" />{children}</body>
     </html>
   );
 }

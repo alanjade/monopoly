@@ -10,6 +10,7 @@ import { useT } from '@/lib/use-t';
 import { AyoBoard, moveCue, sowFrames, useFrames } from './AyoBoard';
 import type { Frame } from './AyoBoard';
 import { AyoTutorial } from './AyoTutorial';
+import { BackLink } from '@/components/BackLink';
 
 export { sowFrames };
 
@@ -118,7 +119,7 @@ export default function AyoGame() {
           <button className="btn orange" onClick={start}>{t('draughts.start')}</button>
           <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setLearning(true)}>{t('ludo.learn')}</button>
           <Link href="/online#ayo" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
-          <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
+          <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
         </div>
       </main>
     );

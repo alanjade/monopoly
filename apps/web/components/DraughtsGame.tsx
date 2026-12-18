@@ -13,6 +13,7 @@ import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
 import { DraughtsBoard, SIDE_COLOR } from './DraughtsBoard';
 import { DraughtsTutorial } from './DraughtsTutorial';
+import { BackLink } from '@/components/BackLink';
 
 type T = ReturnType<typeof useT>;
 const BOT_MS = 650;
@@ -134,7 +135,7 @@ function Setup({ setup, setSetup, onStart, onLearn, t }: { setup: DraughtsSetup;
         <button className="btn orange" onClick={onStart}>{t('draughts.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#draughts" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
-        <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
+        <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -222,7 +223,7 @@ export default function DraughtsGame() {
         <div className="btns spacer" style={{ flexDirection: 'column' }}>
           <button className="btn orange" autoFocus onClick={() => setScreen('play')}>{t('draughts.continue')}</button>
           <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => { clearDraughts(); setScreen('setup'); }}>{t('draughts.new')}</button>
-          <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
+          <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
         </div>
       </main>
     );
@@ -257,7 +258,7 @@ export default function DraughtsGame() {
   return (
     <main className="screen dark draughts-theme draughts-screen" aria-label={t('draughts.title')}>
       <header className="lg-top">
-        <Link href="/" className="btn ghost small">{t('common.back')}</Link>
+        <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
         <h1>{t('draughts.title')}</h1>
         <button className="btn ghost small" onClick={() => { clearDraughts(); setScreen('setup'); }}>{t('draughts.new')}</button>
       </header>

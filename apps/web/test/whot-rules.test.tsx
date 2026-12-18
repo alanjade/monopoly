@@ -54,7 +54,7 @@ it('a guest sees the rules but gets no switches', () => {
   expect(screen.getByText(/defends it/)).toBeTruthy();
   cleanup();
   guest();
-  expect(screen.getByText(/cannot play your last card/)).toBeTruthy();
+  expect(screen.getByText(/does not win: you pick one more card/)).toBeTruthy();
   expect(screen.queryByText(/shuffled back in/)).toBeNull();
 });
 

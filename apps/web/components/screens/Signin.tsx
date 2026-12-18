@@ -7,6 +7,7 @@ import { AuthError, authConfigured, cleanEmail, isEmail, requestCode, verifyCode
 import { syncProfile } from '@/lib/cloud';
 import { useT } from '@/lib/use-t';
 import type { Key } from '@/lib/i18n';
+import { BackLink } from '@/components/BackLink';
 
 /** "Save your progress": email a one-time code, type it in, and the record follows you to other phones. Guests skip it. */
 export function SigninScreen() {
@@ -30,7 +31,7 @@ export function SigninScreen() {
       <main className="screen dark" style={{ paddingTop: 44 }} aria-label={t('signin.title')}>
         <h1>{t('signin.title')}</h1>
         <p>{t('signin.off')}</p>
-        <div className="spacer"><Link href="/profile" className="btn orange">{t('common.back')}</Link></div>
+        <div className="spacer"><BackLink fallback="/profile" className="btn orange">{t('common.back')}</BackLink></div>
       </main>
     );
   }

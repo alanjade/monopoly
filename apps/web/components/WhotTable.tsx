@@ -170,7 +170,8 @@ export function whotLast(v: WhotView, names: string[], t: T): string {
   const ev = v.last;
   if (!ev) return '';
   const what = whotMove(ev, names, t);
-  return ev.missed ? `${what} ${t('whot.ev.missed', { name: names[ev.seat] ?? '', n: ev.missed })}` : what;
+  const extra = ev.extra ? ` ${t('whot.ev.extra', { name: names[ev.seat] ?? '', n: ev.extra })}` : '';
+  return ev.missed ? `${what}${extra} ${t('whot.ev.missed', { name: names[ev.seat] ?? '', n: ev.missed })}` : `${what}${extra}`;
 }
 
 function whotMove(ev: NonNullable<WhotView['last']>, names: string[], t: T): string {

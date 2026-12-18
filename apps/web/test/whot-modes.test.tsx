@@ -179,7 +179,7 @@ describe('Whot! game modes: online', () => {
     act(() => { vi.advanceTimersByTime(800); });
     const dlg = screen.getByRole('dialog', { name: 'Amaka wins!' });
     const rows = Array.from(dlg.querySelectorAll('.wstandings li')).map((li) => li.textContent);
-    expect(rows).toEqual(['1stAmaka7 in hand', '2ndBisi7 in hand', '3rdTunde33 in hand']);
+    expect(rows).toEqual(['1stAmaka14 in hand', '2ndBisi14 in hand', '3rdTunde33 in hand']);
     expect(dlg.querySelector('li.me .wname')!.textContent).toBe('Amaka');
     cleanup();
 
@@ -194,7 +194,7 @@ describe('Whot! game modes: online', () => {
     render(<WhotOnline {...props} room={finish} me={1} />);
     act(() => { vi.advanceTimersByTime(800); });
     const f = screen.getByRole('dialog', { name: 'Bisi wins!' });
-    expect(Array.from(f.querySelectorAll('.wstandings li')).map((li) => li.textContent)).toEqual(['1stBisiWent out', '2ndTundeWent out', '3rdAmaka7 in hand']);
+    expect(Array.from(f.querySelectorAll('.wstandings li')).map((li) => li.textContent)).toEqual(['1stBisiWent out', '2ndTundeWent out', '3rdAmaka14 in hand']);
   });
 });
 
