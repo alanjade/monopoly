@@ -73,7 +73,7 @@ const BOT_NAMES = ['You', 'Bisi'];
 /** A name the player typed, or nothing if it is one of the stand-ins (which are for playing the bot). */
 const own = (n: string) => (BOT_NAMES.includes(n) ? '' : n);
 
-function Setup({ setup, setSetup, onStart, onLearn, t }: { setup: DraughtsSetup; setSetup: (s: DraughtsSetup) => void; onStart: () => void; onLearn: () => void; t: T }) {
+function Setup({ setup, setSetup, onStart, onContinue, onLearn, t }: { setup: DraughtsSetup; setSetup: (s: DraughtsSetup) => void; onStart: () => void; onContinue: (() => void) | null; onLearn: () => void; t: T }) {
   const set = (patch: Partial<DraughtsSetup>) => setSetup({ ...setup, ...patch });
   const [a, b] = setup.names;
   const rename = (side: Side, name: string) => set({ names: side === 0 ? [name, b] : [a, name] });
@@ -132,7 +132,8 @@ function Setup({ setup, setSetup, onStart, onLearn, t }: { setup: DraughtsSetup;
       </div>
       {setup.vs === 'bot' && <div className="light-levels"><b style={{ fontSize: 14 }}>{t('draughts.level')}</b><LevelPicker level={setup.level} onPick={(level) => set({ level })} t={t} /></div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
-        <button className="btn orange" onClick={onStart}>{t('draughts.start')}</button>
+        {onContinue && <button className="btn orange" onClick={onContinue}>{t('draughts.continue')}</button>}
+        <button className={onContinue ? 'btn ghost' : 'btn orange'} style={onContinue ? { minHeight: 46 } : undefined} onClick={onStart}>{t('draughts.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#draughts" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
         <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
@@ -153,6 +154,8 @@ export default function DraughtsGame() {
   const [showRules, setShowRules] = useState(false);
   const [resigning, setResigning] = useState(false);
   const [showOver, setShowOver] = useState(false);
+  /** Back from an unfinished game to the setup screen: the game is kept and offered as Continue. */
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const saved = loadDraughts();
@@ -232,7 +235,7 @@ export default function DraughtsGame() {
   if (screen === 'learn') return <DraughtsTutorial onDone={() => setScreen('setup')} />;
 
   if (screen === 'setup') {
-    return <Setup setup={setup} setSetup={setSetup} onStart={() => { clearDraughts(); start(); }} onLearn={() => setScreen('learn')} t={t} />;
+    return <Setup setup={setup} setSetup={setSetup} onContinue={paused ? () => { setPaused(false); setScreen('play'); } : null} onStart={() => { setPaused(false); clearDraughts(); start(); }} onLearn={() => setScreen('learn')} t={t} />;
   }
 
   const steps = legalSteps(g);
@@ -258,7 +261,7 @@ export default function DraughtsGame() {
   return (
     <main className="screen dark draughts-theme draughts-screen" aria-label={t('draughts.title')}>
       <header className="lg-top">
-        <button className="btn ghost small" onClick={() => { if (over) { clearDraughts(); setScreen('setup'); } else setScreen('resume'); }}>{t('common.back')}</button>
+        <button className="btn ghost small" onClick={() => { if (over) clearDraughts(); else setPaused(true); setScreen('setup'); }}>{t('common.back')}</button>
         <h1>{t('draughts.title')}</h1>
         <button className="btn ghost small" onClick={() => { clearDraughts(); setScreen('setup'); }}>{t('draughts.new')}</button>
       </header>
