@@ -1,9 +1,9 @@
 /**
- * "Last place out" tournaments for Whot!: everyone left sits at a table of up to four, plays one game, and the player who
+ * "Last place out" tournaments for Whot!: everyone left sits at a table of up to eight, plays one game, and the player who
  * finishes last at each table is out. Survivors are shuffled into new tables until one player is left. Pure functions: the
  * server holds the state, opens a room per table and reports the rankings here.
  */
-export const TABLE_MAX = 4;
+export const TABLE_MAX = 8;
 
 export interface Table {
   players: string[];
@@ -24,7 +24,7 @@ const shuffle = <T>(xs: T[], rand: () => number): T[] => {
   return a;
 };
 
-/** Tables as even as possible, at most four seats each and never fewer than two (except one player alone). */
+/** Tables as even as possible, at most eight seats each and never fewer than two (except one player alone). */
 export function deal(ids: string[], rand: () => number): Table[] {
   const order = shuffle(ids, rand);
   const count = Math.max(1, Math.ceil(order.length / TABLE_MAX));

@@ -473,7 +473,7 @@ describe('RoomCore', () => {
       const h = harness(undefined, extra); await h.core.setCode('WHO234');
       const host = h.connect(); await host.say({ t: 'hello', name: 'Tunde', create: true, game: 'whot', public: true });
       const ps = [host];
-      for (const name of ['Amaka', 'Bisi', 'Chidi'].slice(0, players - 1)) {
+      for (const name of ['Amaka', 'Bisi', 'Chidi', 'Dayo', 'Efe', 'Funmi', 'Gbenga'].slice(0, players - 1)) {
         const p = h.connect(); await p.say({ t: 'hello', name }); await p.say({ t: 'ready', ready: true }); ps.push(p);
       }
       return { h, host, ps };
@@ -482,9 +482,9 @@ describe('RoomCore', () => {
     const viewOf = (p: P) => p.last('wstate')!.v;
     const stored = (h: ReturnType<typeof harness>) => h.data.get('wstate') as whot.Whot;
 
-    it('is listed as Whot! for four players, and refuses a fifth', async () => {
-      const { h, host } = await whotRoom(4);
-      expect(host.last('lobby')?.lobby).toMatchObject({ game: 'whot', max: 4 });
+    it('is listed as Whot! for eight players, and refuses a ninth', async () => {
+      const { h, host } = await whotRoom(8);
+      expect(host.last('lobby')?.lobby).toMatchObject({ game: 'whot', max: 8 });
       expect(h.listed.size).toBe(0); // full, so no longer listed
       const late = h.connect(); await late.say({ t: 'hello', name: 'Late' });
       expect(late.last('error')?.code).toBe('full');

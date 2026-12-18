@@ -21,7 +21,7 @@ import { BackLink } from '@/components/BackLink';
 const BOT_MS = 900;
 /** Knockout, when nobody at the phone is still in: how long the round summary shows before the next round is dealt. */
 const ROUND_MS = 2500;
-const PLAYER_COUNTS = [2, 3, 4] as const;
+const PLAYER_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;
 type T = ReturnType<typeof useT>;
 
 

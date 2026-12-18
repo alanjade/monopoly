@@ -27,14 +27,14 @@ describe('Whot! game modes: one phone', () => {
   it('has Classic, Knockout rounds and Finish order on the setup screen, and explains the one picked', () => {
     render(<WhotGame />);
     expect(mode('Classic').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.queryByText(/need 3 or 4 players/)).toBeNull();
+    expect(screen.queryByText(/need 3 or more players/)).toBeNull();
     expect(screen.getByText(/Play your last card to win/)).toBeTruthy();
     fireEvent.click(mode('Knockout rounds'));
     expect(mode('Knockout rounds').getAttribute('aria-pressed')).toBe('true');
     expect(mode('Classic').getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText(/The player holding the most is knocked out/)).toBeTruthy();
     expect(screen.queryByText(/Play your last card to win/)).toBeNull();
-    expect(screen.getByText(/need 3 or 4 players/)).toBeTruthy();
+    expect(screen.getByText(/need 3 or more players/)).toBeTruthy();
     fireEvent.click(mode('Finish order'));
     expect(screen.getByText(/last player still holding cards comes last/)).toBeTruthy();
     fireEvent.click(mode('Classic'));

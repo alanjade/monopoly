@@ -28,7 +28,7 @@ const withMode = (rules: WhotRules, mode: Mode): WhotRules => {
   return mode === 'classic' ? next : { ...next, mode };
 };
 
-const PLACES = ['whot.place.1', 'whot.place.2', 'whot.place.3', 'whot.place.4'] as const;
+const PLACES = ['whot.place.1', 'whot.place.2', 'whot.place.3', 'whot.place.4', 'whot.place.5', 'whot.place.6', 'whot.place.7', 'whot.place.8'] as const;
 /** "1st", "2nd", ... for a place counted from 1. */
 export const placeName = (place: number, t: T): string => t(PLACES[Math.min(Math.max(place, 1), PLACES.length) - 1]!);
 

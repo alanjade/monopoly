@@ -85,7 +85,9 @@ export const WHOT = 20;
 export const WHOT_COUNT = 5;
 export const DEAL = 6;
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 4;
+export const MAX_PLAYERS = 8;
+/** Cards dealt to each player: fewer at a big table, so the market is never emptied by the deal (8 players: 32 cards dealt of 54). */
+export const dealSize = (players: number): number => (players <= 4 ? DEAL : players <= 6 ? 5 : 4);
 
 export const buildDeck = (): Card[] => {
   const cards: Card[] = [];
@@ -179,7 +181,7 @@ export function newGame(players = 2, seed = 1, rules: WhotRules = CLASSIC): Whot
   if (!Number.isInteger(players) || players < MIN_PLAYERS || players > MAX_PLAYERS) throw new Error('players');
   const [market, s] = shuffle(buildDeck(), seed);
   const hands: Card[][] = Array.from({ length: players }, () => []);
-  for (let r = 0; r < DEAL; r++) for (let p = 0; p < players; p++) hands[p]!.push(market.pop()!);
+  for (let r = 0; r < dealSize(players); r++) for (let p = 0; p < players; p++) hands[p]!.push(market.pop()!);
   // Turn over a plain card to start: specials go back under the market.
   let top = market.pop()!;
   while (isSpecial(top)) { market.unshift(top); top = market.pop()!; }
@@ -401,7 +403,7 @@ export function nextRound(g: Whot): Whot {
   const [market, s] = shuffle(buildDeck(), x.seed);
   const hands: Card[][] = Array.from({ length: x.players }, () => []);
   const seats = active(x);
-  for (let r = 0; r < DEAL; r++) for (const p of seats) hands[p]!.push(market.pop()!);
+  for (let r = 0; r < dealSize(x.players); r++) for (const p of seats) hands[p]!.push(market.pop()!);
   let top = market.pop()!;
   while (isSpecial(top)) { market.unshift(top); top = market.pop()!; }
   let starter = x.starter ?? 0;
