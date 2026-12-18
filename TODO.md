@@ -62,7 +62,7 @@
 ## Tournaments
 - [ ] Match-ready notice only works while the tournament page is open in a tab; a closed app or a phone in a pocket needs push notifications (the Android app could do this)
 - [x] The match-ready countdown uses the server's clock: the tournament reply carries `now`, the page works out the phone's skew (middle of the round trip) and counts down to `due` by server time. A phone with the wrong time shows the right minutes; the forfeit itself was always the server's. Tested in `test/tournament.test.tsx`
-- [ ] Never run on a real Worker: `TOURNAMENT_ADMINS` (comma separated account ids) must be set before anyone can create or start one, and the `TOURNAMENT` Durable Object binding has not been deployed yet
+- [ ] Tournaments have never run on a real Worker: the `TOURNAMENT` Durable Object binding and its migration (`v3`) are in `wrangler.toml` but not deployed, and the `TOURNAMENT_ADMINS` repository variable (Supabase account ids, comma separated) must be set per environment (see `docs/deploy.md`, step 4) before anyone can create or start one. They also need the three `SUPABASE_` values, or the page says accounts are off
 - [x] Draughts tournaments: the organiser picks the mode (Classic, Naija, International, Brazilian, Russian, Pool, Canadian) on the create form; the mode shows under the tournament title. Tested in `test/tournament.test.tsx`. The mode names reuse `draughts.mode.*`, so no new strings
 - [ ] Native-speaker read of the `tour.*` strings in Pidgin, Yorùbá, Igbo and Hausa (first drafts, written by me; the words for knockout, bye, tiebreak and quarter-final need the most care)
 

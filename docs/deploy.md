@@ -61,6 +61,10 @@ Repository, Settings, Secrets and variables, Actions:
   - `ROOMS_URL`: the `wss://` address from step 1 (production gets its own, without `-staging`).
   - `WEB_ORIGIN`: the site address from step 2, no trailing slash. Only this site may open rooms from a browser (`ALLOWED_ORIGINS` in the Worker). Production refuses to deploy without it.
 
+- Optional, to turn on accounts, the daily limit and tournaments on the Worker (each can differ between staging and production):
+  - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the repository secret `SUPABASE_SERVICE_KEY` (see `docs/limits.md`). Tournaments identify players by account, so without all three the tournament page answers "accounts off".
+  - `TOURNAMENT_ADMINS`: the account ids of the people allowed to create and start tournaments, comma separated. Find an id in Supabase, Authentication, Users (the UID column). Left empty, nobody can create one; players can still join tournaments that exist. Changing it takes effect on the next deploy.
+
 Then:
 
 - Every push to `main` runs the tests and deploys **staging**, then smoke-tests it.

@@ -7,6 +7,7 @@
 # environment (Settings > Environments > staging / production) two variables:
 #   ROOMS_URL   e.g. wss://lagos-tycoon-rooms-staging.<account>.workers.dev
 #   WEB_ORIGIN  e.g. https://lagos-tycoon-git-main-<you>.vercel.app   (the site allowed to open rooms; no trailing slash)
+# Optional: SUPABASE_URL, SUPABASE_ANON_KEY (+ secret SUPABASE_SERVICE_KEY), FREE_ONLINE_GAMES, REQUIRE_SIGN_IN, TOURNAMENT_ADMINS (docs/deploy.md, docs/limits.md)
 name: deploy
 on:
   push:
@@ -66,6 +67,8 @@ jobs:
           if [ -n "${{ vars.SUPABASE_ANON_KEY }}" ]; then ARGS+=(--var "SUPABASE_ANON_KEY:${{ vars.SUPABASE_ANON_KEY }}"); fi
           if [ -n "${{ vars.FREE_ONLINE_GAMES }}" ]; then ARGS+=(--var "FREE_ONLINE_GAMES:${{ vars.FREE_ONLINE_GAMES }}"); fi
           if [ -n "${{ vars.REQUIRE_SIGN_IN }}" ]; then ARGS+=(--var "REQUIRE_SIGN_IN:${{ vars.REQUIRE_SIGN_IN }}"); fi
+          # Who may create and start tournaments (Supabase account ids, comma separated). Optional; empty means nobody can.
+          if [ -n "${{ vars.TOURNAMENT_ADMINS }}" ]; then ARGS+=(--var "TOURNAMENT_ADMINS:${{ vars.TOURNAMENT_ADMINS }}"); fi
           npx wrangler deploy --name "$NAME" "${ARGS[@]}"
           if [ -n "$SUPABASE_SERVICE_KEY" ]; then printf %s "$SUPABASE_SERVICE_KEY" | npx wrangler secret put SUPABASE_SERVICE_KEY --name "$NAME"; fi
       - name: Smoke test

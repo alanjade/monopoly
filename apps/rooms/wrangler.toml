@@ -14,6 +14,10 @@ FREE_ONLINE_GAMES = "5"
 REQUIRE_SIGN_IN = ""
 # "test" lets the stand-in ad button give a bonus game. Leave it "off" in production until a real rewarded ad is wired in.
 AD_REWARD = "off"
+# Tournaments: Supabase account ids (comma separated) allowed to create and start them. Empty means nobody can, and players can still join
+# ones that exist. Tournaments also need the three SUPABASE_ values above, because they identify players by account.
+# Set it with --var TOURNAMENT_ADMINS:<id>,<id> (the deploy workflow does this from a repo variable).
+TOURNAMENT_ADMINS = ""
 
 [[durable_objects.bindings]]
 name = "ROOM"
@@ -33,7 +37,7 @@ class_name = "Registry"
 tag = "v2"
 new_sqlite_classes = ["Registry"]
 
-# Tournaments: one object each. TOURNAMENT_ADMINS (account ids, comma separated) may create and start them.
+# Tournaments: one object each (TOURNAMENT_ADMINS, above, says who may create and start them).
 [[durable_objects.bindings]]
 name = "TOURNAMENT"
 class_name = "TournamentObject"
