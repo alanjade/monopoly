@@ -141,6 +141,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, m
         <button className="btn orange" disabled={!anyHuman} onClick={onStart}>{t('ludo.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#ludo" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
+        <Link href="/host?game=ludo" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
         <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
       </div>
     </main>

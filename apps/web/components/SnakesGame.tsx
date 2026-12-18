@@ -74,6 +74,7 @@ export default function SnakesGame() {
           {saved && <button className="btn orange" onClick={() => { setSeats(saved.seats); setCount(saved.g.pos.length); setGame({ id: saved.id, g: saved.g }); }}>{t('ludo.continue')}</button>}
           <button className={saved ? 'btn ghost' : 'btn orange'} onClick={start}>{t('ludo.start')}</button>
           <Link href="/online#snakes" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
+          <Link href="/host?game=snakes" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
           <BackLink fallback="/" className="btn ghost">{t('common.back')}</BackLink>
         </div>
       </main>

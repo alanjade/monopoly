@@ -46,6 +46,11 @@ describe('Whot! screen', () => {
     expect(handButtons()).toHaveLength(6);
   });
 
+  it('offers hosting on Wi-Fi or a hotspot, for this game', () => {
+    render(<WhotGame />);
+    expect(screen.getByRole('link', { name: 'Host on Wi-Fi or hotspot' }).getAttribute('href')).toBe('/host?game=whot');
+  });
+
   it('picks from the market, then a bot takes its turn', () => {
     vi.useFakeTimers();
     start();

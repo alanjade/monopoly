@@ -119,6 +119,7 @@ export default function AyoGame() {
           <button className="btn orange" onClick={start}>{t('draughts.start')}</button>
           <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setLearning(true)}>{t('ludo.learn')}</button>
           <Link href="/online#ayo" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
+          <Link href="/host?game=ayo" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
           <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
         </div>
       </main>

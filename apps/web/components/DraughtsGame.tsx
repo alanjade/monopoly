@@ -136,6 +136,7 @@ function Setup({ setup, setSetup, onStart, onContinue, onLearn, t }: { setup: Dr
         <button className={onContinue ? 'btn ghost' : 'btn orange'} style={onContinue ? { minHeight: 46 } : undefined} onClick={onStart}>{t('draughts.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#draughts" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
+        <Link href="/host?game=draughts" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
         <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
       </div>
     </main>

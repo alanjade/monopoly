@@ -48,6 +48,14 @@ describe('Host screen', () => {
     expect(screen.getByText('Join with code').closest('a')!.getAttribute('href')).toBe('/join');
   });
 
+  it('opened from a game (?game=whot), creates the room in that game and Back returns to it', () => {
+    window.history.pushState({}, '', '/host?game=whot');
+    render(<HostScreen kind="lan" origin="http://192.168.43.1:3000" />);
+    expect(screen.getByText('Create a room').closest('a')!.getAttribute('href')).toBe('/online#whot');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/whot');
+    window.history.pushState({}, '', '/');
+  });
+
   it('on localhost warns that friends cannot reach it and shows no QR code', () => {
     render(<HostScreen kind="loopback" origin="http://localhost:3000" />);
     expect(screen.getByText(/You opened this as localhost/)).toBeTruthy();

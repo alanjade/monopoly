@@ -7,6 +7,9 @@ import type { HostKind } from '@/lib/lan';
 import { QR } from '../QR';
 import { useT } from '@/lib/use-t';
 import { loadNativeOrigin } from '@/lib/native';
+import { BackLink } from '../BackLink';
+
+const GAMES = ['whot', 'ludo', 'draughts', 'snakes', 'ayo'] as const;
 
 /** Put a command or address in <code> inside a translated sentence: the sentence carries {cmd}, which we swap for a marker. */
 const MARK = '\u0001';
@@ -24,6 +27,12 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
   const t = useT();
   const [kind, setKind] = useState<HostKind | null>(forced ?? null);
   const [origin, setOrigin] = useState(forcedOrigin ?? '');
+  /** The game the person came from (`?game=whot`): the room is made, and the QR code opens, in that game. Absent: Lagos Tycoon. */
+  const [game, setGame] = useState<string | null>(null);
+  useEffect(() => {
+    const g = new URLSearchParams(window.location.search).get('game');
+    setGame(GAMES.find((x) => x === g) ?? null);
+  }, []);
   useEffect(() => {
     if (forced) return;
     setKind(hostKind(window.location.hostname));
@@ -42,12 +51,12 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
       {kind === 'lan' && (
         <>
           <div className="card" style={{ textAlign: 'center' }}>
-            <QR text={`${origin}/tycoon`} size={170} label={t('wifi.addrAria', { origin })} />
+            <QR text={game ? `${origin}/online#${game}` : `${origin}/tycoon`} size={170} label={t('wifi.addrAria', { origin })} />
             <p style={{ marginTop: 10 }}>{t('wifi.scan')}</p>
             <b style={{ wordBreak: 'break-all' }}>{origin}</b>
           </div>
           <div className="btns" style={{ flexDirection: 'column' }}>
-            <Link href="/online" className="btn orange">{t('wifi.create')}</Link>
+            <Link href={game ? `/online#${game}` : '/online'} className="btn orange">{t('wifi.create')}</Link>
             <Link href="/join" className="btn ghost" style={{ minHeight: 46 }}>{t('wifi.joinCode')}</Link>
           </div>
         </>
@@ -79,7 +88,7 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
         </div>
       )}
 
-      <div className="btns spacer"><Link href="/tycoon" className="link">{t('common.back')}</Link></div>
+      <div className="btns spacer"><BackLink fallback={game ? `/${game}` : '/tycoon'} className="link">{t('common.back')}</BackLink></div>
     </main>
   );
 }

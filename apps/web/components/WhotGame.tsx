@@ -72,6 +72,7 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
         <button className={onContinue ? 'btn ghost' : 'btn orange'} disabled={cfg.slice(0, count).every((_, i) => isBot(cfg, i))} onClick={onStart}>{t('ludo.start')}</button>
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#whot" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
+        <Link href="/host?game=whot" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
         <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
       </div>
     </main>
