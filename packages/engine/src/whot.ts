@@ -18,8 +18,8 @@ import type { BotLevel } from './bots';
  * House rules (`WhotRules`, chosen when the game starts; the default is the classic game described above):
  *   passOn   off: a 2 or a 5 cannot be passed on, whoever is hit picks the whole pile
  *   defend3  on: a 5 played on Pick three defends: nobody picks and play goes on to the next player, instead of passing it on
- *   replenish     on: when the market runs out, the played cards (all but the top one) are shuffled back into it, and the game
- *                 only ends when a player wins (if every card is in a hand, a player picks what there is). Off: the market closes
+ *   replenish     on: when the market runs out, the played cards (all but the top one) are shuffled back into it, but only
+ *                 REFILLS_MAX times in a game or round: after that the market closes like an unrefilled one. Off: the market closes
  *                 the game (see below)
  *   lastCard  on: a play that leaves you with one card must be called ("Last card!"), or you pick two at once
  *
@@ -133,6 +133,8 @@ export interface Whot {
   hands: Card[][];
   /** Draw pile: cards are taken from the end. */
   market: Card[];
+  /** Times the market has been refilled so far (see `REFILLS_MAX`). Absent: none. */
+  refills?: number;
   /** Played cards: the top is the last. */
   pile: Card[];
   turn: number;
@@ -230,16 +232,21 @@ export function bestShape(hand: readonly Card[]): Shape {
   return best;
 }
 
-/** With `replenish` on and the market empty: shuffle the played cards, all but the top one, back into it. */
+/** Times the market is refilled in a game (or a Knockout round), so that a game cannot go on for ever. After that it closes. */
+export const REFILLS_MAX = 2;
+const mayRefill = (g: Whot): boolean => cleanRules(g.rules).replenish === true && (g.refills ?? 0) < REFILLS_MAX;
+
+/** With `replenish` on and the market empty: shuffle the played cards, all but the top one, back into it (up to `REFILLS_MAX` times). */
 function refill(g: Whot): void {
-  if (g.market.length > 0 || g.pile.length < 2 || !cleanRules(g.rules).replenish) return;
+  if (g.market.length > 0 || g.pile.length < 2 || !mayRefill(g)) return;
+  g.refills = (g.refills ?? 0) + 1;
   const top = g.pile.pop()!;
   const [cards, seed] = shuffle(g.pile, g.seed);
   g.market = cards; g.pile = [top]; g.seed = seed;
 }
 
 /** Cards that can still be picked: what is in the market, plus (with `replenish`) the played cards below the top one. */
-const supply = (g: Whot): number => g.market.length + (cleanRules(g.rules).replenish ? Math.max(0, g.pile.length - 1) : 0);
+const supply = (g: Whot): number => g.market.length + (mayRefill(g) ? Math.max(0, g.pile.length - 1) : 0);
 
 /**
  * The market is closed: the lowest hand wins. Classic: the game ends. Knockout: the round ends (the highest hand is knocked out).
@@ -365,7 +372,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   if (card.n === 8) { x.turn = next(x, 2); return x; } // suspension: the next player misses a turn
   if (card.n === 14) {
     // General market: everyone else picks one card, then the player plays again. Too few cards left: the market closes.
-    if (!cleanRules(x.rules).replenish && supply(x) < active(x).length - 1) return close(x, seat);
+    if (supply(x) < active(x).length - 1) return close(x, seat);
     for (let p = 0; p < x.players; p++) if (p !== seat && !isGone(x, p)) take(x, p, 1);
     x.last = { seat, kind: 'market', card, ...(extra ? { extra } : {}) };
     return x;
@@ -384,8 +391,8 @@ export function draw(g: Whot): Whot {
   const x = clone(g);
   const seat = x.turn;
   const owed = x.pick > 0;
-  // With `replenish` the game only ends when someone wins: if every card is in a hand, the player picks what there is (maybe nothing).
-  if (!cleanRules(x.rules).replenish && supply(x) < (owed ? x.pick : 1)) return close(x, seat);
+  // Not enough cards left to pick, even after the refills allowed: the market closes.
+  if (supply(x) < (owed ? x.pick : 1)) return close(x, seat);
   const got = take(x, seat, owed ? x.pick : 1);
   x.last = { seat, kind: owed ? 'penalty' : 'draw', n: got };
   x.pick = 0; x.pickN = null;
@@ -408,7 +415,7 @@ export function nextRound(g: Whot): Whot {
   while (isSpecial(top)) { market.unshift(top); top = market.pop()!; }
   let starter = x.starter ?? 0;
   do { starter = (starter + 1) % x.players; } while (isGone(x, starter));
-  return { ...x, hands, market, pile: [top], turn: starter, starter, want: null, pick: 0, pickN: null, roundEnd: null, round: (x.round ?? 1) + 1, seed: s, last: null };
+  return { ...x, hands, market, pile: [top], turn: starter, starter, want: null, pick: 0, pickN: null, roundEnd: null, round: (x.round ?? 1) + 1, refills: 0, seed: s, last: null };
 }
 
 /**

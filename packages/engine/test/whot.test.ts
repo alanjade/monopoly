@@ -310,14 +310,17 @@ describe('whot: replenishing the market', () => {
     expect(g.hands[0]).toHaveLength(5);
     expect(g.market).toHaveLength(0);
   });
-  it('on, with every card in a hand: the game does not close, the player picks what there is and play moves on', () => {
+  it('on, with every card in a hand: the market closes and the lowest hand wins', () => {
     const g = whot.draw(spent({ rules, pile: [c(50, 'circle', 4)] }));
-    expect(g.winner).toBeNull();
-    expect(g.turn).toBe(1);
+    expect(g.winner).toBe(0);
     expect(g.hands[0]).toHaveLength(2);
     const owing = whot.draw(spent({ rules, market: [c(100, 'star', 3)], pile: [c(50, 'circle', 4)], pick: 3, pickN: 2 }));
-    expect(owing.winner).toBeNull();
-    expect(owing.hands[0]).toHaveLength(3);
+    expect(owing.winner).toBe(0);
+    expect(owing.hands[0]).toHaveLength(2);
+  });
+  it('on: after the second refill the market closes instead of refilling again', () => {
+    expect(whot.draw(spent({ rules, refills: whot.REFILLS_MAX - 1 })).refills).toBe(whot.REFILLS_MAX);
+    expect(whot.draw(spent({ rules, refills: whot.REFILLS_MAX })).winner).toBe(0);
   });
   it('on: a General market short of cards takes them from the played pile and the game goes on', () => {
     const g = rig([[c(1, 'circle', 14), c(2, 'cross', 7)], [c(3, 'star', 3)], [c(6, 'star', 1)]], c(50, 'circle', 4), { rules, market: [c(100, 'star', 3)], pile: [c(50, 'circle', 4)] });
@@ -325,7 +328,7 @@ describe('whot: replenishing the market', () => {
     expect(after.winner).toBeNull();
     expect(after.hands.map((h) => h.length)).toEqual([1, 2, 2]); // the market's one card, then the card under the 14
     const bare = rig([[c(1, 'circle', 14), c(2, 'cross', 7)], [c(3, 'star', 3)], [c(6, 'star', 1)]], c(50, 'circle', 4), { rules, market: [], pile: [c(1, 'circle', 14)] });
-    expect(whot.draw(bare).winner).toBeNull();
+    expect(whot.draw(bare).winner).not.toBeNull(); // nothing left anywhere
   });
 });
 
