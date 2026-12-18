@@ -158,3 +158,4 @@
 - [ ] Whot! reworded `whot.r.noSpecialOut`, new `whot.ev.extra` and the "stars count double" note are English in Pidgin, Yorùbá, Igbo and Hausa for now and need translating
 - [ ] Whot! last card: confirm the rule as you play it: with the optional "Last card" house rule the player holds one card after the extra pick, so must still call it; and that the extra card comes from the played pile (random) when the market is empty
 - [x] Back from a game table (Whot, Draughts, Ludo) goes to the screen before it: the setup screen, which offers Continue (Draughts setup now has a Continue button too), with the game kept; a finished game is cleared. Back on those setup screens then leaves to the games list as before
+- [x] Lagos Tycoon (the Monopoly game): Profile and Settings buttons removed from its home screen (`Home.tsx`) and Settings removed from its pause menu (`Menu.tsx`). The game list still has both, and the `/profile` and `/settings` pages are untouched

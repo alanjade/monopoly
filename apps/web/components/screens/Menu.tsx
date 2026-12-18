@@ -27,7 +27,6 @@ export function PauseScreen({ state, seat, canManage, onResume, onLog, onDeck, o
       <p>{t('pause.sub', { round: state.round, name: state.players[seat]!.name })}</p>
       <div className="card">
         <Link href="/rules" className="row" style={row}><span style={{ flex: 1 }}>{t('pause.rules')}</span><b aria-hidden="true">›</b></Link>
-        <Link href="/settings" className="row" style={row}><span style={{ flex: 1 }}>{t('pause.settings')}</span><b aria-hidden="true">›</b></Link>
         <button className="row" style={row} onClick={onLog}><span style={{ flex: 1 }}>{t('pause.log')}</span><b aria-hidden="true">›</b></button>
         <button className="row" style={row} onClick={onDeck}><span style={{ flex: 1 }}>{t('pause.deck')}</span><b aria-hidden="true">›</b></button>
         {canManage && <button className="row" style={row} onClick={onManage}><span style={{ flex: 1 }}>{t('pause.properties')}</span><b aria-hidden="true">›</b></button>}
