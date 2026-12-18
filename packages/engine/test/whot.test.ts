@@ -253,9 +253,15 @@ describe('whot: a special card as the last card', () => {
     expect(h.turn).toBe(1);
     expect(h.pick).toBeGreaterThan(0);
   });
-  it('with an empty market there is nothing to pick, so the player goes out', () => {
-    const g = rig([[c(2, 'circle', 8)], [c(7, 'cross', 3)]], top, { market: [] });
-    expect(whot.play(g, 2).winner).toBe(0);
+  it('with an empty market the player is given a random played card instead, and does not win', () => {
+    const g = rig([[c(2, 'circle', 8)], [c(7, 'cross', 3)]], top, { market: [], pile: [c(60, 'cross', 9), c(61, 'square', 6), top] });
+    const h = whot.play(g, 2);
+    expect(h.winner).toBeNull();
+    expect(h.hands[0]).toHaveLength(1);
+    expect([60, 61]).toContain(h.hands[0]![0]!.id);
+    expect(h.last?.extra).toBe(1);
+    expect(h.hands.flat().length + h.market.length + h.pile.length).toBe(2 + 3);
+    expect(whot.topCard(h).id).toBe(2);
   });
   it('is fine while other cards remain', () => {
     const g = rig([[c(2, 'circle', 8), c(3, 'circle', 7)], [c(7, 'cross', 3), c(8, 'cross', 4)]], top);

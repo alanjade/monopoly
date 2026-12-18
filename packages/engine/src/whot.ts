@@ -295,6 +295,15 @@ function take(g: Whot, seat: number, n: number): number {
   return got;
 }
 
+/** The market has nothing left: a random card from the played ones under the top card goes to the seat. Returns how many were taken. */
+function takeRandom(g: Whot, seat: number): number {
+  if (g.pile.length < 2) return 0;
+  const [v, s] = nextRandom(g.seed); g.seed = s;
+  const i = Math.floor(v * (g.pile.length - 1));
+  g.hands[seat]!.push(g.pile.splice(i, 1)[0]!);
+  return 1;
+}
+
 /** The seat resigned. */
 const isOut = (g: Whot, p: number): boolean => g.out?.[p] === true;
 /** The seat is no longer playing: it resigned, went out (Finish order) or was knocked out (Knockout). */
@@ -341,7 +350,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   // A special card may be the last card played, but it does not win: the player picks one more from the market and plays on.
   // (If there is nothing left to pick, the player goes out.)
   let extra = 0;
-  if (x.hands[seat]!.length === 0 && noOut(card)) { extra = take(x, seat, 1); if (extra > 0) x.last.extra = extra; }
+  if (x.hands[seat]!.length === 0 && noOut(card)) { extra = take(x, seat, 1) || takeRandom(x, seat); if (extra > 0) x.last.extra = extra; }
 
   if (card.shape === 'whot') {
     x.want = want && SHAPES.includes(want) ? want : bestShape(x.hands[seat]!);

@@ -291,6 +291,7 @@ export default function LudoGame() {
         <div className="spacer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <button className="btn orange" onClick={() => resume(saved)}>{t('ludo.continue')}</button>
           <button className="btn ghost" onClick={() => { clearLudo(); setSaved(null); setScreen('setup'); }}>{t('ludo.new')}</button>
+          <BackLink fallback="/" className="btn ghost">{t('common.back')}</BackLink>
         </div>
       </main>
     );
@@ -317,7 +318,7 @@ export default function LudoGame() {
   return (
     <main className="screen dark ludo-theme ludo-screen" aria-label={t('ludo.title')}>
       <header className="lg-top">
-        <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
+        <button className="btn ghost small" onClick={() => { if (g.winner === null) { const s = loadLudo(); setSaved(s); setScreen(s ? 'resume' : 'setup'); } else { clearLudo(); setSaved(null); setScreen('setup'); } }}>{t('common.back')}</button>
         <h1>{t('ludo.title')}</h1>
         <button className="btn ghost small" onClick={() => { clearLudo(); setScreen('setup'); }}>{t('ludo.new')}</button>
       </header>

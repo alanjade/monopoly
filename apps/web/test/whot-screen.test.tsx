@@ -38,6 +38,14 @@ describe('Whot! screen', () => {
     }
   });
 
+  it('Back from the table goes to the setup screen before it, and the game can be continued', () => {
+    start();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Whot!' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
+    expect(handButtons()).toHaveLength(6);
+  });
+
   it('picks from the market, then a bot takes its turn', () => {
     vi.useFakeTimers();
     start();

@@ -176,6 +176,12 @@ export default function WhotGame() {
     setScreen('play');
   };
 
+  /** Back from the table: the screen before it, the setup screen, with the game kept to Continue (a finished game is cleared). */
+  const toSetup = () => {
+    if (g.winner === null) setSaved(loadWhot()); else { clearWhot(); setSaved(null); }
+    setScreen('setup');
+  };
+
   // The clock on the person's move. Out of time, the move is played for them the way a balanced bot would play it.
   const clock = useCountdown(moveSeconds, `${g.turn}:${g.pick}:${g.pile.length}:${g.market.length}:${g.hands[g.turn]?.length ?? 0}`, moveSeconds > 0 && mine && !showRules, () => {
     setTimeUp(t('ludo.timeUp', { name: name(g.turn) }));
@@ -199,7 +205,7 @@ export default function WhotGame() {
     return (
       <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
         <header className="lg-top">
-          <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
+          <button className="btn ghost small" onClick={toSetup}>{t('common.back')}</button>
           <h1>{t('whot.title')}</h1>
           <button className="btn ghost small" onClick={() => { clearWhot(); setScreen('setup'); setSaved(null); }}>{t('ludo.new')}</button>
         </header>
@@ -215,7 +221,7 @@ export default function WhotGame() {
   return (
     <main className="screen dark whot-theme whot-screen" aria-label={t('whot.title')}>
       <header className="lg-top">
-        <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
+        <button className="btn ghost small" onClick={toSetup}>{t('common.back')}</button>
         <h1>{t('whot.title')}</h1>
         <button className="btn ghost small" onClick={() => { clearWhot(); setScreen('setup'); setSaved(null); }}>{t('ludo.new')}</button>
       </header>

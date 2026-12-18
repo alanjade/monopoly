@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -149,7 +149,7 @@ describe('after a game ends', () => {
     expect(over.textContent).toContain('You wins!');
     expect(over.querySelector('a')).toBeNull();          // no link out to the games list
     expect(Array.from(over.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Play again', 'Back']);
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(over).getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('heading', { name: 'Set up Ludo' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/'); // the games list is one more Back from here
   });

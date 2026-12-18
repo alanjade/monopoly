@@ -258,7 +258,7 @@ export default function DraughtsGame() {
   return (
     <main className="screen dark draughts-theme draughts-screen" aria-label={t('draughts.title')}>
       <header className="lg-top">
-        <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
+        <button className="btn ghost small" onClick={() => { if (over) { clearDraughts(); setScreen('setup'); } else setScreen('resume'); }}>{t('common.back')}</button>
         <h1>{t('draughts.title')}</h1>
         <button className="btn ghost small" onClick={() => { clearDraughts(); setScreen('setup'); }}>{t('draughts.new')}</button>
       </header>
