@@ -22,6 +22,16 @@ describe('Whot! screen', () => {
     expect(screen.getByDisplayValue('Zainab')).toBeTruthy();
   });
 
+  it('starts a game with eight players, four cards each', () => {
+    render(<WhotGame />);
+    fireEvent.click(screen.getByRole('button', { name: '8 players' }));
+    expect(screen.getByDisplayValue('Folake')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(handButtons()).toHaveLength(4);
+    expect(loadWhot()?.g.players).toBe(8);
+    expect(document.querySelectorAll('.wopps > *')).toHaveLength(7);
+  });
+
   it('deals six cards, saves the game, and lets only matching cards be played', () => {
     start();
     expect(handButtons()).toHaveLength(6);
@@ -148,7 +158,7 @@ describe('Whot! screen', () => {
       const g = loadWhot()!.g;
       expect(g.turn).toBe(1);
       expect(g.hands[0]).toHaveLength(7);
-      expect(loadWhot()!.cfg.map((c) => c.bot)).toEqual([false, false, true, true]);
+      expect(loadWhot()!.cfg.slice(0, 4).map((c) => c.bot)).toEqual([false, false, true, true]);
     });
 
     it('needs at least one person at the table, and keeps the bots playing between people', () => {

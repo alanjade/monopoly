@@ -11,7 +11,7 @@ export interface WhotSession { id: number; g: Whot; cfg: WhotSeatConfig[]; level
 
 const KEY = 'lagos-tycoon:whot';
 export const BOT_LEVELS: readonly BotLevel[] = ['cautious', 'balanced', 'aggressive'];
-export const DEFAULT_NAMES = ['You', 'Bisi', 'Emeka', 'Zainab'];
+export const DEFAULT_NAMES = ['You', 'Bisi', 'Emeka', 'Zainab', 'Tunde', 'Ngozi', 'Musa', 'Folake'];
 export const defaultConfig = (you = 'You'): WhotSeatConfig[] => DEFAULT_NAMES.map((name, i) => ({ name: i === 0 ? you : name, bot: i > 0 }));
 
 const isCard = (c: unknown): c is Card => {

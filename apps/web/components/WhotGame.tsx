@@ -39,7 +39,7 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
         <ul className="lg-rules">{ruleLines(rules).map((k) => <li key={k}>{t(k)}</li>)}</ul>
       </div>
       <RuleSwitches rules={rules} onChange={setRules} t={t} />
-      <div className="btns" role="group" aria-label={t('ludo.playersN', { n: count })}>
+      <div className="btns" style={{ flexWrap: 'wrap' }} role="group" aria-label={t('ludo.playersN', { n: count })}>
         {PLAYER_COUNTS.map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
       </div>
       <div className="card">
