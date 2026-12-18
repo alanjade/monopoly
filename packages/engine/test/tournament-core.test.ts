@@ -85,11 +85,11 @@ describe('TournamentCore', () => {
 
   it('opens one room per match when it starts, and only once', async () => {
     const t = setup();
-    await t.call('create', 'u1', true, { game: 'whot' });
+    await t.call('create', 'u1', true, { game: 'draughts' });
     for (const u of ['u1', 'u2', 'u3', 'u4']) await t.call('join', u, u === 'u1', { name: u });
     expect((await t.call('start', 'u1', true)).status).toBe(200);
     expect(t.rooms).toHaveLength(2);
-    expect(t.rooms[0]!.match).toMatchObject({ tournament: 'lagos-open', game: 'whot' });
+    expect(t.rooms[0]!.match).toMatchObject({ tournament: 'lagos-open', game: 'draughts' });
     expect(t.rooms[0]!.match.players.map((p) => p.userId).sort()).toHaveLength(2);
     await t.core.alarm();
     expect(t.rooms).toHaveLength(2);
@@ -141,5 +141,74 @@ describe('lanGate', () => {
     for (const bad of [undefined, '', 'abc', 'lan:short', 'Bearer lan:abcdEFGH1234', 'lan:abc def ghij']) expect(await g.identify(bad)).toBeNull();
     expect((await g.check(null)).ok).toBe(true);
     await expect(g.finish('lan:abcdEFGH1234')).resolves.toBeUndefined();
+  });
+});
+
+
+describe('TournamentCore, Whot! last place out', () => {
+  const join = async (t: ReturnType<typeof setup>, users: string[]) => {
+    await t.call('create', 'u1', true, { game: 'whot' });
+    for (const u of users) await t.call('join', u, u === 'u1', { name: u });
+    return t.call('start', 'u1', true);
+  };
+
+  it('seats up to four at a table, one room each', async () => {
+    const t = setup();
+    expect((await join(t, ['u1', 'u2', 'u3', 'u4', 'u5'])).status).toBe(200);
+    expect(t.rooms.map((r) => r.match.players.length).sort()).toEqual([2, 3]);
+    expect(t.rooms.every((r) => r.match.format === 'table' && r.match.game === 'whot')).toBe(true);
+    const v = (await t.call('', 'u1')).body;
+    expect(v).toMatchObject({ format: 'table', started: true, rounds: null, champion: null });
+    expect((v.tables as unknown[][])[0]).toHaveLength(2);
+  });
+
+  it('drops the last of each table, deals the rest again and names a champion with places', async () => {
+    const t = setup();
+    await join(t, ['u1', 'u2', 'u3']);
+    expect(t.rooms).toHaveLength(1);
+    const first = t.rooms[0]!.match.players.map((p) => p.userId);
+    await t.core.report('0:0', { type: 'ranking', order: first });
+    // Two left: a table of two, in a new room.
+    expect(t.rooms).toHaveLength(2);
+    const final = t.rooms[1]!.match.players.map((p) => p.userId);
+    expect(final.sort()).toEqual(first.slice(0, 2).sort());
+    const { over } = await t.core.report('1:0', { type: 'ranking', order: [first[1]!, first[0]!] });
+    expect(over).toBe(true);
+    const v = (await t.call('', 'u1')).body as { champion: number; places: { player: number; place: number }[] };
+    const ids = ['u1', 'u2', 'u3'];
+    expect(v.champion).toBe(ids.indexOf(first[1]!));
+    expect(Object.fromEntries(v.places.map((p) => [ids[p.player], p.place]))).toEqual({ [first[1]!]: 1, [first[0]!]: 2, [first[2]!]: 3 });
+    expect(t.lines.at(-1)).toMatchObject({ state: 'done' });
+  });
+
+  it('shows a room code only to the people at that table', async () => {
+    const t = setup();
+    await join(t, ['u1', 'u2', 'u3', 'u4', 'u5']);
+    const mine = t.rooms.find((r) => r.match.players.some((p) => p.userId === 'u1'))!;
+    const tables = (await t.call('', 'u1')).body.tables as { room: string | null }[][];
+    expect(tables[0]!.filter((x) => x.room !== null).map((x) => x.room)).toEqual([mine.room]);
+  });
+
+  it('puts out the players who do not come and lets the others play on in a new room', async () => {
+    const t = setup();
+    await join(t, ['u1', 'u2', 'u3', 'u4']);
+    const old = t.rooms[0]!;
+    const [a, b, c] = old.match.players.map((p) => p.userId) as [string, string, string];
+    for (const u of [a, b, c]) await t.core.report('0:0', { type: 'arrive', userId: u });
+    t.tick(service.NO_SHOW_MS + 1);
+    await t.core.alarm();
+    expect(t.rooms).toHaveLength(2);
+    expect(t.rooms[1]!.room).not.toBe(old.room);
+    expect(t.rooms[1]!.match.players.map((p) => p.userId).sort()).toEqual([a, b, c].sort());
+    expect((await t.call('', a)).body.tables).toMatchObject([[{ spare: true }]]);
+  });
+
+  it('keeps its tables after a restart', async () => {
+    const t = setup();
+    await join(t, ['u1', 'u2', 'u3', 'u4', 'u5']);
+    const codes = t.rooms.map((r) => r.room).sort();
+    t.rooms.length = 0; t.tick(60_000);
+    await t.core.restore();
+    expect(t.rooms.map((r) => r.room).sort()).toEqual(codes);
   });
 });

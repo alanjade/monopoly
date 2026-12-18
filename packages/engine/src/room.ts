@@ -66,9 +66,11 @@ export interface RoomIO {
 interface Ledger { users: Record<number, string>; counted: number[] }
 
 /** A tournament match this room is for. Set by the tournament, never by a player. */
-export interface MatchConfig { tournament: string; key: string; game: 'draughts' | 'whot'; mode: draughts.Mode; players: { userId: string; name: string }[] }
+export interface MatchConfig { tournament: string; key: string; game: 'draughts' | 'whot'; mode: draughts.Mode; /** `table`: one Whot! game for 2 to 4 players, ranked at the end. Otherwise a two-player match. */ format?: 'table'; players: { userId: string; name: string }[] }
 /** `arrive` and `begin` track who showed up; `result` is one finished game (`winner` null for a draw). */
-export type MatchReport = { type: 'arrive'; userId: string } | { type: 'begin' } | { type: 'result'; winner: string | null; tiebreak: string | null };
+export type MatchReport = { type: 'arrive'; userId: string } | { type: 'begin' } | { type: 'result'; winner: string | null; tiebreak: string | null }
+  /** A finished table game: every player's account id, best first. */
+  | { type: 'ranking'; order: string[] };
 /** Pause between the games of a match, and before a failed report is tried again (ms). */
 const NEXT_GAME_MS = 8000;
 
@@ -1075,7 +1077,7 @@ export class RoomCore {
 
   private match = () => this.io.storage.get<MatchConfig>('match');
 
-  /** Makes this room a tournament match: only its two players may sit, and games start by themselves. */
+  /** Makes this room a tournament match: only its players may sit, and games start by themselves. */
   async setMatch(match: MatchConfig): Promise<void> {
     if (await this.match()) return;
     await this.io.storage.put({ match, lobby: { ...emptyLobby(), game: match.game, draughts: match.mode } satisfies LobbyData });
@@ -1085,12 +1087,14 @@ export class RoomCore {
   private async startMatchGame(l: LobbyData, match: MatchConfig): Promise<void> {
     const games = (await this.io.storage.get<number>('games')) ?? 0;
     const ids = match.players.map((p) => l.members.find((m) => m.userId === p.userId)!.id);
-    const seatIds = games % 2 === 0 ? ids : [...ids].reverse();
-    l.started = true;
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    // A table of up to four sits in random order; a two-player match swaps who moves first every game.
+    const seatIds = match.format === 'table' ? ids.map((id, i) => [id, (seed >>> (i * 3)) & 7] as const).sort((a, b) => a[1] - b[1] || a[0] - b[0]).map(([id]) => id)
+      : games % 2 === 0 ? ids : [...ids].reverse();
+    l.started = true;
     // Tournament games do not count against the daily limit, so the ledger stays empty.
     await this.io.storage.put({ lobby: l, seatIds, ledger: { users: {}, counted: [] } satisfies Ledger, games: games + 1, sent: false,
-      ...(match.game === 'whot' ? { wstate: whot.newGame(2, seed, whot.cleanRules(undefined)) } : { dstate: draughtsStart(l) }) });
+      ...(match.game === 'whot' ? { wstate: whot.newGame(match.players.length, seed, whot.cleanRules(undefined)) } : { dstate: draughtsStart(l) }) });
   }
 
   /** Sends a finished game to the tournament once, and lines up the next game if the match goes on. */
@@ -1102,6 +1106,17 @@ export class RoomCore {
     if (!g || (g.winner === null && !d?.draw)) return;
     const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
     const seat = (i: number) => l.members.find((m) => m.id === seatIds[i])!;
+    if (match.format === 'table') {
+      // Best first by `whot.standings`; a bot holding an absent player's seat goes below everyone who stayed.
+      const order = whot.standings(g as whot.Whot);
+      const ranked = [...order.filter((i) => !seat(i).bot), ...order.filter((i) => seat(i).bot)].map((i) => seat(i).userId!);
+      try {
+        await this.io.report(match, { type: 'ranking', order: ranked });
+        await this.io.storage.put('sent', true);
+      } catch { await this.io.storage.put('matchAt', Date.now() + NEXT_GAME_MS); }
+      await this.schedule(l);
+      return;
+    }
     let w = g.winner;
     // A bot holding an absent player's seat cannot win the match for them.
     if (w !== null && seat(w).bot && !seat(1 - w).bot) w = 1 - w;
@@ -1139,7 +1154,7 @@ export class RoomCore {
     if (match && !reconnecting) {
       try { userId = (await gate?.identify(typeof msg.auth === 'string' ? msg.auth : undefined)) ?? null; } catch { /* refused below */ }
       const player = match.players.find((p) => p.userId === userId);
-      if (!player) { this.send(ws, { t: 'error', code: 'sign_in', message: 'Sign in as one of the two players in this match.' }); return; }
+      if (!player) { this.send(ws, { t: 'error', code: 'sign_in', message: 'Sign in as one of the players in this match.' }); return; }
       // The same account on a new device takes its own seat back.
       msg = { ...msg, name: player.name, token: l.members.find((m) => m.userId === userId)?.token };
     } else if (gate && !reconnecting) {
@@ -1166,7 +1181,7 @@ export class RoomCore {
       // If the tournament cannot be reached the player is still seated; joining again retries.
       try {
         await this.io.report?.(match, { type: 'arrive', userId: member.userId });
-        if (l.members.filter((m) => m.connected).length === 2) {
+        if (l.members.filter((m) => m.connected).length === match.players.length) {
           await this.io.report?.(match, { type: 'begin' });
           await this.startMatchGame(l, match);
         }

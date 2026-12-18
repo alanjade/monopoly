@@ -151,7 +151,7 @@ describe('the tournament screen', () => {
 
   it('draws the bracket after the start and links the player to their own match room only', async () => {
     signIn('u1');
-    event = service.newEvent({ title: 'Lagos Open', game: 'whot' });
+    event = service.newEvent({ title: 'Lagos Open', game: 'draughts' });
     event = service.register(service.register(event, 'u1', 'Tunde'), 'u2', 'Ada');
     event = service.register(event, 'u3', 'Chidi');
     event = service.start(event, Date.now(), () => 0.25);
@@ -159,14 +159,14 @@ describe('the tournament screen', () => {
     expect(await screen.findByRole('heading', { name: 'Semi-final' })).not.toBeNull();
     expect(screen.getByRole('heading', { name: 'Final' })).not.toBeNull();
     expect(screen.getByText('Bye')).not.toBeNull(); // three players: someone goes straight through
-    expect(screen.getByText(/Whot!: win two games/)).not.toBeNull();
+    expect(screen.getByText(/Draughts: win one game/)).not.toBeNull();
     const rooms = Object.values(event.pairings).map((p) => p.room);
     const hrefs = new Set(screen.getAllByRole('link', { name: 'Play your match' }).map((a) => a.getAttribute('href')));
     // The big button and the match card point at the same room, and the link names the game so the right table opens.
     expect(hrefs.size).toBe(1);
     const [href] = [...hrefs];
-    expect(href).toMatch(/^\/room\?code=[A-Z0-9]{6}&game=whot$/);
-    expect(rooms.some((r) => href === `/room?code=${r}&game=whot`)).toBe(true);
+    expect(href).toMatch(/^\/room\?code=[A-Z0-9]{6}&game=draughts$/);
+    expect(rooms.some((r) => href === `/room?code=${r}&game=draughts`)).toBe(true);
     expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
   });
 
@@ -228,5 +228,28 @@ describe('the tournament screen', () => {
     // The page looks again every 5 seconds on its own.
     await screen.findByText('Your match is ready', {}, { timeout: 8000 });
     expect(cues).toEqual(['cash']);
+  }, 15000);
+
+  it('shows Whot! tables, the player\u2019s own room, and the places once it is over', async () => {
+    signIn('u1');
+    event = service.newEvent({ title: 'Lagos Open', game: 'whot' });
+    event = service.start(['u1', 'u2', 'u3'].reduce((e, id) => service.register(e, id, id.toUpperCase()), event), Date.now(), () => 0.25);
+    render(<TournamentScreen />);
+    expect(await screen.findByRole('heading', { name: 'Round 1' })).not.toBeNull();
+    expect(screen.getByText(/Whot!: each round/)).not.toBeNull();
+    expect((await screen.findByText('Your match is ready')).closest('[role=status]')!.textContent).toMatch(/Come to the table within [23]:\d\d or you are out/);
+    const href = screen.getAllByRole('link', { name: 'Play your match' })[0]!.getAttribute('href');
+    expect(href).toBe(`/room?code=${Object.values(event.pairings)[0]!.room}&game=whot`);
+    expect(screen.queryByText(/Final places/)).toBeNull();
+    // Table result: u3 first, u1 second, u2 last and out. Then the two left play a final, which u1 wins.
+    event = service.tableResult(event, '0:0', ['u3', 'u1', 'u2'], Date.now(), () => 0.25);
+    event = service.tableResult(event, '1:0', ['u1', 'u3'], Date.now(), () => 0.25);
+    expect(await screen.findByText('You are the champion!', {}, { timeout: 8000 })).not.toBeNull();
+    const places = screen.getByTestId('places').textContent!;
+    expect(places).toMatch(/Place 1 · U1/);
+    expect(places).toMatch(/Place 2 · U3/);
+    expect(places).toMatch(/Place 3 · U2/);
+    expect(screen.getByRole('heading', { name: 'Final' })).not.toBeNull();
+    expect(screen.getByTestId('table-0-0').textContent).toMatch(/1\. U32\. U1 \(you\)3\. U2out/);
   }, 15000);
 });

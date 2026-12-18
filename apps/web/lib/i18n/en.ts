@@ -863,7 +863,7 @@ export const en = {
   "whot.passNote": "Pass the phone after each turn. Cards stay hidden between players.",
   "snakes.dieAria": "Die showing {n}",
   "tour.title": "Tournaments",
-  "tour.intro": "Knockout tournaments for Draughts and Whot!. Type a tournament name to open it, join, and play your match when it is ready.",
+  "tour.intro": "Tournaments for Draughts (knockout) and Whot! (last place out each round). Type a tournament name to open it, join, and play when your turn comes.",
   "tour.nameLabel": "Tournament name",
   "tour.nameHint": "3 to 32 letters, numbers or dashes",
   "tour.open": "Open",
@@ -889,7 +889,7 @@ export const en = {
   "tour.champion": "Champion: {name}",
   "tour.youWon": "You are the champion!",
   "tour.rulesDraughts": "Draughts: win one game to go through.",
-  "tour.rulesWhot": "Whot!: win two games to go through.",
+  "tour.rulesWhot": "Whot!: each round, everyone left plays one game at a table of up to four. The player who finishes last at each table is out, until one player is left.",
   "tour.rulesMore": "After two drawn games a tiebreak decides the match. Come to your match room within 3 minutes or you lose the match.",
   "tour.err.closed": "This tournament has already started.",
   "tour.err.full": "This tournament is full.",
@@ -905,6 +905,12 @@ export const en = {
   "tour.playerCount": "Players: {n}",
   "tour.ready": "Your match is ready",
   "tour.readyIn": "Come to the room within {time} or you lose the match.",
+  "tour.rulesMoreWhot": "Come to your table within 3 minutes or you are out. A table that is short of players plays on with whoever came.",
+  "tour.readyInTable": "Come to the table within {time} or you are out.",
+  "tour.table": "Table {n}",
+  "tour.place": "Place {n}",
+  "tour.outMark": "out",
+  "tour.finalPlaces": "Final places",
 } as const;
 
 export type Key = keyof typeof en;

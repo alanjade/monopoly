@@ -70,6 +70,7 @@ export class TournamentCore {
     if (!e?.pairings[key]) return { over: true };
     if (report.type === 'arrive') e = service.arrive(e, key, report.userId);
     else if (report.type === 'begin') e = service.begin(e, key);
+    else if (report.type === 'ranking') e = service.tableResult(e, key, report.order, this.now(), () => this.rand());
     else e = service.result(e, key, report.winner, this.now(), () => this.rand(), report.tiebreak);
     await this.save(e);
     return { over: !e.pairings[key] };
@@ -88,7 +89,7 @@ export class TournamentCore {
   async restore(): Promise<void> {
     const e = await this.event();
     if (!e) return;
-    if (!e.bracket || e.bracket.champion !== null) { await this.listIt(e); return; }
+    if (!service.started(e) || (e.bracket?.champion ?? e.elim?.champion) != null) { await this.listIt(e); return; }
     const now = this.now();
     const pairings = Object.fromEntries(Object.entries(e.pairings).map(([k, p]) => [k, { ...p, arrived: [], deadline: now + service.NO_SHOW_MS }]));
     await this.io.storage.delete('opened');
@@ -112,13 +113,13 @@ export class TournamentCore {
 
   private async openRooms(e: service.Event): Promise<void> {
     const tournament = await this.io.storage.get<string>('name');
-    if (!tournament || !e.bracket) return;
+    if (!tournament || !service.started(e)) return;
     const opened = (await this.io.storage.get<string[]>('opened')) ?? [];
     for (const [key, p] of Object.entries(e.pairings)) {
       if (opened.includes(p.room)) continue;
       const [round, index] = key.split(':').map(Number) as [number, number];
-      const ids = e.bracket.rounds[round]![index]!.players;
-      const match: MatchConfig = { tournament, key, game: e.game, mode: e.mode, players: ids.map((id) => e.players.find((x) => x.userId === id)!) };
+      const ids = (e.elim ? e.elim.rounds[round]![index]!.players : e.bracket!.rounds[round]![index]!.players) as string[];
+      const match: MatchConfig = { tournament, key, game: e.game, mode: e.mode, ...(e.elim ? { format: 'table' as const } : {}), players: ids.map((id) => e.players.find((x) => x.userId === id)!) };
       if (await this.io.openRoom(p.room, match)) opened.push(p.room);
     }
     await this.io.storage.put('opened', opened);

@@ -19,6 +19,7 @@
     "e2e:whot": "node scripts/whot.mjs",
     "e2e:ayo": "node scripts/ayo.mjs",
     "e2e:tournament": "node scripts/tournament.mjs",
+    "e2e:tournament-table": "node scripts/tournament-table.mjs",
     "e2e:tournament-restart": "node scripts/tournament-restart.mjs",
     "e2e:snakes": "node scripts/snakes.mjs",
     "e2e:chat": "node scripts/chat.mjs",

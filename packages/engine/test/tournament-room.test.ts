@@ -60,4 +60,21 @@ describe('tournament match room', () => {
     await a.say({ t: 'resign' });
     expect(r.reports.filter((x) => x.type === 'result')).toHaveLength(2);
   });
+
+  it('seats a table of three, starts when all are in and reports the ranking once', async () => {
+    const r = setup('whot');
+    await r.core.setMatch({ ...r.config, format: 'table', players: [...r.config.players, { userId: 'c', name: 'Chi' }] });
+    const a = await r.connect('a'); const b = await r.connect('b');
+    expect(r.data.has('wstate')).toBe(false); // two of three: not yet
+    const c = await r.connect('c');
+    expect((r.data.get('wstate') as { players: number }).players).toBe(3);
+    await a.say({ t: 'resign' }); await b.say({ t: 'resign' });
+    void c;
+    const ranking = r.reports.filter((x) => x.type === 'ranking');
+    expect(ranking).toHaveLength(1);
+    const order = (ranking[0] as { order: string[] }).order;
+    expect(order[0]).toBe('c');
+    expect([...order].sort()).toEqual(['a', 'b', 'c']);
+    expect(r.reports.filter((x) => x.type === 'result')).toHaveLength(0);
+  });
 });

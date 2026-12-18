@@ -10,8 +10,12 @@ describe('the public list of tournaments', () => {
     expect(summary(e, 'lagos-open')).toEqual({ name: 'lagos-open', title: 'Lagos Open', game: 'whot', players: 0, state: 'signup' });
     e = start(register(register(e, 'a', 'A'), 'b', 'B'), 0, () => 0.5);
     expect(summary(e, 'x')).toMatchObject({ players: 2, state: 'playing' });
-    e.bracket!.champion = 'a';
+    e.elim!.champion = 'a';
     expect(summary(e, 'x').state).toBe('done');
+    const d = start(register(register(newEvent({ game: 'draughts' }), 'a', 'A'), 'b', 'B'), 0, () => 0.5);
+    expect(summary(d, 'x').state).toBe('playing');
+    d.bracket!.champion = 'a';
+    expect(summary(d, 'x').state).toBe('done');
   });
 
   it('puts open ones first, then the ones being played, then the finished; newest first within each', () => {

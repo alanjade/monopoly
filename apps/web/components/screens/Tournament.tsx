@@ -73,6 +73,47 @@ function Bracket({ view, t }: { view: TournamentView; t: T }) {
   );
 }
 
+/** Last place out: each round's tables with how everyone finished, then the final places. */
+function Tables({ view, t }: { view: TournamentView; t: T }) {
+  const rounds = view.tables ?? [];
+  const name = (n: number | null): string => (n !== null ? view.players[n] ?? '?' : t('tour.tbd'));
+  const me = (n: number | null) => (n !== null && n === view.you ? ` ${t('tour.you')}` : '');
+  return (
+    <div>
+      {view.places !== null && view.places.length > 0 && (
+        <section aria-label={t('tour.finalPlaces')}>
+          <h3>{t('tour.finalPlaces')}</h3>
+          <ol className="card" data-testid="places" style={{ margin: 0, paddingLeft: 28 }}>
+            {view.places.map((x) => <li key={x.player} style={{ fontWeight: x.place === 1 ? 700 : 400 }}>{t('tour.place', { n: x.place })} · {name(x.player)}{me(x.player)}</li>)}
+          </ol>
+        </section>
+      )}
+      {rounds.map((round, ri) => (
+        <section key={ri} aria-label={t('tour.round', { n: ri + 1 })}>
+          <h3>{ri === rounds.length - 1 && view.champion !== null && round.length === 1 && round[0]!.players.length === 2 ? t('tour.final') : t('tour.round', { n: ri + 1 })}</h3>
+          {round.map((x, ti) => (
+            <div key={ti} className="card" data-testid={`table-${ri}-${ti}`}>
+              {round.length > 1 && <span className="sub">{t('tour.table', { n: ti + 1 })}</span>}
+              {(x.ranking ?? x.players).map((n, i) => {
+                const out = x.ranking !== null && !x.spare && i === x.ranking.length - 1 && x.ranking.length > 1;
+                return (
+                  <div key={i} className="row" style={{ borderBottom: 0, opacity: out ? 0.55 : 1 }}>
+                    <span style={{ flex: 1, fontWeight: x.ranking !== null && i === 0 ? 700 : 400 }}>{x.ranking !== null ? `${i + 1}. ` : ''}{name(n)}{me(n)}</span>
+                    {out && <span className="sub">{t('tour.outMark')}</span>}
+                  </div>
+                );
+              })}
+              {x.room && x.ranking === null && (
+                <Link href={`/room?code=${x.room}&game=${view.game}`} className="btn orange small" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('tour.play')}</Link>
+              )}
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /** Pick a tournament by name. */
 function NamePicker({ t }: { t: T }) {
   const router = useRouter();
@@ -118,13 +159,13 @@ export function TournamentScreen() {
 }
 
 /** Your match is ready: what to do, and how long you have. The server decides the forfeit; this only counts down to it. */
-function ReadyBanner({ room, game, due, skew, t }: { room: string; game: string; due: number | null; skew: number; t: T }) {
+function ReadyBanner({ room, game, due, skew, table, t }: { room: string; game: string; due: number | null; skew: number; table: boolean; t: T }) {
   const [now, setNow] = useState(() => Date.now() + skew); // the server's time, not the phone's
   useEffect(() => { if (due === null) return; setNow(Date.now() + skew); const id = setInterval(() => setNow(Date.now() + skew), 1000); return () => clearInterval(id); }, [due, skew]);
   return (
     <div className="card" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <b>{t('tour.ready')}</b>
-      {due !== null && <span className="sub">{t('tour.readyIn', { time: clockText(Math.max(0, Math.ceil((due - now) / 1000))) })}</span>}
+      {due !== null && <span className="sub">{t(table ? 'tour.readyInTable' : 'tour.readyIn', { time: clockText(Math.max(0, Math.ceil((due - now) / 1000))) })}</span>}
       <Link href={`/room?code=${room}&game=${game}`} className="btn orange" style={{ textDecoration: 'none', textAlign: 'center' }}>{t('tour.play')}</Link>
     </div>
   );
@@ -222,7 +263,7 @@ function TournamentPage({ name }: { name: string }) {
     );
   }
 
-  const started = view.rounds !== null;
+  const started = view.started;
   const joined = view.you !== null;
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
@@ -249,9 +290,9 @@ function TournamentPage({ name }: { name: string }) {
           </div>
         </>
       )}
-      {started && mine && view.champion === null && <ReadyBanner room={mine.room} game={view.game} due={mine.due} skew={view.skew ?? 0} t={t} />}
-      {started && <Bracket view={view} t={t} />}
-      <p className="sub">{t(view.game === 'whot' ? 'tour.rulesWhot' : 'tour.rulesDraughts')} {t('tour.rulesMore')}</p>
+      {started && mine && view.champion === null && <ReadyBanner room={mine.room} game={view.game} due={mine.due} skew={view.skew ?? 0} table={view.format === 'table'} t={t} />}
+      {started && (view.format === 'table' ? <Tables view={view} t={t} /> : <Bracket view={view} t={t} />)}
+      <p className="sub">{t(view.game === 'whot' ? 'tour.rulesWhot' : 'tour.rulesDraughts')} {t(view.format === 'table' ? 'tour.rulesMoreWhot' : 'tour.rulesMore')}</p>
       {back}
     </main>
   );

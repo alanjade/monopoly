@@ -39,6 +39,7 @@ export async function callTournament(name: string, action?: TournamentAction, bo
 /** The player's open match: its room, and when they forfeit if nobody has come yet (null once play has begun). */
 export function myOpenMatch(v: TournamentView): { room: string; due: number | null } | null {
   for (const round of v.rounds ?? []) for (const m of round) if (m.room && m.winner === null) return { room: m.room, due: m.due };
+  for (const round of v.tables ?? []) for (const x of round) if (x.room && x.ranking === null) return { room: x.room, due: x.due };
   return null;
 }
 
