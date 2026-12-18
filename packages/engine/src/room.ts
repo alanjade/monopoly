@@ -1077,6 +1077,15 @@ export class RoomCore {
 
   private match = () => this.io.storage.get<MatchConfig>('match');
 
+  /** After the host restarted from a saved room: nobody is connected any more, so each seat is held for its player as if they had just dropped. */
+  async resumeAfterRestart(): Promise<void> {
+    const l = await this.lobby();
+    const now = Date.now();
+    for (const m of l.members) if (m.connected) { m.connected = false; m.offlineSince = now; }
+    await this.io.storage.put('lobby', l);
+    await this.schedule(l);
+  }
+
   /** Makes this room a tournament match: only its players may sit, and games start by themselves. */
   async setMatch(match: MatchConfig): Promise<void> {
     if (await this.match()) return;

@@ -91,21 +91,23 @@ export async function findStatic(dir: string, urlPath: string): Promise<string |
 export function startHost(opts: HostOptions = {}) {
   const allowed = (opts.allowedOrigins ?? '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
   const registry = new Map<string, RegistryEntry>();
-  const rooms = new Map<string, { core: RoomCore; storage: MemoryStorage; sockets: Set<RoomSocket> }>();
+  const rooms = new Map<string, { core: RoomCore; storage: MemoryStorage; sockets: Set<RoomSocket>; saved: boolean }>();
   const tournaments = new Map<string, { core: TournamentCore; storage: MemoryStorage }>();
   const tournamentList = new Map<string, tournamentService.ListEntry>();
   const gate = lanGate();
   const admins = (opts.tournamentAdmins ?? '').split(',').map((a) => a.trim()).filter(Boolean);
   const mine = ownAddresses();
 
-  function room(code: string) {
+  const roomFile = (code: string) => (opts.dataDir ? join(opts.dataDir, `room-${code}.json`) : undefined);
+  /** A tournament match room is saved to `dataDir` too (`save`), so a game under way carries on after a restart. */
+  function room(code: string, save = false) {
     let r = rooms.get(code);
     if (r) return r;
     const sockets = new Set<RoomSocket>();
     const storage: MemoryStorage = new MemoryStorage(() => {
       // A failed alarm must not take the host down.
       core.alarm().then(() => { if (sockets.size === 0 && storage.size === 0) rooms.delete(code); }).catch((e) => console.error('alarm failed', e));
-    });
+    }, save ? roomFile(code) : undefined);
     const core = new RoomCore({
       storage,
       sockets: () => [...sockets],
@@ -123,7 +125,7 @@ export function startHost(opts: HostOptions = {}) {
         return t.core.report(match.key, report);
       },
     });
-    r = { core, storage, sockets };
+    r = { core, storage, sockets, saved: save && !!opts.dataDir };
     rooms.set(code, r);
     return r;
   }
@@ -134,7 +136,8 @@ export function startHost(opts: HostOptions = {}) {
     const storage: MemoryStorage = new MemoryStorage(() => { core.alarm().catch((e) => console.error('tournament alarm failed', e)); }, opts.dataDir ? join(opts.dataDir, `tournament-${name}.json`) : undefined);
     const core = new TournamentCore({
       storage,
-      openRoom: async (code, match) => { const r = room(code); await r.core.setCode(code); await r.core.setMatch(match); return true; },
+      openRoom: async (code, match) => { const r = room(code, true); await r.core.setCode(code); await r.core.setMatch(match); return true; },
+      hasRoom: (code) => rooms.get(code)?.saved === true && rooms.get(code)!.storage.size > 0,
       list: async (summary) => { tournamentList.set(summary.name, { ...summary, at: Date.now() }); },
     });
     t = { core, storage };
@@ -142,9 +145,20 @@ export function startHost(opts: HostOptions = {}) {
     return t;
   }
 
-  // Tournaments saved by an earlier run come back before anyone connects.
-  if (opts.dataDir) {
+  // Saved match rooms and tournaments come back before anyone connects. Rooms first: a tournament asks which of its rooms exist.
+  const boot = (async () => {
+    if (!opts.dataDir) return;
     mkdirSync(opts.dataDir, { recursive: true });
+    for (const f of readdirSync(opts.dataDir)) {
+      const m = f.match(/^room-([A-Z0-9]{6})\.json$/);
+      if (!m) continue;
+      const file = join(opts.dataDir, f);
+      if (Date.now() - statSync(file).mtimeMs >= 24 * 60 * 60 * 1000) { try { unlinkSync(file); } catch { /* leave it */ } continue; }
+      const r = room(m[1]!, true);
+      if (r.storage.size === 0) { try { unlinkSync(file); } catch { /* leave it */ } rooms.delete(m[1]!); continue; }
+      await r.core.setCode(m[1]!);
+      await r.core.resumeAfterRestart();
+    }
     for (const f of readdirSync(opts.dataDir)) {
       const m = f.match(/^tournament-([a-z0-9-]{3,32})\.json$/);
       if (!m) continue;
@@ -158,7 +172,7 @@ export function startHost(opts: HostOptions = {}) {
         if (e) tournamentList.set(m[1]!, { ...e, at: Date.now() - age });
       }).catch((err) => console.error('could not restore tournament', m[1], err));
     }
-  }
+  })();
 
   const readBody = (req: IncomingMessage): Promise<unknown> => new Promise((resolve) => {
     let raw = '';
@@ -253,13 +267,13 @@ export function startHost(opts: HostOptions = {}) {
   }
 
   return new Promise<{ port: number; close: () => Promise<void> }>((resolve) => {
-    server.listen(opts.port ?? 8787, opts.host ?? '0.0.0.0', () => {
+    void boot.then(() => server.listen(opts.port ?? 8787, opts.host ?? '0.0.0.0', () => {
       const addr = server.address();
       resolve({
         port: typeof addr === 'object' && addr ? addr.port : opts.port ?? 8787,
-        close: () => new Promise((done) => { for (const r of rooms.values()) void r.storage.deleteAlarm(); for (const t of tournaments.values()) t.storage.stop(); wss.clients.forEach((c) => c.terminate()); server.close(() => done()); }),
+        close: () => new Promise((done) => { for (const r of rooms.values()) { if (r.saved) r.storage.stop(); else void r.storage.deleteAlarm(); } for (const t of tournaments.values()) t.storage.stop(); wss.clients.forEach((c) => c.terminate()); server.close(() => done()); }),
       });
-    });
+    }));
   });
 }
 

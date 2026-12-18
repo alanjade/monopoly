@@ -54,6 +54,21 @@ describe('TournamentCore after a restart', () => {
     expect(((await t.storage.get<service.Event>('event'))!.pairings['0:1']!.arrived)).toEqual([]);
   });
 
+  it('keeps a match that had begun going when its room came back with its game, and starts the clock again when it did not', async () => {
+    const storage = memory(); let clock = 1_000_000; let saved = true; let n = 0;
+    const rooms: string[] = [];
+    const core = new TournamentCore({ storage, now: () => clock, rand: () => (++n * 0.381966) % 1, openRoom: async (room) => { rooms.push(room); return true; }, hasRoom: () => saved });
+    const call = (action: string, user: string) => core.handle({ method: 'POST', name: 'lagos-open', action, user, admin: true, body: { game: 'draughts', name: user } });
+    await call('create', 'u1'); await call('join', 'u1'); await call('join', 'u2'); await call('start', 'u1');
+    await core.report('0:0', { type: 'arrive', userId: 'u1' }); await core.report('0:0', { type: 'arrive', userId: 'u2' }); await core.report('0:0', { type: 'begin' });
+    clock += 60 * 60 * 1000;
+    await core.restore();
+    expect((await storage.get<service.Event>('event'))!.pairings['0:0']!.deadline).toBeNull(); // no forfeit for a game under way
+    saved = false;
+    await core.restore();
+    expect((await storage.get<service.Event>('event'))!.pairings['0:0']!.deadline).toBe(clock + service.NO_SHOW_MS); // room lost: a fresh clock
+  });
+
   it('only lists a finished tournament again, with no new rooms', async () => {
     const t = setup();
     await t.call('create', 'u1', true, { game: 'draughts' });

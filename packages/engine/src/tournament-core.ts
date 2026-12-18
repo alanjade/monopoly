@@ -12,6 +12,8 @@ export interface TournamentIO {
   openRoom(room: string, match: MatchConfig): Promise<boolean>;
   /** Keeps this tournament's line in the public list up to date. A list that cannot be reached never stops a match. */
   list?(summary: service.Summary): Promise<void>;
+  /** True when this room came back from a saved file with its game, so a match already under way keeps its place. */
+  hasRoom?(room: string): boolean;
   now?(): number;
   rand?(): number;
 }
@@ -91,7 +93,8 @@ export class TournamentCore {
     if (!e) return;
     if (!service.started(e) || (e.bracket?.champion ?? e.elim?.champion) != null) { await this.listIt(e); return; }
     const now = this.now();
-    const pairings = Object.fromEntries(Object.entries(e.pairings).map(([k, p]) => [k, { ...p, arrived: [], deadline: now + service.NO_SHOW_MS }]));
+    // A match whose room came back with its game keeps going: nobody forfeits for not showing up in a game already begun.
+    const pairings = Object.fromEntries(Object.entries(e.pairings).map(([k, p]) => [k, p.deadline === null && this.io.hasRoom?.(p.room) ? p : { ...p, arrived: [], deadline: now + service.NO_SHOW_MS }]));
     await this.io.storage.delete('opened');
     await this.save({ ...e, pairings });
   }
