@@ -9,6 +9,7 @@ import { newGame as newDraughts } from '@/lib/draughts';
 import { loadDraughts } from '@/lib/draughts-session';
 import { loadWhot } from '@/lib/whot-session';
 import { loadSession } from '@/lib/session';
+import { AdSlot } from './AdSlot';
 import { loadSnakes } from '@/lib/snakes-session';
 import { useT } from '@/lib/use-t';
 import { loadAyo } from './AyoGame';
@@ -66,6 +67,7 @@ export default function GamePicker() {
         <span>{t('snakes.note')}</span>
         {saved.snakes && <em>{t('picker.saved')}</em>}
       </Link>
+      <AdSlot placement="home" />
       <div className="picker-foot">
         <Link href="/profile" className="btn ghost" style={{ minHeight: 44 }}>{t('home.profile')}</Link>
         <Link href="/settings" className="btn ghost" style={{ minHeight: 44 }}>{t('home.settings')}</Link>

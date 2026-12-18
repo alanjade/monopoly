@@ -22,13 +22,15 @@ import { RuleSwitches, houseRuleLines } from '../WhotTable';
 import { QR } from '../QR';
 import { Alert } from './ui';
 import { useT } from '@/lib/use-t';
-import { fetchLimit, requestBonus, waitText } from '@/lib/limits';
+import { fetchLimit, waitText } from '@/lib/limits';
+import { watchForBonus } from '@/lib/ads';
 import type { LimitStatus } from '@/lib/limits';
 import type { LimitInfo } from '@lagos/engine';
 import { TokenBadge } from '../TokenIcon';
 import { RULES } from '../AyoGame';
 import { RULES as SNAKES_RULES } from '../SnakesGame';
 import { BackLink } from '@/components/BackLink';
+import { AdSlot } from '@/components/AdSlot';
 
 const CASH = [1000, 1500, 2500];
 const NAME_MAX = 14;
@@ -84,6 +86,7 @@ export function OnlineScreen() {
           <button className="toggle" role="switch" aria-checked={listed} aria-label={t('online.listed')} onClick={() => setListed(!listed)} />
         </div>
       </div>
+      <AdSlot placement="online" />
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" onClick={create}>{t('online.create')}</button>
         <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.joinCode')}</Link>
@@ -373,10 +376,10 @@ export function LimitScreen({ limit }: { limit?: LimitInfo }) {
   const [note, setNote] = useState<string | null>(null);
   const watch = async () => {
     setBusy(true); setNote(null);
-    const r = await requestBonus();
+    const r = await watchForBonus(limit?.allowed);
     setBusy(false);
     if (r === 'ok') window.location.reload(); // join again, now with one more game allowed
-    else setNote(t(r === 'unavailable' ? 'limit.adNone' : 'limit.adFail'));
+    else setNote(t(r === 'unavailable' ? 'limit.adNone' : r === 'closed' ? 'limit.adClosed' : 'limit.adFail'));
   };
   return (
     <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>

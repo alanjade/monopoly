@@ -525,6 +525,7 @@ export const pcm: Dict = {
   "limit.adBusy": "Wait small…",
   "limit.adNone": "Ads never dey available yet. Try again later, or play offline.",
   "limit.adFail": "E no work. Try again.",
+  "limit.adClosed": "Watch the whole ad to get the extra game.",
   "limit.offline": "Play offline",
   "limit.left": "{left} of {free} free online games remain today",
   "limit.guestTitle": "Sign in make you continue to play online",

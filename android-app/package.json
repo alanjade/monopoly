@@ -10,6 +10,7 @@
     "open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^7.0.0",
     "@capacitor-community/capacitor-nodejs": "^1.0.0-beta.9",
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0"

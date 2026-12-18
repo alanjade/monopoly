@@ -525,6 +525,7 @@ export const yo: Dict = {
   "limit.adBusy": "Dúró díẹ̀…",
   "limit.adNone": "Ìpolówó kò sí síbẹ̀. Gbìyànjú lẹ́yìn, tàbí ṣeré láìsí íńtánẹ́ẹ̀tì.",
   "limit.adFail": "Kò ṣiṣẹ́. Gbìyànjú lẹ́ẹ̀kan sí i.",
+  "limit.adClosed": "Watch the whole ad to get the extra game.",
   "limit.offline": "Ṣeré láìsí íńtánẹ́ẹ̀tì",
   "limit.left": "Ìṣeré ọ̀fẹ́ orí íńtánẹ́ẹ̀tì {left} nínú {free} ló kù lónìí",
   "limit.guestTitle": "Wọlé láti máa ṣeré lórí íńtánẹ́ẹ̀tì",

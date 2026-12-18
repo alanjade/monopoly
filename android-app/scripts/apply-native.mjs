@@ -27,5 +27,10 @@ if (!xml.includes('.HostService')) {
         </service>
     </application>`);
 }
+// AdMob wants the app's id in the manifest or the app crashes at start. Google's sample id is used until ADMOB_APP_ID is set (test ads only).
+const adId = process.env.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713';
+if (!xml.includes('com.google.android.gms.ads.APPLICATION_ID')) {
+  xml = xml.replace('</application>', `    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${adId}" />\n    </application>`);
+}
 writeFileSync(manifest, xml);
 console.log('native files and manifest updated');

@@ -62,7 +62,11 @@ export function supabaseAccounts(cfg: SupabaseGateConfig) {
 
   const grantBonus = async (userId: string): Promise<number> => Number(await rpc<number>('grant_bonus', { p_user: userId, p_day: lagosDay(now()) }));
 
-  return { identify, status, limitFor, grantBonus, rpc, cfg };
+  /** One bonus game for a verified rewarded ad. 1 when granted; 0 when this ad was already counted or `max` ads were counted today. */
+  const grantAdBonus = async (userId: string, transactionId: string, max: number): Promise<number> =>
+    Number(await rpc<number>('grant_ad_bonus', { p_user: userId, p_day: lagosDay(now()), p_tx: transactionId, p_max: max }));
+
+  return { identify, status, limitFor, grantBonus, grantAdBonus, rpc, cfg };
 }
 
 export function supabaseGate(cfg: SupabaseGateConfig): RoomGate {

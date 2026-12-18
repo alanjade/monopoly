@@ -523,6 +523,7 @@ export const en = {
   "limit.adBusy": "Just a moment…",
   "limit.adNone": "Ads are not available yet. Try again later, or play offline.",
   "limit.adFail": "That did not work. Try again.",
+  "limit.adClosed": "Watch the whole ad to get the extra game.",
   "limit.offline": "Play offline",
   "limit.left": "{left} of {free} free online games left today",
   "limit.guestTitle": "Sign in to keep playing online",

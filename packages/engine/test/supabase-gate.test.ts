@@ -14,7 +14,7 @@ function fakeSupabase(opts: { finished?: number; bonus?: number; authStatus?: nu
     seen.push({ url: input, headers, body });
     if (input.endsWith('/auth/v1/user')) return opts.authStatus && opts.authStatus !== 200 ? new Response('{}', { status: opts.authStatus }) : Response.json({ id: headers.authorization === 'Bearer good' ? ID : 'not-a-uuid' });
     if (input.endsWith('/rpc/games_status')) return Response.json([{ finished: opts.finished ?? 0, bonus: opts.bonus ?? 0 }]);
-    if (input.endsWith('/rpc/bump_finished') || input.endsWith('/rpc/grant_bonus')) return Response.json(1);
+    if (input.endsWith('/rpc/bump_finished') || input.endsWith('/rpc/grant_bonus') || input.endsWith('/rpc/grant_ad_bonus')) return Response.json(1);
     return new Response('?', { status: 404 });
   }) as unknown as typeof fetch;
   return { f, seen };
@@ -70,5 +70,7 @@ describe('supabaseGate', () => {
     expect(await a.limitFor(ID)).toEqual({ used: 3, allowed: 6, resetAt: Date.UTC(2026, 11, 13, 23, 0), free: 5 });
     await a.grantBonus(ID);
     expect(s.seen.at(-1)!.url).toMatch(/grant_bonus$/);
+    expect(await a.grantAdBonus(ID, 'TX1', 3)).toBe(1);
+    expect(s.seen.at(-1)!.body).toEqual({ p_user: ID, p_day: '2026-12-13', p_tx: 'TX1', p_max: 3 });
   });
 });

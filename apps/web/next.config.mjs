@@ -19,6 +19,8 @@ const nextConfig = {
   // The engine is shipped as TypeScript source, so Next has to compile it.
   transpilePackages: ['@lagos/engine'],
   reactStrictMode: true,
+  // The Wi-Fi hosted copy is not the registered site, so it must not show AdSense ads.
+  env: { NEXT_PUBLIC_STATIC_EXPORT: exporting ? '1' : '' },
   ...(exporting
     ? { output: 'export' }
     : {

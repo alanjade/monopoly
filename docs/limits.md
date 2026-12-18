@@ -44,7 +44,7 @@ To close that gap, set the Worker variable `REQUIRE_SIGN_IN` (GitHub: repository
 
 The "Watch an ad for one more game" button calls `POST /bonus`. Until a real rewarded ad is wired in, the server answers "ads not available yet" and the player sees that. For testing only, `AD_REWARD=test` makes the button grant the bonus game for free. **Never leave `AD_REWARD=test` on in production.**
 
-A real rewarded ad (AdMob in the Android app) must be checked on the server before a bonus is granted, or players can fake having watched one.
+A real rewarded ad (AdMob) is checked on the server before a bonus is granted, or players could fake having watched one. See `docs/ads.md`.
 
 ## Checking it
 
@@ -54,5 +54,5 @@ A real rewarded ad (AdMob in the Android app) must be checked on the server befo
 
 ## Not built yet
 
-- A real rewarded ad, and a paid "no limits" option (Paystack or Flutterwave).
+- A paid "no limits" option (Paystack or Flutterwave).
 - A leaderboard or anything else that reads other players' counts.

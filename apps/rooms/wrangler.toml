@@ -19,6 +19,11 @@ AD_REWARD = "off"
 # Set it with --var TOURNAMENT_ADMINS:<id>,<id> (the deploy workflow does this from a repo variable).
 TOURNAMENT_ADMINS = ""
 
+# Rewarded ads (AdMob): the most bonus games a player can earn a day, and which ad units count (comma separated; empty: any).
+# Google calls https://<this worker>/admob-ssv when a player finishes an ad (see docs/ads.md).
+ADMOB_MAX_PER_DAY = "3"
+ADMOB_AD_UNITS = ""
+
 [[durable_objects.bindings]]
 name = "ROOM"
 class_name = "Room"

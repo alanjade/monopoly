@@ -21,3 +21,4 @@ export * as snakes from './snakes';
 export * as tournament from './tournament';
 export * as tournamentService from './tournament-service';
 export * from './tournament-core';
+export * from './admob-ssv';

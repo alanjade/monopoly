@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, gateConfigFrom, openRooms, supabaseAccounts, supabaseGate, tournamentService } from '@lagos/engine';
+import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, fetchAdmobKeys, gateConfigFrom, handleAdmobSsv, openRooms, supabaseAccounts, supabaseGate, tournamentService } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket } from '@lagos/engine';
 import type { TournamentObject } from './tournament';
 export { TournamentObject } from './tournament';
@@ -7,7 +7,8 @@ export { TournamentObject } from './tournament';
 interface Env { TOURNAMENT: DurableObjectNamespace<TournamentObject>; /** Comma separated account ids allowed to create and start tournaments. */ TOURNAMENT_ADMINS?: string; /** Comma separated site origins allowed to open rooms from a browser, e.g. https://lagos-tycoon.vercel.app. Empty: any (local play, tests). */ ALLOWED_ORIGINS?: string; ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry>; /** Test override for how long an empty room is kept (ms). */ IDLE_MS?: string; /** Test override for the pause between bot moves (ms). */ BOT_STEP_MS?: string;
   /** Daily limit on finished online games (see docs/limits.md). The limit is on only when all three SUPABASE_ values are set. */ SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; /** A secret: `wrangler secret put SUPABASE_SERVICE_KEY`. */ SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string;
   /** "1": online play needs a signed-in account. Only applies when the SUPABASE_ values are set. */ REQUIRE_SIGN_IN?: string;
-  /** "test": the stand-in ad button grants a bonus game. Anything else: no bonus until a real rewarded ad is wired in. */ AD_REWARD?: string }
+  /** "test": the stand-in ad button grants a bonus game. Anything else: no bonus until a real rewarded ad is wired in. */ AD_REWARD?: string;
+  /** Rewarded ads (AdMob SSV, see docs/ads.md): the most bonus games one player can earn in a day (default 3), and a comma separated list of the ad unit ids that count (empty: any). */ ADMOB_MAX_PER_DAY?: string; ADMOB_AD_UNITS?: string }
 
 /** Front Worker: routing only. Keep CPU use tiny (free plan allows 10 ms per request). */
 export default {
@@ -24,6 +25,20 @@ export default {
       if (allowed.length === 0) cors['access-control-allow-origin'] = '*'; else if (origin !== null) cors['access-control-allow-origin'] = origin;
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       return accountsReply(req, env, path, cors);
+    }
+    // Google's server calls this when a player finishes a rewarded ad. No browser is involved, so no origin or sign-in check:
+    // the signature is the proof, and nothing is granted without it.
+    if (path === '/admob-ssv' && req.method === 'GET') {
+      const cfg = gateConfigFrom(env);
+      if (!cfg) return new Response('off', { status: 503 });
+      const accounts = supabaseAccounts(cfg);
+      const max = Number(env.ADMOB_MAX_PER_DAY ?? 3);
+      const { status } = await handleAdmobSsv(req.url, {
+        keys: (force) => fetchAdmobKeys(fetch, force),
+        grant: (user, tx) => accounts.grantAdBonus(user, tx, Number.isFinite(max) ? max : 3),
+        units: (env.ADMOB_AD_UNITS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+      });
+      return new Response(status === 200 ? 'ok' : 'no', { status });
     }
     if (/^\/tournament\/[a-z0-9-]{3,32}(\/(create|join|leave|start))?$/.test(path) && originOk) return tournamentReply(req, env, path, allowed, origin);
     if (path === '/tournaments' && req.method === 'GET') {
