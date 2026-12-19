@@ -64,6 +64,7 @@ Repository, Settings, Secrets and variables, Actions:
 - Optional, to turn on accounts, the daily limit and tournaments on the Worker (each can differ between staging and production):
   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the repository secret `SUPABASE_SERVICE_KEY` (see `docs/limits.md`). Tournaments identify players by account, so without all three the tournament page answers "accounts off".
   - `TOURNAMENT_ADMINS`: the account ids of the people allowed to create and start tournaments, comma separated. Find an id in Supabase, Authentication, Users (the UID column). Left empty, nobody can create one; players can still join tournaments that exist. Changing it takes effect on the next deploy.
+  - `ADMOB_AD_UNITS` and `ADMOB_MAX_PER_DAY`: for the rewarded ad (docs/ads.md). `ADMOB_AD_UNITS` is the numeric id of your rewarded ad unit (the part after the `/`); without it a reward from any ad unit counts. `ADMOB_MAX_PER_DAY` defaults to 3.
 
 Then:
 

@@ -7,7 +7,7 @@
 # environment (Settings > Environments > staging / production) two variables:
 #   ROOMS_URL   e.g. wss://lagos-tycoon-rooms-staging.<account>.workers.dev
 #   WEB_ORIGIN  e.g. https://lagos-tycoon-git-main-<you>.vercel.app   (the site allowed to open rooms; no trailing slash)
-# Optional: SUPABASE_URL, SUPABASE_ANON_KEY (+ secret SUPABASE_SERVICE_KEY), FREE_ONLINE_GAMES, REQUIRE_SIGN_IN, TOURNAMENT_ADMINS (docs/deploy.md, docs/limits.md)
+# Optional: SUPABASE_URL, SUPABASE_ANON_KEY (+ secret SUPABASE_SERVICE_KEY), FREE_ONLINE_GAMES, REQUIRE_SIGN_IN, TOURNAMENT_ADMINS, ADMOB_MAX_PER_DAY, ADMOB_AD_UNITS (docs/deploy.md, docs/limits.md, docs/ads.md)
 name: deploy
 on:
   push:
@@ -69,6 +69,9 @@ jobs:
           if [ -n "${{ vars.REQUIRE_SIGN_IN }}" ]; then ARGS+=(--var "REQUIRE_SIGN_IN:${{ vars.REQUIRE_SIGN_IN }}"); fi
           # Who may create and start tournaments (Supabase account ids, comma separated). Optional; empty means nobody can.
           if [ -n "${{ vars.TOURNAMENT_ADMINS }}" ]; then ARGS+=(--var "TOURNAMENT_ADMINS:${{ vars.TOURNAMENT_ADMINS }}"); fi
+          # Rewarded ads (docs/ads.md): the most bonus games a player can earn a day, and the numeric id of your rewarded ad unit so rewards from any other unit are refused. Both optional.
+          if [ -n "${{ vars.ADMOB_MAX_PER_DAY }}" ]; then ARGS+=(--var "ADMOB_MAX_PER_DAY:${{ vars.ADMOB_MAX_PER_DAY }}"); fi
+          if [ -n "${{ vars.ADMOB_AD_UNITS }}" ]; then ARGS+=(--var "ADMOB_AD_UNITS:${{ vars.ADMOB_AD_UNITS }}"); fi
           npx wrangler deploy --name "$NAME" "${ARGS[@]}"
           if [ -n "$SUPABASE_SERVICE_KEY" ]; then printf %s "$SUPABASE_SERVICE_KEY" | npx wrangler secret put SUPABASE_SERVICE_KEY --name "$NAME"; fi
       - name: Smoke test
