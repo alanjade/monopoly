@@ -92,11 +92,11 @@ describe('an online Whot! game', () => {
     expect(onBot).toHaveBeenCalledWith(2);
   });
 
-  it('asks before you resign, and marks a player who left', () => {
+  it('asks before you resign, and a player who left is no longer at the table', () => {
     const onResign = vi.fn();
     const left = room(0, [hands[0]!, [], hands[2]!], top, { out: [false, true, false] });
     render(<WhotOnline {...props} room={left} me={1} onResign={onResign} />);
-    expect(screen.getByText('Amaka').closest('.wplayer')!.textContent).toContain('Left');
+    expect(document.querySelector('.wopps')!.textContent).not.toContain('Amaka');
     fireEvent.click(screen.getByRole('button', { name: 'Resign' }));
     expect(onResign).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Yes, resign' }));

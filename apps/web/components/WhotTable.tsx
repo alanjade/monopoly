@@ -97,10 +97,10 @@ export function CardFace({ card, t, playable = false, onTap, small = false }: { 
   return <button type="button" className={cls} disabled={!playable} aria-label={cardName(card, t)} onClick={onTap}>{face}</button>;
 }
 
-/** `place` is the place (from 1) of a player who has gone out in Finish order; `knocked` is a player knocked out in Knockout. */
-function Opponent({ name, n, active, out, place, knocked, t }: { name: string; n: number; active: boolean; out: boolean; place?: number; knocked?: boolean; t: T }) {
-  const done = out || knocked === true || place !== undefined;
-  const label = out ? t('whot.out') : knocked ? t('whot.knocked') : place !== undefined ? t('whot.finishedPlace', { place: placeName(place, t) }) : n === 1 ? t('whot.cardOne') : t('whot.cardsN', { n });
+/** `place` is the place (from 1) of a player who has gone out in Finish order. Players knocked out, or who left, are not shown at all. */
+function Opponent({ name, n, active, place, t }: { name: string; n: number; active: boolean; place?: number; t: T }) {
+  const done = place !== undefined;
+  const label = place !== undefined ? t('whot.finishedPlace', { place: placeName(place, t) }) : n === 1 ? t('whot.cardOne') : t('whot.cardsN', { n });
   return (
     <div className={`lg-player wplayer${active ? ' active' : ''}${done ? ' wout' : ''}`} aria-current={active ? 'true' : undefined}>
       <span className="lg-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
@@ -224,8 +224,9 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
       <div className="lg-row wopps">
         {v.counts.map((n, p) => {
           if (p === v.seat) return null;
+          if (v.out[p] === true || (v.knocked ?? []).includes(p)) return null; // knocked out, or gone: no longer at the table
           const place = (v.placed ?? []).indexOf(p);
-          return <Opponent key={p} name={names[p] ?? ''} n={n} out={v.out[p] === true} place={place >= 0 ? place + 1 : undefined} knocked={(v.knocked ?? []).includes(p)} active={v.turn === p && v.winner === null && !v.roundEnd && !isGone(v, p)} t={t} />;
+          return <Opponent key={p} name={names[p] ?? ''} n={n} place={place >= 0 ? place + 1 : undefined} active={v.turn === p && v.winner === null && !v.roundEnd && !isGone(v, p)} t={t} />;
         })}
       </div>
 

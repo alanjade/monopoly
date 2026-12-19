@@ -143,11 +143,13 @@ describe('Whot! game modes: online', () => {
     expect((screen.getByRole('button', { name: /Pick from the market/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('Knockout: the round is shown, a knocked out player is marked, and they are told', () => {
+  it('Knockout: the round is shown, a knocked out player leaves the table, and they are told', () => {
     const r = (seatNo: number) => room(seatNo, { rules: KNOCKOUT, knocked: [2], round: 2 }, [hands[0]!, hands[1]!, []]);
     render(<WhotOnline {...props} room={r(0)} me={1} />);
     expect(document.querySelector('.wround')!.textContent).toBe('Round 2');
-    expect(screen.getByText('Bisi').closest('.wplayer')!.textContent).toContain('Knocked out');
+    const opps = document.querySelector('.wopps')!.textContent!;
+    expect(opps).toContain('Amaka'); // still playing
+    expect(opps).not.toContain('Bisi'); // knocked out: no longer at the table
     cleanup();
     render(<WhotOnline {...props} room={r(2)} me={3} />);
     expect(status()).toBe('You are knocked out. Watching the others play on.');
