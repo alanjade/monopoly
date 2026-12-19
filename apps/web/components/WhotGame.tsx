@@ -18,7 +18,7 @@ import { RoundSummary, RuleSwitches, Standings, WhotTable, ruleLines, whotStatus
 import { WhotTutorial } from './WhotTutorial';
 import { BackLink } from '@/components/BackLink';
 
-const BOT_MS = 900;
+const BOT_MS = 1200; // matches the online bots (1.5 × 800 ms): long enough to see the card played before the next move
 /** Knockout, when nobody at the phone is still in: how long the round summary shows before the next round is dealt. */
 const ROUND_MS = 2500;
 const PLAYER_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;

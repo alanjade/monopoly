@@ -99,6 +99,9 @@ const LUDO_TURN_MS = 45_000;
 const SNAKES_TURN_MS = 30_000;
 const SNAKES_BOT_PAUSE = 2;
 
+/** Whot!: a bot waits this many bot steps before it plays, so the card it plays can be seen before the next move comes. */
+const WHOT_BOT_PAUSE = 1.5;
+
 /** Ayò: how long a person has for each move. */
 const AYO_MOVE_MS = 60_000;
 /** Bot steps an Ayò bot waits, so the other phone can finish dropping the seeds of the last move. */
@@ -624,7 +627,7 @@ export class RoomCore {
     // Names this exact moment: it changes with every card played or picked, so a reschedule for another reason does not restart the clock.
     const key = `${g.turn}:${g.pick}:${g.market.length}:${g.pile.length}:${g.hands.map((h) => h.length).join('.')}`;
     const who = this.whotMember(l, seatIds, g);
-    if (who?.bot) return { key, ms: this.botStepMs(), kind: 'bot' };
+    if (who?.bot) return { key, ms: Math.round(this.botStepMs() * WHOT_BOT_PAUSE), kind: 'bot' };
     if (who && !who.connected) return null; // away: the 5 minute seat hold applies instead
     return { key, ms: this.io.whotMoveMs ?? WHOT_TURN_MS, kind: 'turn' };
   }

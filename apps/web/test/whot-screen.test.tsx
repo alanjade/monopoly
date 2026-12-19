@@ -68,7 +68,7 @@ describe('Whot! screen', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pick from the market/ }));
     expect(handButtons().length).toBeGreaterThanOrEqual(6);
     expect(status()).toBe('Bisi is thinking…');
-    act(() => { vi.advanceTimersByTime(1000); });
+    act(() => { vi.advanceTimersByTime(1300); });
     expect(document.querySelector('.wlast')!.textContent).toMatch(/Bisi/);
   });
 
