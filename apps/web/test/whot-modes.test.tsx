@@ -131,14 +131,14 @@ describe('Whot! game modes: online', () => {
   }
   const status = () => document.querySelector('.lg-status')!.textContent;
 
-  it('Finish order: a player who went out shows their place, and the one who went out sees it in their own status', () => {
+  it('Finish order: a player who finished shows their place, and the one who finished sees it in their own status', () => {
     const r = (seatNo: number) => room(seatNo, { rules: FINISH, placed: [1], turn: 2 }, [hands[0]!, [], hands[2]!]);
     render(<WhotOnline {...props} room={r(0)} me={1} />);
-    expect(screen.getByText('Amaka').closest('.wplayer')!.textContent).toContain('Went out: 1st');
+    expect(screen.getByText('Amaka').closest('.wplayer')!.textContent).toContain('Finished: 1st');
     expect(screen.getByText('Amaka').closest('.wplayer')!.className).toContain('wout');
     cleanup();
     render(<WhotOnline {...props} room={r(1)} me={2} />);
-    expect(status()).toBe('You went out in 1st place. Watching the others finish.');
+    expect(status()).toBe('You finished 1st. The others are still playing.');
     expect(screen.queryByRole('button', { name: 'Resign' })).toBeNull();
     expect((screen.getByRole('button', { name: /Pick from the market/ }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -187,14 +187,14 @@ describe('Whot! game modes: online', () => {
     render(<WhotOnline {...props} room={knock} me={2} />);
     act(() => { vi.advanceTimersByTime(800); });
     const k = screen.getByRole('dialog', { name: 'Amaka is the champion!' });
-    expect(Array.from(k.querySelectorAll('.wstandings li')).map((li) => li.textContent)).toEqual(['1stAmakaWent out', '2ndTundeKnocked out in round 2', '3rdBisiKnocked out in round 1']);
+    expect(Array.from(k.querySelectorAll('.wstandings li')).map((li) => li.textContent)).toEqual(['1stAmakaHand empty', '2ndTundeKnocked out in round 2', '3rdBisiKnocked out in round 1']);
     cleanup();
 
     const finish = room(0, { rules: FINISH, winner: 2, placed: [2, 0] }, [[], hands[1]!, []]);
     render(<WhotOnline {...props} room={finish} me={1} />);
     act(() => { vi.advanceTimersByTime(800); });
     const f = screen.getByRole('dialog', { name: 'Bisi wins!' });
-    expect(Array.from(f.querySelectorAll('.wstandings li')).map((li) => li.textContent)).toEqual(['1stBisiWent out', '2ndTundeWent out', '3rdAmaka14 in hand']);
+    expect(Array.from(f.querySelectorAll('.wstandings li')).map((li) => li.textContent)).toEqual(['1stBisiHand empty', '2ndTundeHand empty', '3rdAmaka14 in hand']);
   });
 });
 
