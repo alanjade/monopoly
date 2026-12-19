@@ -126,6 +126,29 @@ describe('daily limit in a room', () => {
     expect(f.finished.get('alice')).toBe(1); expect(f.finished.get('bisi')).toBe(1);
   });
 
+  it('tells a player when the game just counted was their last free one, and nobody else', async () => {
+    const f = fakeGate(2); f.finished.set('alice', 1); // Alice has one left, Bisi has two
+    const h = harness(f.gate);
+    const { host, guest } = await game(h, 'u:alice', 'u:bisi');
+    expect(host.last('limit')).toBeUndefined();         // nothing while the game runs
+    await guest.say({ t: 'resign' });
+    expect(host.last('limit')?.limit).toMatchObject({ used: 2, allowed: 2 });
+    expect(guest.last('limit')).toBeUndefined();        // Bisi has a game left: no notice
+    expect(host.last('state')!.state.phase).toBe('over'); // and the finished game is still there to look at
+    const sent = host.got.filter((m) => m.t === 'limit').length;
+    await host.say({ t: 'chat', q: 0 });
+    expect(host.got.filter((m) => m.t === 'limit')).toHaveLength(sent); // said once, not at every later message
+  });
+
+  it('says nothing about the limit to guests, or when the limit is off', async () => {
+    const f = fakeGate(0); f.finished.set('alice', 40);
+    const h = harness(f.gate);
+    const { host, guest } = await game(h, 'u:alice', undefined);
+    await guest.say({ t: 'resign' });
+    expect(host.last('limit')).toBeUndefined();
+    expect(guest.last('limit')).toBeUndefined();
+  });
+
   it('counts a player who resigns at once, and the others when the game ends', async () => {
     const f = fakeGate(5); const h = harness(f.gate);
     await h.core.setCode('ABC234');

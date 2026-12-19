@@ -521,6 +521,8 @@ export const yo: Dict = {
   // Daily limit on online games
   "limit.title": "O ti parí ìṣeré orí íńtánẹ́ẹ̀tì {n} lónìí",
   "limit.text": "Àwọn ìṣeré ọ̀fẹ́ rẹ yóò padà ní ọ̀gànjọ́ àkókò Lagos, ní {wait}. Àwọn ìṣeré aláìsíníńtánẹ́ẹ̀tì jẹ́ ọ̀fẹ́ nígbà gbogbo.",
+  "limit.noticeTitle": "Ìyẹn ni ìṣeré ọ̀fẹ́ rẹ tó kẹ́yìn lónìí",
+  "limit.noticeText": "O ti lo gbogbo ìṣeré ọ̀fẹ́ orí íńtánẹ́ẹ̀tì {n} lónìí. Àwọn mìíràn yóò ṣí ní {wait}. Àwọn ìṣeré aláìsíníńtánẹ́ẹ̀tì jẹ́ ọ̀fẹ́ nígbà gbogbo, tí o bá sì bẹ̀rẹ̀ òmíràn lórí íńtánẹ́ẹ̀tì, a ó fi bí o ṣe lè rí òmíràn hàn ọ́.",
   "limit.ad": "Wo ìpolówó fún ìṣeré kan síi",
   "limit.adBusy": "Dúró díẹ̀…",
   "limit.adNone": "Ìpolówó kò sí síbẹ̀. Gbìyànjú lẹ́yìn, tàbí ṣeré láìsí íńtánẹ́ẹ̀tì.",

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
-import { GuestLimitScreen, LimitScreen, OnlineScreen, RoomProblem } from '@/components/screens/Online';
+import { GuestLimitScreen, LimitNotice, LimitScreen, OnlineScreen, RoomProblem } from '@/components/screens/Online';
 import RoomView from '@/components/RoomView';
 import { fetchLimit, guestBlocked, noteOnlineFinish, requestBonus, waitText } from '@/lib/limits';
 import { useRoom } from '@/lib/online';
@@ -117,6 +117,43 @@ describe('hello and the limit error', () => {
     const ws = FakeSocket.all[0]!; act(() => ws.onopen?.());
     ws.say({ t: 'error', code: 'limit', message: 'x', limit });
     expect(hook.result.current.fatal).toMatchObject({ code: 'limit', limit: { used: 5, allowed: 5 } });
+  });
+  it('a limit notice after a finished game is not fatal: the room stays open, and the notice can be dismissed', () => {
+    const hook = renderHook(() => useRoom('KQ7M2X', 'Tunde'));
+    const ws = FakeSocket.all[0]!; act(() => ws.onopen?.());
+    expect(hook.result.current.limitHit).toBeNull();
+    ws.say({ t: 'limit', limit });
+    expect(hook.result.current.limitHit).toMatchObject({ used: 5, allowed: 5 });
+    expect(hook.result.current.fatal).toBeNull();
+    act(() => hook.result.current.dismissLimit());
+    expect(hook.result.current.limitHit).toBeNull();
+  });
+});
+
+describe('the last free game notice', () => {
+  it('says it was the last free game, how long until more, and goes away on Got it', () => {
+    const onDismiss = vi.fn();
+    render(<LimitNotice limit={{ used: 5, allowed: 5, resetAt: Date.now() + 3 * 3_600_000 + 20 * 60_000 }} onDismiss={onDismiss} />);
+    const t = makeT('en');
+    expect(screen.getByRole('status').textContent).toContain(t('limit.noticeTitle'));
+    expect(screen.getByRole('status').textContent).toMatch(/all 5 free online games/);
+    expect(screen.getByRole('status').textContent).toMatch(/3 h 2\d min/);
+    fireEvent.click(screen.getByRole('button', { name: t('host.ok') }));
+    expect(onDismiss).toHaveBeenCalled();
+  });
+  it('speaks the player’s language', () => {
+    saveSettings({ ...DEFAULT_SETTINGS, language: 'ha' });
+    render(<LimitNotice limit={{ used: 3, allowed: 3, resetAt: Date.now() + 45 * 60_000 }} onDismiss={() => {}} />);
+    expect(screen.getByRole('status').textContent).toContain(makeT('ha')('limit.noticeTitle'));
+  });
+  it('shows over the finished game in a real room, without replacing it', async () => {
+    window.localStorage.setItem('lagos-tycoon:player-name', 'Tunde');
+    FakeSocket.all = []; vi.stubGlobal('WebSocket', FakeSocket);
+    render(<RoomView code="K7M2QX" create={false} />);
+    const ws = FakeSocket.all[0]!; act(() => ws.onopen?.());
+    ws.say({ t: 'limit', limit });
+    expect((await screen.findByRole('status')).textContent).toContain(makeT('en')('limit.noticeTitle'));
+    expect(screen.queryByText(makeT('en')('limit.title', { n: 5 }))).toBeNull(); // not the full limit screen
   });
 });
 

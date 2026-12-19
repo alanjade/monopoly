@@ -521,6 +521,8 @@ export const pcm: Dict = {
   // Daily limit on online games
   "limit.title": "You don finish {n} online games today",
   "limit.text": "Your free games go return midnight Lagos time, in {wait}. Offline games dey always free.",
+  "limit.noticeTitle": "Na your last free game for today be that",
+  "limit.noticeText": "You don use all {n} free online games for today. More go open in {wait}. Offline games dey always free, and if you start another online game, e go show you how to get one more.",
   "limit.ad": "Watch ad make you get one more game",
   "limit.adBusy": "Wait small…",
   "limit.adNone": "Ads never dey available yet. Try again later, or play offline.",

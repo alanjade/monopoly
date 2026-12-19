@@ -6,7 +6,7 @@ import { isLocalServer, lanTicket } from './lan-ticket';
 import { loadSettings } from './settings';
 import { restoreLog } from '@lagos/engine';
 import type { ayo, draughts, ludo, snakes, whot } from '@lagos/engine';
-import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, LobbySetup, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
+import type { Action, ChatMsg, ClientMsg, GameOptions, GameState, LimitInfo, LobbySetup, PublicLobby, PublicRoom, RoomSeat, ServerMsg } from '@lagos/engine';
 import { roomErrorText } from './errors';
 import { useT } from './use-t';
 import { appOrigin } from './native';
@@ -127,6 +127,8 @@ export interface RoomApi {
   whotRematch: () => void;
   /** Set when hosting moved to me; clear it with dismissHost. */
   hostNotice: string | null;
+  /** Set when the game that just finished was my last free online game today; clear it with dismissLimit. Never interrupts the game on screen. */
+  limitHit: LimitInfo | null;
   /** A reason the room will not let me in. Final: no more retries. */
   fatal: RoomError | null;
   /** The latest non-final problem (not your turn, not everyone ready). */
@@ -150,6 +152,7 @@ export interface RoomApi {
   chat: ChatMsg[];
   sendChat: (q: number) => void;
   dismissHost: () => void;
+  dismissLimit: () => void;
 }
 
 const FATAL = new Set<RoomError['code']>(['full', 'started', 'not_found', 'limit', 'sign_in']);
@@ -169,6 +172,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
   const [ayoGame, setAyoGame] = useState<RoomAyo | null>(null);
   const [snakesGame, setSnakesGame] = useState<RoomSnakes | null>(null);
   const [hostNotice, setHostNotice] = useState<string | null>(null);
+  const [limitHit, setLimitHit] = useState<LimitInfo | null>(null);
   const [fatal, setFatal] = useState<RoomError | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const t = useT();
@@ -225,6 +229,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
           case 'chats': setChat(m.list); break;
           case 'chat': setChat((c) => [...c, m.msg].slice(-30)); break;
           case 'host': if (m.id === meRef.current) setHostNotice(m.name); break;
+          case 'limit': setLimitHit(m.limit); break;
           case 'error':
             // A closed door (full, started, not found) only ends things before we are in. Once welcomed, the same codes
             // are ordinary problems (for example a double tap on Start), and must not throw the player out of the room.
@@ -246,7 +251,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
 
   const send = useCallback((m: ClientMsg) => { const ws = wsRef.current; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); }, []);
   return {
-    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), snakes: snakesGame, snakesRoll: () => send({ t: 'sroll' }), snakesRematch: () => send({ t: 'rematch' }), ayo: ayoGame, ayoMove: (pit) => send({ t: 'amove', pit }), ayoRematch: () => send({ t: 'rematch' }), whot: whotGame, whotPlay: (card, want, call) => send({ t: 'wplay', card, ...(want ? { want } : {}), ...(call ? { call } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, fatal, problem,
+    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), snakes: snakesGame, snakesRoll: () => send({ t: 'sroll' }), snakesRematch: () => send({ t: 'rematch' }), ayo: ayoGame, ayoMove: (pit) => send({ t: 'amove', pit }), ayoRematch: () => send({ t: 'rematch' }), whot: whotGame, whotPlay: (card, want, call) => send({ t: 'wplay', card, ...(want ? { want } : {}), ...(call ? { call } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, limitHit, fatal, problem,
     setReady: (ready) => send({ t: 'ready', ready }),
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     setWhotRules: (rules) => send({ t: 'wrules', rules }),
@@ -261,5 +266,6 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
     chat,
     sendChat: (q) => send({ t: 'chat', q }),
     dismissHost: () => setHostNotice(null),
+    dismissLimit: () => setLimitHit(null),
   };
 }

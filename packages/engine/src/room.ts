@@ -1254,7 +1254,12 @@ export class RoomCore {
     for (const [key, userId] of Object.entries(led.users)) {
       const id = Number(key);
       if (led.counted.includes(id) || (only && !only.includes(id))) continue;
-      try { await gate.finish(userId); led.counted.push(id); changed = true; } catch { /* later */ }
+      try { await gate.finish(userId); led.counted.push(id); changed = true; } catch { /* later */ continue; }
+      // That may have been their last free game today: tell them now, on every screen of theirs, without interrupting the game on it.
+      try {
+        const v = await gate.check(userId);
+        if (!v.ok) for (const s of this.io.sockets()) if (this.idOf(s) === id) this.send(s, { t: 'limit', limit: v.limit });
+      } catch { /* only a courtesy: the next new seat is refused all the same */ }
     }
     if (changed) await this.io.storage.put('ledger', led);
   }

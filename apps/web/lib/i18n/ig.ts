@@ -521,6 +521,8 @@ export const ig: Dict = {
   // Daily limit on online games
   "limit.title": "Ị emechala egwuregwu n’ịntanetị {n} taa",
   "limit.text": "Egwuregwu n’efu gị ga-alọghachi n’etiti abalị oge Lagos, n’ime {wait}. Egwuregwu n’enweghị ịntanetị bụ n’efu mgbe niile.",
+  "limit.noticeTitle": "Nke ahụ bụ egwuregwu n’efu gị ikpeazụ taa",
+  "limit.noticeText": "Ị jiri egwuregwu n’efu n’ịntanetị {n} niile taa. Ndị ọzọ ga-emeghe n’ime {wait}. Egwuregwu n’enweghị ịntanetị bụ n’efu mgbe niile, ma ọ bụrụ na ị malite egwuregwu ọzọ n’ịntanetị, a ga-egosi gị otu ị ga-esi nweta otu ọzọ.",
   "limit.ad": "Lee mgbasa ozi maka otu egwuregwu ọzọ",
   "limit.adBusy": "Chere obere…",
   "limit.adNone": "Mgbasa ozi adịghị ugbu a. Nwaa ọzọ ma emechaa, ma ọ bụ gwuo n’enweghị ịntanetị.",

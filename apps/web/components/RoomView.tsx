@@ -12,7 +12,7 @@ import WhotOnline from './WhotOnline';
 import LudoOnline from './LudoOnline';
 import { ludo } from '@lagos/engine';
 import { onlineHome } from '@/lib/paths';
-import { GuestLimitScreen, LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
+import { GuestLimitScreen, LimitNotice, LobbyScreen, NewHostScreen, RoomProblem } from './screens/Online';
 import { guestBlocked, noteOnlineFinish } from '@/lib/limits';
 import { forgetRoom, loadName, saveName, useRoom } from '@/lib/online';
 import type { GameKind } from '@/lib/online';
@@ -29,10 +29,20 @@ function Connecting({ code }: { code: string }) {
   );
 }
 
+/** The room, plus a notice (over any game) when the game just finished used up the day's free online games. */
 function Connected({ code, name, create, listed, game: kind }: { code: string; name: string; create: boolean; listed: boolean; game: GameKind }) {
-  const router = useRouter();
   const [color] = useState(() => loadProfile().color); // my token colour; the room gives the next free one if it is taken
   const room = useRoom(code, name, { create, listed, color, game: kind });
+  return (
+    <>
+      <Played code={code} kind={kind} room={room} />
+      {room.limitHit && <LimitNotice limit={room.limitHit} onDismiss={room.dismissLimit} />}
+    </>
+  );
+}
+
+function Played({ code, kind, room }: { code: string; kind: GameKind; room: ReturnType<typeof useRoom> }) {
+  const router = useRouter();
   const { game, me, lobby } = room;
 
   // Keep these stable: Game re-syncs whenever they change.

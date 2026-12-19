@@ -521,6 +521,8 @@ export const ha: Dict = {
   // Daily limit on online games
   "limit.title": "Ka kammala wasannin intanet {n} yau",
   "limit.text": "Wasanninka na kyauta za su dawo da tsakar dare agogon Lagos, nan da {wait}. Wasannin da ba intanet kyauta ne kullum.",
+  "limit.noticeTitle": "Wannan ne wasanka na kyauta na ƙarshe yau",
+  "limit.noticeText": "Ka yi amfani da duk wasannin intanet {n} na kyauta yau. Za a buɗe wasu nan da {wait}. Wasannin da ba intanet kyauta ne kullum, kuma idan ka fara wani wasan intanet, za a nuna maka yadda za ka samu ƙarin ɗaya.",
   "limit.ad": "Kalli talla don wasa ɗaya",
   "limit.adBusy": "Ka dakata kaɗan…",
   "limit.adNone": "Babu talla tukuna. Ka sake gwadawa daga baya, ko ka yi wasa ba intanet.",

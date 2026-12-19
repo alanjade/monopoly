@@ -15,6 +15,7 @@ Players get **5 finished online games a day**. After that they can watch an ad f
 - The web app sends the player's sign-in token with its hello message. The room server asks Supabase who the token belongs to, so the player cannot claim to be someone else.
 - Counts live in Supabase table `daily_games`, written only by the room server through three functions (`docs/supabase.sql`). A player can read their own row, and cannot change it.
 - If Supabase cannot be reached, play goes on (the limit fails open) and a game that could not be counted is counted at the next chance.
+- When a finished game was a signed-in player's last free one, the room tells that player right after counting it (a `limit` message), and the app shows a small notice over the finished game: "That was your last free game today", with the time until more. It never interrupts a game, and it is only said to the player it is about, once per finished game. Starting another online game then shows the full limit screen (watch an ad, or wait).
 - `GET /limit` on the rooms server gives the player's numbers (shown as "2 of 5 free online games left today"). `POST /bonus` gives one more game.
 - The Wi-Fi and phone hosts have no gate, so they have no limit.
 

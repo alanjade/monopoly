@@ -77,4 +77,6 @@ export type ServerMsg =
   /** The recent messages, sent to a player who has just joined or rejoined a game. */
   | { t: 'chats'; list: ChatMsg[] }
   /** `limit` comes with code `limit`: the player has used the day's free online games. */
+  /** Sent to a signed-in player right after their finished game was counted, when that was the last free one today. The game on their screen is not interrupted. */
+  | { t: 'limit'; limit: LimitInfo }
   | { t: 'error'; code: LobbyErrorCode | 'bad_request' | 'not_your_turn' | 'no_game' | 'not_found' | 'limit' | 'sign_in'; message: string; limit?: LimitInfo };

@@ -519,6 +519,8 @@ export const en = {
   // Daily limit on online games
   "limit.title": "You’ve finished {n} online games today",
   "limit.text": "Your free games come back at midnight Lagos time, in {wait}. Offline games are always free.",
+  "limit.noticeTitle": "That was your last free game today",
+  "limit.noticeText": "You have used all {n} free online games for today. More open in {wait}. Offline games are always free, and starting another online game shows how to get one more.",
   "limit.ad": "Watch an ad for one more game",
   "limit.adBusy": "Just a moment…",
   "limit.adNone": "Ads are not available yet. Try again later, or play offline.",

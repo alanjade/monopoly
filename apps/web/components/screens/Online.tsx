@@ -396,6 +396,23 @@ export function LimitScreen({ limit }: { limit?: LimitInfo }) {
   );
 }
 
+/**
+ * The game that just finished was the player's last free online game today. A small notice over whatever screen is open:
+ * the finished game stays visible behind it, and starting another online game shows the full options (an ad, or waiting).
+ */
+export function LimitNotice({ limit, onDismiss }: { limit: LimitInfo; onDismiss: () => void }) {
+  const t = useT();
+  return (
+    <div className="toast" role="status" style={{ position: 'fixed', left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', zIndex: 50, display: 'flex', gap: 12, alignItems: 'center', boxShadow: '0 4px 18px rgba(0,0,0,.35)' }}>
+      <span style={{ flex: 1 }}>
+        <b style={{ display: 'block' }}>{t('limit.noticeTitle')}</b>
+        {t('limit.noticeText', { n: limit.allowed, wait: waitText(limit.resetAt, Date.now(), t) })}
+      </span>
+      <button className="btn ghost small" onClick={onDismiss}>{t('host.ok')}</button>
+    </div>
+  );
+}
+
 /** A guest has used their online games for the day: signing in is how to get more. */
 export function GuestLimitScreen() {
   const t = useT();
