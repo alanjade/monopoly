@@ -9,6 +9,7 @@ import type { Session } from '@/lib/session';
 import { makeT } from '@/lib/i18n';
 import type { T } from '@/lib/i18n';
 import { useT } from '@/lib/use-t';
+import { BackLink } from '@/components/BackLink';
 
 const SPLASH_KEY = 'lagos-tycoon:splash-seen';
 const SPLASH_MS = 1200;
@@ -81,7 +82,6 @@ export default function HomeScreen() {
 
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
-      <Link href="/" className="link">{t('picker.allGames')}</Link>
       <div className="bands" aria-hidden="true">
         {Object.values(GROUP_COLOR).map((c) => <span key={c} style={{ background: c }} />)}
       </div>
@@ -107,6 +107,7 @@ export default function HomeScreen() {
       </Link>
       <div className="btns spacer">
         <Link href="/tutorial" className="btn ghost" style={{ minHeight: 44 }}>{t('home.howto')}</Link>
+        <BackLink fallback="/" className="btn ghost" style={{ minHeight: 44 }}>{t('common.back')}</BackLink>
       </div>
     </main>
   );

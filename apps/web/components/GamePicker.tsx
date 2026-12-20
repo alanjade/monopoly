@@ -31,6 +31,13 @@ export default function GamePicker() {
     <main className="screen picker">
       <h1>{t('picker.title')}</h1>
 
+      <Link href="/whot" className="game-tile whot">
+        <span className="tile-cards" aria-hidden="true"><i>●</i><i>▲</i><i>✚</i><i>■</i><i>★</i></span>
+        <b>{t('whot.title')}</b>
+        <span>{t('home.whotNote')}</span>
+        {saved.whot && <em>{t('picker.saved')}</em>}
+      </Link>
+
       <Link href="/tycoon" className="game-tile tycoon">
         <span className="bands" aria-hidden="true">{Object.values(GROUP_COLOR).map((c) => <span key={c} style={{ background: c }} />)}</span>
         <b>Lagos Tycoon</b>
@@ -52,12 +59,6 @@ export default function GamePicker() {
         {saved.draughts && <em>{t('picker.saved')}</em>}
       </Link>
 
-      <Link href="/whot" className="game-tile whot">
-        <span className="tile-cards" aria-hidden="true"><i>●</i><i>▲</i><i>✚</i><i>■</i><i>★</i></span>
-        <b>{t('whot.title')}</b>
-        <span>{t('home.whotNote')}</span>
-        {saved.whot && <em>{t('picker.saved')}</em>}
-      </Link>
       <Link href="/ayo" className="game-tile draughts">
         <b>{t('ayo.title')}</b>
         <span>{t('home.ayoNote')}</span>

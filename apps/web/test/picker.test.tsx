@@ -11,6 +11,13 @@ import HomeScreen from '@/components/screens/Home';
 afterEach(() => { cleanup(); vi.useRealTimers(); window.localStorage.clear(); window.sessionStorage.clear(); });
 
 describe('game picker', () => {
+  it('lists Whot! first, then the other games', () => {
+    render(<GamePicker />);
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs.indexOf('/whot')).toBe(0);
+    expect(hrefs.indexOf('/whot')).toBeLessThan(hrefs.indexOf('/tycoon'));
+  });
+
   it('links to each game', () => {
     render(<GamePicker />);
     expect(screen.getByRole('link', { name: /Lagos Tycoon/ }).getAttribute('href')).toBe('/tycoon');
@@ -23,7 +30,7 @@ describe('game picker', () => {
     window.sessionStorage.setItem('lagos-tycoon:splash-seen', '1');
     render(<HomeScreen />);
     expect(screen.queryByText(/Ludo/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'All games' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/');
   });
 });
 
