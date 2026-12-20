@@ -11,7 +11,12 @@ const BASE_RULES = ['whot.r.match', 'whot.r.hold', 'whot.r.pick2', 'whot.r.pick3
 /** How a game is won, by mode: the rules line that goes after the card rules. */
 const WIN_LINE = { classic: 'whot.r.win', knockout: 'whot.r.knockout', finish: 'whot.r.finish' } as const;
 /** The rules to show: the classic lines (with the way the game is won), then one line for each house rule that is switched on. */
-export function ruleLines(rules?: WhotRules) { const r = cleanRules(rules); return [...BASE_RULES, WIN_LINE[r.mode ?? 'classic'], ...houseOnlyLines(r)]; }
+export function ruleLines(rules?: WhotRules) {
+  const r = cleanRules(rules);
+  // With "pass on" switched off, the Pick two line must not offer playing a 2 to pass it on.
+  const base = BASE_RULES.map((k) => (k === 'whot.r.pick2' && !r.passOn ? 'whot.r.pick2NoPass' : k));
+  return [...base, WIN_LINE[r.mode ?? 'classic'], ...houseOnlyLines(r)];
+}
 function houseOnlyLines(r: WhotRules) {
   return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : []), ...(r.replenish ? (['whot.r.replenish'] as const) : []), ...(r.lastCard ? (['whot.r.lastCard'] as const) : [])];
 }
@@ -190,7 +195,13 @@ export function whotStatus(v: WhotView, names: string[], t: T, mine: boolean): s
   const placed = v.seat >= 0 ? (v.placed ?? []).indexOf(v.seat) : -1;
   if (placed >= 0) return t('whot.youPlaced', { place: placeName(placed + 1, t) });
   if (v.seat >= 0 && (v.knocked ?? []).includes(v.seat)) return t('whot.youKnocked');
-  if (mine) return v.pick > 0 ? t('whot.pickOwed', { num: v.pickN ?? 2, n: v.pick }) : t('whot.yourTurn');
+  if (mine && v.pick > 0) {
+    // Only offer passing it on when the rules let this card be played: any 2 or 5 with "pass on", or just a 5 on a 5 with "defend three".
+    const r = cleanRules(v.rules);
+    const canPass = r.passOn || (r.defend3 && v.pickN === 5);
+    return canPass ? t('whot.pickOwed', { num: v.pickN ?? 2, n: v.pick }) : t('whot.pickOwedNoPass', { n: v.pick });
+  }
+  if (mine) return t('whot.yourTurn');
   return t('whot.thinking', { name: names[v.turn] ?? '' });
 }
 
