@@ -15,7 +15,7 @@ beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventL
 afterEach(() => { vi.unstubAllGlobals(); cleanup(); window.localStorage.clear(); });
 
 const t = makeT('en');
-const rules = (over: Partial<WhotRules>): WhotRules => ({ passOn: true, defend3: false, replenish: false, lastCard: false, ...over });
+const rules = (over: Partial<WhotRules>): WhotRules => ({ passOn: true, defend3: true, replenish: false, lastCard: false, ...over });
 const owed = (r: WhotRules, pickN: number, pick: number): WhotView => ({ winner: null, roundEnd: null, seat: 0, turn: 0, pick, pickN, rules: r, placed: [], knocked: [] } as unknown as WhotView);
 
 describe('"pass on" is only shown when the rule is on', () => {
@@ -39,17 +39,18 @@ describe('"pass on" is only shown when the rule is on', () => {
     expect(houseRuleLines(rules({}))).toEqual([]);
   });
 
-  it('when you owe cards, you are told to play a 2 to pass it on only if you can', () => {
+  it('when you owe cards: a 2 can be passed on when the rule is on, and a 5 defends Pick three', () => {
     const names = ['Tunde', 'Bisi'];
     expect(whotStatus(owed(rules({}), 2, 2), names, t, true)).toBe('Play a 2 to pass it on, or pick 2 cards');
-    expect(whotStatus(owed(rules({}), 5, 3), names, t, true)).toBe('Play a 5 to pass it on, or pick 3 cards');
+    expect(whotStatus(owed(rules({}), 5, 3), names, t, true)).toBe('Play a 5 to defend, or pick 3 cards');
     expect(whotStatus(owed(rules({ passOn: false }), 2, 2), names, t, true)).toBe('Pick 2 cards');
-    expect(whotStatus(owed(rules({ passOn: false }), 5, 3), names, t, true)).toBe('Pick 3 cards');
+    expect(whotStatus(owed(rules({ passOn: false }), 5, 3), names, t, true)).toBe('Play a 5 to defend, or pick 3 cards');
+    expect(whotStatus(owed(rules({ defend3: false }), 5, 3), names, t, true)).toBe('Pick 3 cards');
   });
 
-  it('"defend three" still lets a 5 be played on a 5, and says so, but not a 2 on a 2', () => {
+  it('a 5 defends Pick three even with "pass on" off, and says so, but a 2 cannot be played on a 2', () => {
     const r = rules({ passOn: false, defend3: true });
-    expect(whotStatus(owed(r, 5, 3), ['Tunde', 'Bisi'], t, true)).toBe('Play a 5 to pass it on, or pick 3 cards');
+    expect(whotStatus(owed(r, 5, 3), ['Tunde', 'Bisi'], t, true)).toBe('Play a 5 to defend, or pick 3 cards');
     expect(whotStatus(owed(r, 2, 2), ['Tunde', 'Bisi'], t, true)).toBe('Pick 2 cards');
   });
 
@@ -73,11 +74,11 @@ describe('the setup screen', () => {
   it('shows the pass-on wording with the rule on, and drops it as soon as the rule is switched off', () => {
     render(<WhotGame />);
     expect(screen.getByText(/or plays a 2 to pass it on/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Pass on Pick two and Pick three' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pass on Pick two' }));
     expect(screen.queryByText(/or plays a 2 to pass it on/)).toBeNull();
     expect(screen.getByText('2 Pick two: the next player picks two cards.')).toBeTruthy();
     expect(screen.getByText(/cannot be passed on/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Pass on Pick two and Pick three' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pass on Pick two' }));
     expect(screen.getByText(/or plays a 2 to pass it on/)).toBeTruthy();
   });
 });

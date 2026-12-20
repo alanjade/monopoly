@@ -206,7 +206,7 @@ describe('Whot! game modes: the online lobby', () => {
     { id: 2, name: 'Amaka', color: '#D4468B', ready: true, connected: true, host: false },
     { id: 3, name: 'Bisi', color: '#1B6BD0', ready: true, connected: true, host: false },
   ] });
-  const base = { passOn: true, defend3: false, replenish: false, lastCard: false };
+  const base = { passOn: true, defend3: true, replenish: false, lastCard: false };
 
   it('the host picks the mode and the room is told; picking Classic again leaves the mode out', () => {
     const onWhotRules = vi.fn();
@@ -217,7 +217,7 @@ describe('Whot! game modes: the online lobby', () => {
     rerender(<LobbyScreen lobby={lobby({ ...base, mode: 'knockout' })} me={1} reconnecting={false} problem={null} onReady={() => {}} onStart={() => {}} onWhotRules={onWhotRules} onLeave={() => {}} />);
     expect(mode('Knockout rounds').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(mode('Defend Pick three with a 5')); // house rules keep the mode
-    expect(onWhotRules).toHaveBeenLastCalledWith({ ...base, defend3: true, mode: 'knockout' });
+    expect(onWhotRules).toHaveBeenLastCalledWith({ ...base, defend3: false, mode: 'knockout' });
     fireEvent.click(mode('Classic'));
     expect(onWhotRules).toHaveBeenLastCalledWith(base);
     expect(Object.keys(onWhotRules.mock.calls.at(-1)![0])).not.toContain('mode');

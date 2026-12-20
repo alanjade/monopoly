@@ -73,11 +73,18 @@ describe('whot rules', () => {
     const direct = whot.draw(h);
     expect(direct.hands[1]).toHaveLength(4);
   });
-  it('Pick three: only another 5 passes it on, and Whot does not', () => {
+  it('Pick three: only a 5 answers it (it defends, never passes on), and Whot does not', () => {
     const g = rig([[c(1, 'circle', 5), c(2, 'circle', 4)], [c(3, 'whot', 20), c(4, 'star', 2), c(5, 'square', 5)]], c(50, 'circle', 10));
     const h = whot.play(g, 1);
     expect(h.pick).toBe(3);
     expect(whot.playable(h).map((x) => x.id)).toEqual([5]);
+    expect(whot.play(h, 5).pick).toBe(0);
+  });
+  it('Pick two: only another 2 passes it on, and Whot does not', () => {
+    const g = rig([[c(1, 'circle', 2), c(2, 'circle', 4)], [c(3, 'whot', 20), c(4, 'star', 2), c(5, 'square', 5)]], c(50, 'circle', 10));
+    const h = whot.play(g, 1);
+    expect(h.pick).toBe(2);
+    expect(whot.playable(h).map((x) => x.id)).toEqual([4]);
   });
   it('General market: everyone else picks one and you play again', () => {
     const g = rig([[c(1, 'circle', 14), c(2, 'circle', 4)], [c(3, 'star', 7)], [c(4, 'star', 7)]], c(50, 'circle', 10));
@@ -180,13 +187,16 @@ describe('house rules', () => {
     g.pile = [{ id: 904, shape: 'circle', n: 4 }];
     return whot.play(g, 900);
   };
-  it('classic: a 2 or a 5 can be passed on and the pile grows', () => {
-    const g = facing(5);
-    expect(g.pick).toBe(3);
+  it('classic: a 2 can be passed on and the pile grows, a 5 defends Pick three instead', () => {
+    const g = facing(2);
+    expect(g.pick).toBe(2);
     expect(whot.canPlay(g, g.hands[1]![0]!)).toBe(true);
     const h = whot.play(g, 902);
-    expect(h.pick).toBe(6);
+    expect(h.pick).toBe(4);
     expect(h.turn).toBe(0);
+    const five = whot.play(facing(5), 902);
+    expect(five.pick).toBe(0); // defended, not passed on
+    expect(five.last?.kind).toBe('defend');
   });
   it('passOn off: nothing can be played on a pick, the player picks the lot', () => {
     for (const n of [2, 5] as const) {
@@ -195,6 +205,12 @@ describe('house rules', () => {
       const h = whot.draw(g);
       expect(h.hands[1]).toHaveLength(2 + (n === 2 ? 2 : 3));
     }
+  });
+  it('Pick three is never passed on: a 5 cannot answer it unless defend3 is on, a 2 still passes Pick two', () => {
+    const classic = facing(5, { passOn: true, defend3: false, replenish: false, lastCard: false });
+    expect(whot.playable(classic)).toEqual([]);
+    expect(whot.draw(classic).hands[1]).toHaveLength(2 + 3);
+    expect(whot.playable(facing(2, { passOn: true, defend3: true, replenish: false, lastCard: false })).map((c) => c.id)).toEqual([902]);
   });
   it('defend3: a 5 on Pick three cancels it and nobody picks; a 2 still passes on', () => {
     const g = facing(5, { passOn: true, defend3: true, replenish: false, lastCard: false });
@@ -216,8 +232,8 @@ describe('house rules', () => {
     const g = whot.newGame(2, 1, { passOn: false, defend3: true, replenish: false, lastCard: false });
     expect(whot.viewFor(g, 0).rules).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
     const old = { ...whot.newGame(2, 1) } as Record<string, unknown>; delete old.rules;
-    expect(whot.viewFor(old as never, 0).rules).toEqual({ passOn: true, defend3: false, replenish: false, lastCard: false });
-    expect(whot.cleanRules({ passOn: 'no', defend3: 1 })).toEqual({ passOn: true, defend3: false, replenish: false, lastCard: false });
+    expect(whot.viewFor(old as never, 0).rules).toEqual({ passOn: true, defend3: true, replenish: false, lastCard: false });
+    expect(whot.cleanRules({ passOn: 'no', defend3: 1 })).toEqual({ passOn: true, defend3: true, replenish: false, lastCard: false });
   });
 });
 

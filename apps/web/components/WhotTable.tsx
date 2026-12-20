@@ -18,7 +18,7 @@ export function ruleLines(rules?: WhotRules) {
   return [...base, WIN_LINE[r.mode ?? 'classic'], ...houseOnlyLines(r)];
 }
 function houseOnlyLines(r: WhotRules) {
-  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? (['whot.r.defend3'] as const) : []), ...(r.replenish ? (['whot.r.replenish'] as const) : []), ...(r.lastCard ? (['whot.r.lastCard'] as const) : [])];
+  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? [] : (['whot.r.noDefend'] as const)), ...(r.replenish ? (['whot.r.replenish'] as const) : []), ...(r.lastCard ? (['whot.r.lastCard'] as const) : [])];
 }
 /** Only the lines for what differs from the classic game: a game mode and the house rules that are switched on (none for the classic game). */
 export function houseRuleLines(rules?: WhotRules) {
@@ -196,10 +196,10 @@ export function whotStatus(v: WhotView, names: string[], t: T, mine: boolean): s
   if (placed >= 0) return t('whot.youPlaced', { place: placeName(placed + 1, t) });
   if (v.seat >= 0 && (v.knocked ?? []).includes(v.seat)) return t('whot.youKnocked');
   if (mine && v.pick > 0) {
-    // Only offer passing it on when the rules let this card be played: any 2 or 5 with "pass on", or just a 5 on a 5 with "defend three".
+    // Only offer passing it on when the rules let this card be played: a 2 on Pick two with "pass on", or a 5 on Pick three with "defend three" (on in the classic game).
     const r = cleanRules(v.rules);
-    const canPass = r.passOn || (r.defend3 && v.pickN === 5);
-    return canPass ? t('whot.pickOwed', { num: v.pickN ?? 2, n: v.pick }) : t('whot.pickOwedNoPass', { n: v.pick });
+    if (v.pickN === 5 && r.defend3) return t('whot.defendOwed', { n: v.pick });
+    return v.pickN !== 5 && r.passOn ? t('whot.pickOwed', { num: v.pickN ?? 2, n: v.pick }) : t('whot.pickOwedNoPass', { n: v.pick });
   }
   if (mine) return t('whot.yourTurn');
   return t('whot.thinking', { name: names[v.turn] ?? '' });

@@ -13,17 +13,17 @@ import { loadWhot } from '@/lib/whot-session';
 beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })); vi.useFakeTimers(); });
 afterEach(() => { vi.unstubAllGlobals(); cleanup(); vi.useRealTimers(); window.localStorage.clear(); });
 
-it('the setup screen starts the classic game, and the two house rules can be switched', () => {
+it('the setup screen starts the classic game, and the house rules can be switched', () => {
   render(<WhotGame />);
-  const pass = screen.getByRole('button', { name: 'Pass on Pick two and Pick three' });
+  const pass = screen.getByRole('button', { name: 'Pass on Pick two' });
   const defend = screen.getByRole('button', { name: 'Defend Pick three with a 5' });
   expect(pass.getAttribute('aria-pressed')).toBe('true');
-  expect(defend.getAttribute('aria-pressed')).toBe('false');
+  expect(defend.getAttribute('aria-pressed')).toBe('true');
   fireEvent.click(pass); fireEvent.click(defend);
   expect(screen.queryByText(/cannot be passed on/)).toBeTruthy();
-  expect(screen.queryByText(/defends it/)).toBeTruthy();
+  expect(screen.queryByText(/cannot defend/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /Start game/ }));
-  expect(loadWhot()!.g.rules).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
+  expect(loadWhot()!.g.rules).toEqual({ passOn: false, defend3: false, replenish: false, lastCard: false });
 });
 
 const lobby = (whot?: { passOn: boolean; defend3: boolean; replenish: boolean; lastCard: boolean }): PublicLobby => ({ code: 'KQ7M2X', game: 'whot', max: 4, started: false, ...(whot ? { whot } : {}), members: [
@@ -35,23 +35,23 @@ it('the host switches the rules in the lobby and the room is told (Start itself 
   const onStart = vi.fn(); const onWhotRules = vi.fn();
   render(<LobbyScreen lobby={lobby()} me={1} reconnecting={false} problem={null} onReady={() => {}} onStart={onStart} onWhotRules={onWhotRules} onLeave={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: 'Defend Pick three with a 5' }));
-  expect(onWhotRules).toHaveBeenCalledWith({ passOn: true, defend3: true, replenish: false, lastCard: false });
+  expect(onWhotRules).toHaveBeenCalledWith({ passOn: true, defend3: false, replenish: false, lastCard: false });
   fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
   expect(onStart).toHaveBeenCalledWith();
 });
 
 it('the switches show what the room has: the host’s choice comes back from the server', () => {
-  render(<LobbyScreen lobby={lobby({ passOn: false, defend3: true, replenish: false, lastCard: false })} me={1} reconnecting={false} problem={null} onReady={() => {}} onStart={() => {}} onWhotRules={() => {}} onLeave={() => {}} />);
-  expect(screen.getByRole('button', { name: 'Pass on Pick two and Pick three' }).getAttribute('aria-pressed')).toBe('false');
-  expect(screen.getByRole('button', { name: 'Defend Pick three with a 5' }).getAttribute('aria-pressed')).toBe('true');
+  render(<LobbyScreen lobby={lobby({ passOn: false, defend3: false, replenish: false, lastCard: false })} me={1} reconnecting={false} problem={null} onReady={() => {}} onStart={() => {}} onWhotRules={() => {}} onLeave={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Pass on Pick two' }).getAttribute('aria-pressed')).toBe('false');
+  expect(screen.getByRole('button', { name: 'Defend Pick three with a 5' }).getAttribute('aria-pressed')).toBe('false');
 });
 
 it('a guest sees the rules but gets no switches', () => {
   const guest = (w?: { passOn: boolean; defend3: boolean; replenish: boolean; lastCard: boolean }) => render(<LobbyScreen lobby={lobby(w)} me={2} reconnecting={false} problem={null} onReady={() => {}} onStart={() => {}} onLeave={() => {}} />);
-  guest({ passOn: false, defend3: true, replenish: false, lastCard: false });
+  guest({ passOn: false, defend3: false, replenish: false, lastCard: false });
   expect(screen.queryByRole('button', { name: 'Defend Pick three with a 5' })).toBeNull();
   expect(screen.getByText(/cannot be passed on/)).toBeTruthy();
-  expect(screen.getByText(/defends it/)).toBeTruthy();
+  expect(screen.getByText(/cannot defend/)).toBeTruthy();
   cleanup();
   guest();
   expect(screen.getByText(/does not win: you pick one more card/)).toBeTruthy();

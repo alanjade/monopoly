@@ -16,8 +16,8 @@ import type { BotLevel } from './bots';
  *   20 Whot             wild; name the shape that must follow
  *
  * House rules (`WhotRules`, chosen when the game starts; the default is the classic game described above):
- *   passOn   off: a 2 or a 5 cannot be passed on, whoever is hit picks the whole pile
- *   defend3  on: a 5 played on Pick three defends: nobody picks and play goes on to the next player, instead of passing it on
+ *   passOn   off: a 2 cannot be passed on, whoever is hit picks the whole pile (a 5 is never passed on)
+ *   defend3  on (the classic default): a 5 played on Pick three defends it: nobody picks and play goes on to the next player. off: Pick three can only be picked
  *   replenish     on: when the market runs out, the played cards (all but the top one) are shuffled back into it, but only
  *                 REFILLS_MAX times in a game or round: after that the market closes like an unrefilled one. Off: the market closes
  *                 the game (see below)
@@ -51,7 +51,7 @@ export const ELIMINATION_MIN_PLAYERS = 3;
 export interface WhotRules {
   /** A player owing Pick two or Pick three may play the same number to pass it on (true unless switched off). */
   passOn: boolean;
-  /** Pick three can be defended with another 5: nobody picks (false unless switched on). */
+  /** Pick three can be defended with another 5: nobody picks (on in the classic game). */
   defend3: boolean;
   /** An empty market is refilled from the played cards instead of closing the game (false unless switched on). */
   replenish: boolean;
@@ -60,7 +60,7 @@ export interface WhotRules {
   /** How the game is played. Absent means classic: `cleanRules` leaves it out for classic, so the classic rules look as they always did. */
   mode?: Mode;
 }
-export const CLASSIC: WhotRules = { passOn: true, defend3: false, replenish: false, lastCard: false };
+export const CLASSIC: WhotRules = { passOn: true, defend3: true, replenish: false, lastCard: false };
 /** Whatever a client or an old save sent, as a complete set of rules. */
 export const cleanRules = (r: unknown): WhotRules => {
   const x = (r && typeof r === 'object' ? r : {}) as Partial<WhotRules>;
@@ -202,10 +202,10 @@ interface Table { /** Cards the player holds, including this one. */ size: numbe
 
 const fits = (t: Table, c: Card): boolean => {
   if (t.winner !== null || t.between) return false;
-  // Owing cards: only the same number passes it on (Whot does not), unless the rules take that away. A 5 may still defend Pick three.
+  // Owing cards: a 2 passes Pick two on (unless the rules take that away). Pick three is never passed on: only the "defend three" rule lets a 5 answer it. Whot never does.
   if (t.pick > 0) {
     const r = cleanRules(t.rules);
-    return c.shape !== 'whot' && c.n === t.pickN && (r.passOn || (r.defend3 && t.pickN === 5));
+    return c.shape !== 'whot' && c.n === t.pickN && (t.pickN === 2 ? r.passOn : r.defend3);
   }
   if (c.shape === 'whot') return true;
   if (t.want) return c.shape === t.want;
