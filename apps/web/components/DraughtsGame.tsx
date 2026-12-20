@@ -7,6 +7,7 @@ import type { Draughts, Level, Mode, Options, Side, Step } from '@/lib/draughts'
 import { UNDO_MAX, clearDraughts, defaultSetup, loadDraughts, rulesOf, saveDraughts } from '@/lib/draughts-session';
 import type { DraughtsSetup } from '@/lib/draughts-session';
 import { NAME_MAX, loadName, recordGame } from '@/lib/profile';
+import { trackStart } from '@/lib/analytics';
 import { pushSoon } from '@/lib/cloud';
 import { playCue } from '@/lib/sound';
 import { useSettings } from '@/lib/use-settings';
@@ -216,7 +217,7 @@ export default function DraughtsGame() {
     setUndo(undo.slice(0, -1)); setG(back); setSelected(null);
   };
 
-  const start = () => { gameKey.current = ''; setG(newGame(rulesOf(setup).flying, rulesOf(setup))); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
+  const start = () => { gameKey.current = ''; if (setup.vs === 'bot') trackStart('draughts', { vs: 'bot', mode: setup.mode, players: 2 }); setG(newGame(rulesOf(setup).flying, rulesOf(setup))); setUndo([]); setSelected(null); setFlipped(false); setShowOver(false); setScreen('play'); };
 
   if (screen === 'loading') return <main className="screen dark draughts-theme" aria-label={t('draughts.title')} />;
 

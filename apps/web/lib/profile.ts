@@ -1,4 +1,7 @@
 import { PLAYER_COLORS } from '@lagos/engine';
+import { addPlayed } from './history';
+import { track } from './analytics';
+import { stopClock } from './play-clock';
 
 /** The player's profile, kept on this phone: name, token colour and their record. Sign-in (saving it across devices) comes later. */
 /** The games that count towards a record. */
@@ -84,6 +87,14 @@ export function recordGame(key: string, won: boolean, game?: GameId): boolean {
   p.recorded.push(key);
   p.since ??= Date.now();
   store(p);
+  if (game) {
+    // The same moment feeds the player's own stats (kept on this phone) and, if they agreed, the anonymous usage numbers.
+    const online = key.startsWith('room:');
+    const ran = stopClock(game);
+    addPlayed({ game, won, at: Date.now(), online, ...(ran ? { seconds: ran.seconds } : {}) });
+    const vs = ran?.meta.vs ?? (online ? 'online' : undefined);
+    track({ name: 'game_finish', game, result: won ? 'win' : 'loss', ...(vs ? { vs } : {}), ...(ran?.meta.mode ? { mode: ran.meta.mode } : {}), ...(ran?.meta.players ? { players: ran.meta.players } : {}), ...(ran ? { seconds: Math.min(ran.seconds, 12 * 3600) } : {}) });
+  }
   return true;
 }
 

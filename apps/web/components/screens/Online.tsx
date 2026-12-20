@@ -11,6 +11,7 @@ import { naira } from '@/lib/geo';
 import { loadSettings } from '@/lib/settings';
 import { TURN_CHOICES, turnLabel } from '@/lib/countdown';
 import { CODE_LENGTH, GAME_NAME_KEY, cleanCode, codeFromScan, fetchPublicRooms, isCode, joinLink, loadName, makeCode, saveName } from '@/lib/online';
+import { track, usageGame } from '@/lib/analytics';
 import type { GameKind, RoomError } from '@/lib/online';
 import { gameHome } from '@/lib/paths';
 import { roomErrorText } from '@/lib/errors';
@@ -234,8 +235,10 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 
   const share = async () => {
     try {
-      if (navigator.share) { await navigator.share({ title: gameName, text: t('lobby.shareText', { game: gameName, code: lobby.code }), url: link }); return; }
+      const kind = usageGame(game);
+      if (navigator.share) { await navigator.share({ title: gameName, text: t('lobby.shareText', { game: gameName, code: lobby.code }), url: link }); if (kind) track({ name: 'invite_share', game: kind, how: 'share' }); return; }
       await navigator.clipboard.writeText(link);
+      if (kind) track({ name: 'invite_share', game: kind, how: 'copy' });
       setCopied(true); setTimeout(() => setCopied(false), 2000);
     } catch { /* share cancelled */ }
   };

@@ -8,6 +8,7 @@ import type { BotLevel } from '@lagos/engine';
 import { TOKEN_COLORS, naira } from '@/lib/geo';
 import { loadName, loadProfile } from '@/lib/profile';
 import { saveSession } from '@/lib/session';
+import { trackStart } from '@/lib/analytics';
 import type { SeatConfig } from '@/lib/session';
 import { useT } from '@/lib/use-t';
 import type { Key, T } from '@/lib/i18n';
@@ -73,6 +74,7 @@ export default function Setup() {
     });
     const seed = Math.floor(Math.random() * 2 ** 31);
     const state = createGame(cleaned.map((s) => s.name), seed, { startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds });
+    trackStart('tycoon', { vs: cleaned.some((s) => s.bot) ? 'bot' : 'local', players: cleaned.length });
     saveSession({ seats: cleaned, state, id: `local:${Date.now().toString(36)}${seed.toString(36)}` });
     router.push('/play');
   };

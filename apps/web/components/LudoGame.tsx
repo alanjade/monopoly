@@ -11,6 +11,7 @@ import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
+import { trackStart } from '@/lib/analytics';
 import { pushSoon } from '@/lib/cloud';
 import { useLudoWalk } from '@/lib/ludo-walk';
 import { playCue } from '@/lib/sound';
@@ -227,6 +228,8 @@ export default function LudoGame() {
 
   const start = (n = count) => {
     keepName(); gameKey.current = `ludo:${Date.now()}`;
+    const people = cfg.slice(0, n).filter((c) => !c.bot).length;
+    if (people >= 1) trackStart('ludo', { vs: people > 1 ? 'local' : 'bot', mode, players: n });
     const game = newGame(n, 1, mode);
     setCount(n); setG(game); setShown([1, 1]); setPicked(null); setScreen('play');
     saveLudo({ g: game, cfg, level, moveSeconds });

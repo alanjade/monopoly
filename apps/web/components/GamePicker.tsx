@@ -14,6 +14,7 @@ import { loadSnakes } from '@/lib/snakes-session';
 import { useT } from '@/lib/use-t';
 import { loadAyo } from './AyoGame';
 import { DraughtsBoard } from './DraughtsBoard';
+import { AnalyticsPrompt } from './AnalyticsPrompt';
 import { LudoBoard } from './LudoBoard';
 
 /** The front door: one tile per game, each in that game's own colours. */
@@ -67,6 +68,7 @@ export default function GamePicker() {
         <span>{t('snakes.note')}</span>
         {saved.snakes && <em>{t('picker.saved')}</em>}
       </Link>
+      <AnalyticsPrompt />
       <AdSlot placement="home" />
       <div className="picker-foot">
         <Link href="/profile" className="btn ghost" style={{ minHeight: 44 }}>{t('home.profile')}</Link>

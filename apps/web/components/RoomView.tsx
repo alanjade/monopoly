@@ -2,6 +2,7 @@
 
 import { loadProfile, recordGame } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
+import { trackOnce, trackStart, usageGame } from '@/lib/analytics';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Game from './Game';
@@ -33,6 +34,10 @@ function Connecting({ code }: { code: string }) {
 function Connected({ code, name, create, listed, game: kind }: { code: string; name: string; create: boolean; listed: boolean; game: GameKind }) {
   const [color] = useState(() => loadProfile().color); // my token colour; the room gives the next free one if it is taken
   const room = useRoom(code, name, { create, listed, color, game: kind });
+  // Anonymous usage (docs/analytics.md): which game, never the room's code, and once per room per tab.
+  const usage = usageGame(kind);
+  const joined = room.me !== null;
+  useEffect(() => { if (joined && usage) trackOnce(`room:${code}`, { name: create ? 'room_create' : 'room_join', game: usage }); }, [joined]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <Played code={code} kind={kind} room={room} />
@@ -50,6 +55,12 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
   const connected = useMemo(() => game?.seats.map((s) => s.connected), [game?.seats]);
   // Hold times arrive as "ms left"; count down from when they arrived so a wrong phone clock does not matter.
   const holdUntil = useMemo(() => game?.seats.map((s) => (s.holdLeft === null ? null : Date.now() + s.holdLeft)), [game?.seats]);
+
+  // Anonymous usage (docs/analytics.md): a game starting online, noted once the room has begun.
+  const joined = me !== null;
+  const started = lobby?.started === true;
+  const usage = usageGame(kind);
+  useEffect(() => { if (joined && started && usage) trackStart(usage, { vs: 'online', players: lobby?.members.length }); }, [started, joined]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (room.fatal) return <RoomProblem error={room.fatal} code={code} />;
   if (room.hostNotice !== null) return <NewHostScreen onClose={room.dismissHost} />;

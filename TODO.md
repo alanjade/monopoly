@@ -165,3 +165,9 @@
 - [x] Back from a game table (Whot, Draughts, Ludo) goes to the screen before it: the setup screen, which offers Continue (Draughts setup now has a Continue button too), with the game kept; a finished game is cleared. Back on those setup screens then leaves to the games list as before
 - [x] Lagos Tycoon (the Monopoly game): Profile and Settings buttons removed from its home screen (`Home.tsx`) and Settings removed from its pause menu (`Menu.tsx`). The game list still has both, and the `/profile` and `/settings` pages are untouched
 - [x] Host on Wi-Fi or hotspot for every game, not just Lagos Tycoon: the Whot, Ludo, Draughts, Snakes and Ayo setup screens have a "Host on Wi-Fi or hotspot" button to `/host?game=…`; the host screen then makes the room (and the QR code opens it) in that game, and its Back returns to the game. The room server was already the same for every game. Not yet tried with real phones
+- [x] Analytics (docs/analytics.md): anonymous usage events behind an opt-in, server health numbers, and player stats on the profile
+- [ ] Run `analytics-report.ts` against a deployed Worker once: the SQL follows Cloudflare's docs but has not been run on a live dataset
+- [ ] Analytics and stats text for Pidgin, Yorùbá, Igbo and Hausa (`analytics.*`, `stats.*` are English in all five files)
+- [ ] Draws are counted as "not won" in the profile and in analytics; the `draw` result is in the schema but nothing sends it yet
+- [ ] A privacy policy page (the draft wording is at the end of docs/analytics.md)
+

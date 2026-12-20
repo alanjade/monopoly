@@ -7,6 +7,8 @@ import { authConfigured, loadAuth, signOut } from '@/lib/auth';
 import type { Key } from '@/lib/i18n';
 import type { AuthSession } from '@/lib/auth';
 import { pushSoon, syncProfile } from '@/lib/cloud';
+import { duration, loadHistory, statsOf } from '@/lib/history';
+import type { Stats } from '@/lib/history';
 import { GAME_IDS, NAME_MAX, loadName, loadProfile, saveColor, saveName, sinceLabel, winRate } from '@/lib/profile';
 import type { Profile } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
@@ -21,6 +23,30 @@ function Stat({ figure, label }: { figure: string; label: string }) {
   );
 }
 
+/** Your recent form, streak and time played, from the games finished on this phone (see lib/history.ts). Nothing here leaves the phone. */
+export function StatsCard({ stats }: { stats: Stats }) {
+  const t = useT();
+  if (stats.total === 0) return null;
+  const name = (id: Stats['favourite']): string => (id === null ? '' : id === 'tycoon' ? 'Lagos Tycoon' : t(`${id}.title` as Key));
+  return (
+    <div className="card" aria-label={t('stats.title')}>
+      <b style={{ fontSize: 13 }}>{t('stats.title')}</b>
+      <div className="form" role="img" aria-label={t('stats.formAria', { n: stats.form.length })}>
+        {stats.form.map((won, i) => <i key={i} className={won ? 'w' : 'l'} title={won ? t('stats.win') : t('stats.loss')}>{won ? 'W' : 'L'}</i>)}
+      </div>
+      <ul className="stat-lines">
+        {stats.streak && stats.streak.n >= 2 && <li><span>{t(stats.streak.won ? 'stats.streakWin' : 'stats.streakLoss')}</span><b>{stats.streak.n}</b></li>}
+        {stats.bestWins >= 2 && <li><span>{t('stats.best')}</span><b>{stats.bestWins}</b></li>}
+        <li><span>{t('stats.week')}</span><b>{stats.week}</b></li>
+        {stats.seconds > 0 && <li><span>{t('stats.time')}</span><b>{duration(stats.seconds)}</b></li>}
+        {stats.favourite && <li><span>{t('stats.favourite')}</span><b>{name(stats.favourite)}</b></li>}
+        {stats.online > 0 && <li><span>{t('stats.online')}</span><b>{stats.online}</b></li>}
+      </ul>
+      <p style={{ fontSize: 12, marginTop: 8 }}>{t('stats.note')}</p>
+    </div>
+  );
+}
+
 /** Name, token colour and record, saved on this phone. Wins and games are counted when a game ends. */
 export function ProfileScreen() {
   const t = useT();
@@ -28,8 +54,9 @@ export function ProfileScreen() {
   const [p, setP] = useState<Profile | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the draft while the name is being edited
   const [auth, setAuth] = useState<AuthSession | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
   useEffect(() => {
-    setName(loadName()); setP(loadProfile()); setAuth(loadAuth());
+    setName(loadName()); setP(loadProfile()); setAuth(loadAuth()); setStats(statsOf(loadHistory()));
     // Signed in: bring the record up to date with the cloud (a bigger record on another phone shows up here).
     if (loadAuth()) void syncProfile().then((r) => { if (r === 'pulled') { setName(loadName()); setP(loadProfile()); } });
   }, []);
@@ -59,6 +86,8 @@ export function ProfileScreen() {
         <Stat figure={String(p.wins)} label={t('profile.wins')} />
         <Stat figure={`${winRate(p)}%`} label={t('profile.rate')} />
       </div>
+
+      {stats && <StatsCard stats={stats} />}
 
       {GAME_IDS.some((id) => p.by[id]) && (
         <div className="card" aria-label={t('profile.byGame')}>

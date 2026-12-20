@@ -11,18 +11,8 @@ import { roomErrorText } from './errors';
 import { useT } from './use-t';
 import { appOrigin } from './native';
 
-/**
- * Where the rooms server lives. In production set NEXT_PUBLIC_ROOMS_URL (wss://…workers.dev).
- * Without it the server is assumed to run on port 8787 of the same machine that served this page, which is
- * what `npm run host` does: phones that opened http://192.168.x.x:8787 reach ws://192.168.x.x:8787.
- */
-export function roomsUrl(loc: { protocol: string; hostname: string } | undefined = typeof window === 'undefined' ? undefined : window.location): string {
-  const env = process.env.NEXT_PUBLIC_ROOMS_URL;
-  if (env) return env.replace(/\/$/, '');
-  if (!loc) return 'ws://localhost:8787';
-  const host = loc.hostname.includes(':') ? `[${loc.hostname}]` : loc.hostname; // IPv6 literal
-  return `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${host}:8787`;
-}
+export { roomsUrl } from './rooms-url'; // where the rooms server lives; its own file so analytics can use it without importing this one
+import { roomsHttp, roomsUrl } from './rooms-url';
 
 // No 0/O or 1/I, so a code read aloud or typed from a screen is hard to get wrong.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -45,8 +35,7 @@ export function codeFromScan(text: string): string | null {
   return isCode(c) && c.length === text.trim().length ? c : null;
 }
 
-/** Where the rooms server answers plain requests (the same host as the WebSocket). */
-export const roomsHttp = (): string => roomsUrl().replace(/^ws/, 'http');
+export { roomsHttp } from './rooms-url';
 
 /** Open public rooms, or an empty list if the server cannot be reached. */
 export async function fetchPublicRooms(signal?: AbortSignal): Promise<PublicRoom[]> {

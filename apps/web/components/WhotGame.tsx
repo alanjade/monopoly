@@ -10,6 +10,7 @@ import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
 import { BOT_LEVELS, clearWhot, defaultConfig, isBot, loadWhot, saveWhot } from '@/lib/whot-session';
 import type { WhotSeatConfig, WhotSession } from '@/lib/whot-session';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
+import { trackStart } from '@/lib/analytics';
 import { pushSoon } from '@/lib/cloud';
 import { playCue, whotCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
@@ -165,6 +166,7 @@ export default function WhotGame() {
     const seated = cfg.slice(0, count).map((_, i) => i).filter((i) => !isBot(cfg, i));
     setViewer(seated[0] ?? 0); setCurtain(seated.length > 1);
     setG(newGame(count, Math.floor(Math.random() * 2 ** 31), rules));
+    if (seated.length === 1) trackStart('whot', { vs: 'bot', players: count }); // a game with one person is the only kind that counts on a profile
     setTimeUp(null);
     setId(Date.now());
     setScreen('play');

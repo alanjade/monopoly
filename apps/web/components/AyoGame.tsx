@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ayo } from '@lagos/engine';
 import { NAME_MAX, loadName, recordGame } from '@/lib/profile';
+import { trackStart } from '@/lib/analytics';
 import { pushSoon } from '@/lib/cloud';
 import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
@@ -87,7 +88,7 @@ export default function AyoGame() {
     if (recordGame(gameKey.current, g.winner === 0, 'ayo')) pushSoon();
   }, [playing, over]);
 
-  const start = () => { gameKey.current = ''; setS({ ...s, g: ayo.newGame() }); setFrames([]); setPlaying(true); };
+  const start = () => { gameKey.current = ''; if (vs === 'bot') trackStart('ayo', { vs: 'bot', players: 2 }); setS({ ...s, g: ayo.newGame() }); setFrames([]); setPlaying(true); };
   const rules = <ul className="lg-rules">{RULES.map((k) => <li key={k}>{t(k)}</li>)}</ul>;
 
   if (learning) return <AyoTutorial onDone={() => setLearning(false)} />;

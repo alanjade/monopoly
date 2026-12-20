@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '@/lib/settings';
 import type { Lang, Settings } from '@/lib/settings';
 import { makeT } from '@/lib/i18n';
+import { analyticsConfigured, dntOn, getConsent, setConsent } from '@/lib/analytics';
 import type { T } from '@/lib/i18n';
 
 /** Draft-then-Save, as in the design: nothing changes until Save is tapped. */
@@ -43,14 +44,21 @@ function Shell({ t, title, intro, onSave, children }: { t: T; title: string; int
 }
 
 export function SettingsPage() {
-  const [s, set, save] = usePrefsDraft();
+  const [s, set, saveSettingsDraft] = usePrefsDraft();
   const t = makeT(s.language);
+  // Sharing anonymous usage is a choice like the rest of this page: it changes when Save is tapped.
+  const [share, setShare] = useState(false);
+  const [offered, setOffered] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => { setOffered(analyticsConfigured()); setBlocked(dntOn()); setShare(getConsent() === 'yes'); }, []);
+  const save = () => { if (offered && !blocked && share !== (getConsent() === 'yes')) setConsent(share ? 'yes' : 'no'); saveSettingsDraft(); };
   const LABEL: Record<Lang, string> = { en: 'English', pcm: 'Pidgin', yo: 'Yorùbá', ig: 'Igbo', ha: 'Hausa' };
   return (
     <Shell t={t} title={t('settings.title')} intro={t('settings.intro')} onSave={save}>
       <div className="card">
         <Switch label={t('settings.sound')} note={t('settings.soundNote')} on={s.sound} onChange={(v) => set({ sound: v })} />
         <Switch label={t('settings.vibration')} on={s.vibration} onChange={(v) => set({ vibration: v })} />
+        {offered && <Switch label={t('analytics.setting')} note={blocked ? t('analytics.dnt') : t('analytics.settingNote')} on={share && !blocked} onChange={(v) => { if (!blocked) setShare(v); }} />}
         <Link href="/profile" className="row" style={{ color: 'inherit', textDecoration: 'none' }}>
           <span style={{ flex: 1, fontSize: 15 }}>{t('home.profile')}</span><b>›</b>
         </Link>

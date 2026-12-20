@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { snakes } from '@lagos/engine';
 import { pushSoon } from '@/lib/cloud';
 import { NAME_MAX, loadName, recordGame } from '@/lib/profile';
+import { trackStart } from '@/lib/analytics';
 import { defaultSeats, loadSnakes, saveSnakes } from '@/lib/snakes-session';
 import type { SnakesSeat, SnakesSession } from '@/lib/snakes-session';
 import { playCue } from '@/lib/sound';
@@ -50,7 +51,10 @@ export default function SnakesGame() {
 
   const rules = <ul className="lg-rules">{RULES.map((k) => <li key={k}>{t(k)}</li>)}</ul>;
   const name = (i: number) => seats[i]!.name.trim() || defaultSeats()[i]!.name;
-  const start = () => setGame({ id: Date.now(), g: snakes.newGame(count, Math.floor(Math.random() * 2 ** 31)) });
+  const start = () => {
+    if (!seats[0]!.bot) trackStart('snakes', { vs: seats.slice(0, count).some((s) => s.bot) ? 'bot' : 'local', players: count });
+    setGame({ id: Date.now(), g: snakes.newGame(count, Math.floor(Math.random() * 2 ** 31)) });
+  };
 
   if (!game || !g) {
     return (

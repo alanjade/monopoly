@@ -97,3 +97,10 @@ Then:
 
 - The rooms server checks sign-in only for the daily limit on online games (`docs/limits.md`), and only when you switch that on. Seat tokens are random and private to each player. Guests are never checked by the server.
 - `npm run e2e:origin` only makes sense against a server started with `ALLOWED_ORIGINS` (see the comment at the top of `apps/rooms/scripts/origin.mjs`).
+
+## Analytics (optional)
+
+`wrangler deploy` also creates the two Analytics Engine datasets (`lt_usage`, `lt_server`) on first write, so there is nothing
+to set up. The web app only asks for and sends anonymous usage when `NEXT_PUBLIC_ROOMS_URL` is set. To read the numbers, see
+`docs/analytics.md` (it needs an API token with **Account Analytics: Read**, which is not a deploy secret).
+

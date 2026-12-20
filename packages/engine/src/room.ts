@@ -1,3 +1,4 @@
+import type { HealthEventName, HealthFields } from './analytics';
 import { CHAT_GAP_MS, CHAT_KEEP, isQuickChat } from './chat';
 import type { ChatMsg } from './chat';
 import { canAct, clone, createGame, reduce, resign } from './engine';
@@ -39,6 +40,8 @@ export interface RoomSocket {
 /** Everything a room needs from the place it runs. */
 export interface RoomIO {
   storage: RoomStorage;
+  /** Counts what the room does (games started, errors sent, players joining), for the server's own health numbers. Left out: nothing is counted. Never carries a name or a code. */
+  metric?(name: HealthEventName, fields?: HealthFields): void;
   /** The sockets that are open right now. The same socket must always be the same object. */
   sockets(): RoomSocket[];
   /** The public room list. Best effort: the game never waits on it. */
@@ -146,7 +149,12 @@ export class RoomCore {
 
   private lobby = async (): Promise<LobbyData> => (await this.io.storage.get<LobbyData>('lobby')) ?? emptyLobby();
   private idOf = (ws: RoomSocket): number | null => ws.attachment()?.id ?? null;
-  private send = (ws: RoomSocket, msg: ServerMsg): void => { try { ws.send(JSON.stringify(msg)); } catch { /* socket already gone */ } };
+  private send = (ws: RoomSocket, msg: ServerMsg): void => {
+    if (msg.t === 'error') this.metric('room_error', { detail: msg.code });
+    try { ws.send(JSON.stringify(msg)); } catch { /* socket already gone */ }
+  };
+  /** Never lets counting get in the way of a game. */
+  private metric = (name: HealthEventName, fields?: HealthFields): void => { try { this.io.metric?.(name, fields); } catch { /* best effort */ } };
   private everyone = (msg: ServerMsg): void => { for (const ws of this.io.sockets()) this.send(ws, msg); };
 
   private seatsOf(l: LobbyData, seatIds: number[]): RoomSeat[] {
@@ -399,6 +407,7 @@ export class RoomCore {
     if (!asked.includes(id)) asked.push(id);
     const everyone = seatIds.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot);
     if (everyone) {
+      this.metric('room_rematch', { game: 'draughts', players: seatIds.length });
       await this.settle(); // the game that just ended is counted before the next begins
       const users: Record<number, string> = {};
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
@@ -498,6 +507,7 @@ export class RoomCore {
     const asked = (await this.io.storage.get<number[]>('arematch')) ?? [];
     if (!asked.includes(id)) asked.push(id);
     if (seatIds.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot)) {
+      this.metric('room_rematch', { game: 'ayo', players: seatIds.length });
       await this.settle(); // the game that just ended is counted before the next begins
       const users: Record<number, string> = {};
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
@@ -595,6 +605,7 @@ export class RoomCore {
     const stay = seatIds.filter((_, i) => !g.out?.[i]);
     if (stay.length < 2) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is nobody left to play against.' }); return; }
     if (stay.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot)) {
+      this.metric('room_rematch', { game: 'snakes', players: stay.length });
       await this.settle();
       const users: Record<number, string> = {};
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
@@ -720,6 +731,7 @@ export class RoomCore {
     const member = (sid: number) => l.members.find((m) => m.id === sid);
     const ready = seatIds.every((sid) => asked.includes(sid) || member(sid)?.bot || !member(sid)?.connected);
     if (!ready || asked.length === 0) return;
+    this.metric('room_rematch', { game: 'whot', players: seatIds.length });
     await this.settle(); // the game that just ended is counted before the next begins
     const users: Record<number, string> = {};
     for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
@@ -901,6 +913,7 @@ export class RoomCore {
         if (await this.overLimit(ws, l)) return;
         // The server picks the seed, so clients can't influence dice.
         const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+        this.metric('room_start', { game: l.game ?? 'monopoly', players: l.members.length });
         if (l.game === 'ludo') {
           l.started = true;
           const users: Record<number, string> = {};
@@ -1201,6 +1214,7 @@ export class RoomCore {
     }
     await this.schedule(l);
     this.send(ws, { t: 'welcome', id: member.id, token: member.token });
+    if (joined) this.metric('room_join', { game: l.game ?? 'monopoly', players: l.members.length });
     if (l.started) this.send(ws, { t: 'chats', list: (await this.io.storage.get<ChatMsg[]>('chat')) ?? [] });
     await this.broadcast(l);
   }

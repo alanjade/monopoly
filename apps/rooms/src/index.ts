@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, fetchAdmobKeys, gateConfigFrom, handleAdmobSsv, openRooms, supabaseAccounts, supabaseGate, tournamentService } from '@lagos/engine';
+import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, fetchAdmobKeys, gateConfigFrom, handleAdmobSsv, handleEvents, healthPoint, openRooms, supabaseAccounts, supabaseGate, tournamentService } from '@lagos/engine';
+import type { HealthEventName, HealthFields } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket } from '@lagos/engine';
 import type { TournamentObject } from './tournament';
 export { TournamentObject } from './tournament';
@@ -8,7 +9,12 @@ interface Env { TOURNAMENT: DurableObjectNamespace<TournamentObject>; /** Comma 
   /** Daily limit on finished online games (see docs/limits.md). The limit is on only when all three SUPABASE_ values are set. */ SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; /** A secret: `wrangler secret put SUPABASE_SERVICE_KEY`. */ SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string;
   /** "1": online play needs a signed-in account. Only applies when the SUPABASE_ values are set. */ REQUIRE_SIGN_IN?: string;
   /** "test": the stand-in ad button grants a bonus game. Anything else: no bonus until a real rewarded ad is wired in. */ AD_REWARD?: string;
-  /** Rewarded ads (AdMob SSV, see docs/ads.md): the most bonus games one player can earn in a day (default 3), and a comma separated list of the ad unit ids that count (empty: any). */ ADMOB_MAX_PER_DAY?: string; ADMOB_AD_UNITS?: string }
+  /** Rewarded ads (AdMob SSV, see docs/ads.md): the most bonus games one player can earn in a day (default 3), and a comma separated list of the ad unit ids that count (empty: any). */ ADMOB_MAX_PER_DAY?: string; ADMOB_AD_UNITS?: string;
+  /** Anonymous usage events from the web app (docs/analytics.md). Left unbound, /events accepts and discards them. */ USAGE?: AnalyticsEngineDataset;
+  /** The server's own health numbers: rooms started, errors sent, requests refused. Left unbound, nothing is counted. */ SERVER?: AnalyticsEngineDataset }
+
+/** Count something about the server itself. Best effort: a failure here never reaches a player. */
+const count = (env: Env, name: HealthEventName, fields?: HealthFields): void => { try { env.SERVER?.writeDataPoint(healthPoint(name, fields)); } catch { /* not counted */ } };
 
 /** Front Worker: routing only. Keep CPU use tiny (free plan allows 10 ms per request). */
 export default {
@@ -19,6 +25,7 @@ export default {
     const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
     const origin = req.headers.get('Origin');
     const originOk = allowed.length === 0 || origin === null || allowed.includes(origin);
+    if (path === '/events') return handleEvents(req, { allowed, origin, originOk, write: (p) => env.USAGE?.writeDataPoint(p), count: (name, fields) => count(env, name, fields) });
     // The daily limit's two small endpoints, called by the web app with the player's sign-in token.
     if ((path === '/limit' || path === '/bonus') && originOk) {
       const cors: Record<string, string> = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
@@ -58,7 +65,7 @@ export default {
     }
     const m = path.match(ROOM_CODE);
     if (!m) return new Response('Not found', { status: 404 });
-    if (!originOk) return new Response('Origin not allowed', { status: 403 });
+    if (!originOk) { count(env, 'origin_refused', { detail: 'room' }); return new Response('Origin not allowed', { status: 403 }); }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
     return env.ROOM.get(env.ROOM.idFromName(m[1]!)).fetch(req);
   },
@@ -170,6 +177,7 @@ export class Room extends DurableObject<Env> {
         return res.json<{ over: boolean }>();
       },
       gate: (() => { const c = gateConfigFrom(env); return c ? supabaseGate(c) : undefined; })(),
+      metric: (name, fields) => count(env, name, fields),
     });
     // Memory is lost when the room hibernates, so the code is kept in storage and restored on waking.
     ctx.blockConcurrencyWhile(() => this.core.load());
