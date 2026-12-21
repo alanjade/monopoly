@@ -856,6 +856,8 @@ export const en = {
   "whot.wentOut": "Hand empty",
   "whot.handTotal": "{n} in hand",
   "whot.finishedPlace": "Finished: {place}",
+  "whot.top.classic": "Classic: the first player to play their last card wins.",
+  "whot.top.finish": "Finish order: play your last card to take a place. The last player holding cards comes last.",
   "whot.roundN": "Round {n}",
   "whot.roundOver": "Round {n} is over",
   "whot.roundWon": "{name} won the round.",

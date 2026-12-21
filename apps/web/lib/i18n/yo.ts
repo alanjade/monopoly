@@ -858,6 +858,8 @@ export const yo: Dict = {
   "whot.wentOut": "Ti parí",
   "whot.handTotal": "{n} lọ́wọ́",
   "whot.finishedPlace": "Ti parí: {place}",
+  "whot.top.classic": "Àtijọ́: ẹni àkọ́kọ́ tó bá ta káàdì ìkẹyìn rẹ̀ ló borí.",
+  "whot.top.finish": "Ìtẹ̀léra ìparí: ta káàdì ìkẹyìn rẹ láti gba ipò. Ẹni tó bá ṣì dì káàdì mú kẹ́yìn ni ó kẹ́yìn.",
   "whot.roundN": "Ìyípo {n}",
   "whot.roundOver": "Ìyípo {n} ti parí",
   "whot.roundWon": "{name} borí ìyípo náà.",

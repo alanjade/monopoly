@@ -858,6 +858,8 @@ export const ha: Dict = {
   "whot.wentOut": "Ya gama",
   "whot.handTotal": "{n} a hannu",
   "whot.finishedPlace": "Ya gama: {place}",
+  "whot.top.classic": "Na gargajiya: ɗan wasan farko da ya buga katinsa na ƙarshe ya ci nasara.",
+  "whot.top.finish": "Tsarin gama wasa: buga katinka na ƙarshe don samun mataki. Na ƙarshe da ke riƙe da kati shi ne na ƙarshe.",
   "whot.roundN": "Zagaye na {n}",
   "whot.roundOver": "Zagaye na {n} ya ƙare",
   "whot.roundWon": "{name} ya ci zagayen.",

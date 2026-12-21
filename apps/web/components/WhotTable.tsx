@@ -231,7 +231,9 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
 
   return (
     <>
-      {modeOf(v.rules) === 'knockout' && <p className="wround" role="status">{t('whot.roundN', { n: v.round ?? 1 })}</p>}
+      {modeOf(v.rules) === 'knockout'
+        ? <p className="wround" role="status">{t('whot.roundN', { n: v.round ?? 1 })}</p>
+        : <p className="wmode">{t(modeOf(v.rules) === 'finish' ? 'whot.top.finish' : 'whot.top.classic')}</p>}
       <div className="lg-row wopps">
         {v.counts.map((n, p) => {
           if (p === v.seat) return null;

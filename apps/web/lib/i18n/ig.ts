@@ -858,6 +858,8 @@ export const ig: Dict = {
   "whot.wentOut": "Agwụla",
   "whot.handTotal": "{n} n'aka",
   "whot.finishedPlace": "Agwụla: {place}",
+  "whot.top.classic": "Ọdịnala: onye mbụ gbadoro kaadị ikpeazụ ya na-emeri.",
+  "whot.top.finish": "Usoro ikpeazụ: gbado kaadị ikpeazụ gị ka ị nweta ọnọdụ. Onye ikpeazụ ka nwere kaadị bụ nke ikpeazụ.",
   "whot.roundN": "Gburugburu {n}",
   "whot.roundOver": "Gburugburu {n} agwụla",
   "whot.roundWon": "{name} meriri gburugburu a.",

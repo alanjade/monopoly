@@ -858,6 +858,8 @@ export const pcm: Dict = {
   "whot.wentOut": "Don finish",
   "whot.handTotal": "{n} for hand",
   "whot.finishedPlace": "Finish: {place}",
+  "whot.top.classic": "Classic: di first person wey play im last card go win.",
+  "whot.top.finish": "Finish order: play your last card to take place. Di last person wey still hold cards go last.",
   "whot.roundN": "Round {n}",
   "whot.roundOver": "Round {n} don end",
   "whot.roundWon": "{name} win di round.",
