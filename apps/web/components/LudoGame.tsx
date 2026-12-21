@@ -19,7 +19,6 @@ import { Die } from './Dice';
 import { LudoBoard } from './LudoBoard';
 import { LudoTutorial } from './LudoTutorial';
 import type { Pick } from './LudoBoard';
-import { BackLink } from '@/components/BackLink';
 
 const LEVELS = BOT_LEVELS;
 const BOT_MS = 750;
@@ -143,7 +142,7 @@ function Setup({ cfg, setCfg, count, setCount, mode, setMode, level, setLevel, m
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#ludo" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
         <Link href="/host?game=ludo" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
-        <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
+        <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
     </main>
   );
@@ -295,7 +294,7 @@ export default function LudoGame() {
         <div className="spacer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <button className="btn orange" onClick={() => resume(saved)}>{t('ludo.continue')}</button>
           <button className="btn ghost" onClick={() => { clearLudo(); setSaved(null); setScreen('setup'); }}>{t('ludo.new')}</button>
-          <BackLink fallback="/" className="btn ghost">{t('common.back')}</BackLink>
+          <Link href="/" className="btn ghost">{t('common.back')}</Link>
         </div>
       </main>
     );

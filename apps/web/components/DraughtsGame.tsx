@@ -14,7 +14,6 @@ import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
 import { DraughtsBoard, SIDE_COLOR } from './DraughtsBoard';
 import { DraughtsTutorial } from './DraughtsTutorial';
-import { BackLink } from '@/components/BackLink';
 
 type T = ReturnType<typeof useT>;
 const BOT_MS = 650;
@@ -138,7 +137,7 @@ function Setup({ setup, setSetup, onStart, onContinue, onLearn, t }: { setup: Dr
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#draughts" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
         <Link href="/host?game=draughts" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
-        <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
+        <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
     </main>
   );
@@ -228,7 +227,7 @@ export default function DraughtsGame() {
         <div className="btns spacer" style={{ flexDirection: 'column' }}>
           <button className="btn orange" autoFocus onClick={() => setScreen('play')}>{t('draughts.continue')}</button>
           <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => { clearDraughts(); setScreen('setup'); }}>{t('draughts.new')}</button>
-          <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
+          <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
         </div>
       </main>
     );

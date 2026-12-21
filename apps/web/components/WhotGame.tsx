@@ -17,7 +17,6 @@ import { useT } from '@/lib/use-t';
 import { useSettings } from '@/lib/use-settings';
 import { RoundSummary, RuleSwitches, Standings, WhotTable, ruleLines, whotStatus } from './WhotTable';
 import { WhotTutorial } from './WhotTutorial';
-import { BackLink } from '@/components/BackLink';
 
 const BOT_MS = 1200; // matches the online bots (1.5 × 800 ms): long enough to see the card played before the next move
 /** Knockout, when nobody at the phone is still in: how long the round summary shows before the next round is dealt. */
@@ -74,7 +73,7 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
         <button className="btn ghost" style={{ minHeight: 46 }} onClick={onLearn}>{t('ludo.learn')}</button>
         <Link href="/online#whot" className="btn ghost" style={{ minHeight: 46 }}>{t('ludo.online')}</Link>
         <Link href="/host?game=whot" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
-        <BackLink fallback="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</BackLink>
+        <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
       </div>
     </main>
   );
