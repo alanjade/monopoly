@@ -3,7 +3,7 @@
  * Members have a stable `id` (never reused in a room). Seats are assigned from the member order when the game starts.
  */
 import type { BotLevel } from './bots';
-import { cleanRules } from './whot';
+import { ELIMINATION_MIN_PLAYERS, cleanRules } from './whot';
 import type { WhotRules } from './whot';
 import { MODES as DRAUGHTS_MODES } from './draughts';
 import type { Mode as DraughtsMode } from './draughts';
@@ -123,7 +123,10 @@ export function setSetup(l: LobbyData, byId: number, setup: unknown): void {
 export function setWhotRules(l: LobbyData, byId: number, rules: unknown): void {
   if (byId !== l.hostId) throw new LobbyError('not_host', 'Only the host can do that.');
   if (l.game !== 'whot' || l.started) return;
-  l.whot = cleanRules(rules);
+  const clean = cleanRules(rules);
+  // Knockout rounds and Finish order need three players: with fewer in the room the host stays on Classic.
+  if (l.members.length < ELIMINATION_MIN_PLAYERS) delete clean.mode;
+  l.whot = clean;
 }
 
 export const cleanDraughtsMode = (raw: unknown): DraughtsMode => (typeof raw === 'string' && Object.hasOwn(DRAUGHTS_MODES, raw) ? (raw as DraughtsMode) : 'classic');
@@ -183,6 +186,7 @@ export function assertCanStart(l: LobbyData, id: number): void {
   if (l.started) throw new LobbyError('started', 'The game has already started.');
   if (id !== l.hostId) throw new LobbyError('not_host', 'Only the host can start the game.');
   if (l.members.length < MIN_PLAYERS) throw new LobbyError('need_players', 'Wait for at least one more player.');
+  if (l.game === 'whot' && cleanRules(l.whot).mode && l.members.length < ELIMINATION_MIN_PLAYERS) throw new LobbyError('need_players', 'Knockout rounds and Finish order need at least 3 players.');
   const waiting = l.members.find((m) => !m.ready);
   if (waiting) throw new LobbyError('not_ready', `${waiting.name} is not ready yet.`);
 }

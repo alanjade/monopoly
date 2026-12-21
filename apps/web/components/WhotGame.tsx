@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
-import { CLASSIC, active, botPick, draw, newGame, nextRound, play, viewFor } from '@/lib/whot';
+import { CLASSIC, ELIMINATION_MIN_PLAYERS, active, botPick, draw, newGame, nextRound, play, viewFor } from '@/lib/whot';
 import type { Shape, Whot, WhotRules } from '@/lib/whot';
 import { clockText, useCountdown } from '@/lib/countdown';
 import { DEFAULT_MOVE_SECONDS, MOVE_CHOICES } from '@/lib/ludo-session';
@@ -39,9 +39,9 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
         <b style={{ fontSize: 14 }}>{t('whot.rulesTitle')}</b>
         <ul className="lg-rules">{ruleLines(rules).map((k) => <li key={k}>{t(k)}</li>)}</ul>
       </div>
-      <RuleSwitches rules={rules} onChange={setRules} t={t} />
+      <RuleSwitches rules={rules} players={count} onChange={setRules} t={t} />
       <div className="btns" style={{ flexWrap: 'wrap' }} role="group" aria-label={t('ludo.playersN', { n: count })}>
-        {PLAYER_COUNTS.map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{t('ludo.playersN', { n })}</button>)}
+        {PLAYER_COUNTS.map((n) => <button key={n} className="chip" aria-pressed={count === n} onClick={() => { setCount(n); if (n < ELIMINATION_MIN_PLAYERS && rules.mode) { const { mode: _m, ...rest } = rules; setRules(rest); } }}>{t('ludo.playersN', { n })}</button>)}
       </div>
       <div className="card">
         {cfg.slice(0, count).map((c, i) => (

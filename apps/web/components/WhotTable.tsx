@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { MODES, SHAPES, bestShape, canPlayView, cleanRules, isGone, modeOf, score } from '@/lib/whot';
+import { ELIMINATION_MIN_PLAYERS, MODES, SHAPES, bestShape, canPlayView, cleanRules, isGone, modeOf, score } from '@/lib/whot';
 import type { Card, Mode, Shape, WhotRules, WhotView } from '@/lib/whot';
 import { useT } from '@/lib/use-t';
 
@@ -38,16 +38,17 @@ const PLACES = ['whot.place.1', 'whot.place.2', 'whot.place.3', 'whot.place.4', 
 export const placeName = (place: number, t: T): string => t(PLACES[Math.min(Math.max(place, 1), PLACES.length) - 1]!);
 
 /** The game mode and the house rules as switches, for the screen where a game is set up. */
-export function RuleSwitches({ rules, onChange, t }: { rules: WhotRules; onChange: (r: WhotRules) => void; t: T }) {
-  const mode = modeOf(rules);
+export function RuleSwitches({ rules, players, onChange, t }: { rules: WhotRules; /** How many are playing: below the minimum for Knockout rounds and Finish order those two cannot be chosen. */ players: number; onChange: (r: WhotRules) => void; t: T }) {
+  const few = players < ELIMINATION_MIN_PLAYERS;
+  const mode = few ? 'classic' : modeOf(rules);
   return (
     <>
       <div className="light-levels">
         <b style={{ fontSize: 14 }}>{t('whot.mode')}</b>
         <div className="lg-levels" role="group" aria-label={t('whot.mode')}>
-          {MODES.map((m) => <button key={m} className="chip" aria-pressed={mode === m} onClick={() => onChange(withMode(rules, m))}>{t(`whot.mode.${m}` as const)}</button>)}
+          {MODES.map((m) => <button key={m} className="chip" aria-pressed={mode === m} disabled={few && m !== 'classic'} onClick={() => onChange(withMode(rules, m))}>{t(`whot.mode.${m}` as const)}</button>)}
         </div>
-        {mode !== 'classic' && <p className="sub">{t('whot.mode.needs3')}</p>}
+        {few && <p className="sub">{t('whot.mode.needs3')}</p>}
       </div>
       <HouseSwitches rules={rules} onChange={onChange} t={t} />
     </>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QUICK_CHATS, isQuickChat } from '../src/chat';
-import { PLAYER_COLORS, LobbyError, assertCanStart, cleanName, disconnect, emptyLobby, join, listing, openRooms, recordActivity, recordMiss, setReady, takeBack, toPublic } from '../src/lobby';
+import { PLAYER_COLORS, LobbyError, assertCanStart, cleanName, disconnect, emptyLobby, join, listing, openRooms, recordActivity, recordMiss, setReady, setWhotRules, takeBack, toPublic } from '../src/lobby';
 
 const add = (l: ReturnType<typeof emptyLobby>, name: string, token = `t-${name}`) => join(l, { name }, token).member;
 
@@ -41,6 +41,24 @@ describe('lobby', () => {
     expect(back.reconnected).toBe(true);
     expect(back.member.id).toBe(b.id);
     expect(back.member.connected).toBe(true);
+  });
+
+  it('Whot! Knockout rounds and Finish order need three players: the host cannot pick them with two, or start them once people leave', () => {
+    const l = emptyLobby(); l.game = 'whot';
+    const a = add(l, 'Tunde'); const b = add(l, 'Amaka');
+    setWhotRules(l, a.id, { mode: 'knockout' });
+    expect(l.whot?.mode).toBeUndefined();
+    const c = add(l, 'Chidi');
+    setWhotRules(l, a.id, { mode: 'finish' });
+    expect(l.whot?.mode).toBe('finish');
+    for (const m of l.members) setReady(l, m.id, true);
+    expect(() => assertCanStart(l, a.id)).not.toThrow();
+    l.members = l.members.filter((m) => m.id !== c.id); // someone leaves after the choice
+    expect(() => assertCanStart(l, a.id)).toThrowError(expect.objectContaining({ code: 'need_players' }));
+    setWhotRules(l, a.id, { mode: 'finish' });
+    expect(l.whot?.mode).toBeUndefined();
+    expect(() => assertCanStart(l, a.id)).not.toThrow();
+    void b;
   });
 
   it('needs two players, all ready, and the host to start', () => {

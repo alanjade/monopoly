@@ -171,3 +171,4 @@
 - [ ] Draws are counted as "not won" in the profile and in analytics; the `draw` result is in the schema but nothing sends it yet
 - [ ] A privacy policy page (the draft wording is at the end of docs/analytics.md)
 
+- [x] Whot! Knockout rounds and Finish order need 3 or more players, enforced: the mode chips are disabled below three (one phone: the player count; online: people in the room), dropping to two players puts Classic back, the lobby server will not set the mode with fewer than three nor start a mode-game once people have left (`need_players`), and the start button shows why

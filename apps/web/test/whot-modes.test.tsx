@@ -26,6 +26,7 @@ const mode = (name: string) => screen.getByRole('button', { name });
 describe('Whot! game modes: one phone', () => {
   it('has Classic, Knockout rounds and Finish order on the setup screen, and explains the one picked', () => {
     render(<WhotGame />);
+    fireEvent.click(screen.getByRole('button', { name: '3 players' }));
     expect(mode('Classic').getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByText(/need 3 or more players/)).toBeNull();
     expect(screen.getByText(/Play your last card to win/)).toBeTruthy();
@@ -34,17 +35,32 @@ describe('Whot! game modes: one phone', () => {
     expect(mode('Classic').getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText(/The player holding the most is knocked out/)).toBeTruthy();
     expect(screen.queryByText(/Play your last card to win/)).toBeNull();
-    expect(screen.getByText(/need 3 or more players/)).toBeTruthy();
     fireEvent.click(mode('Finish order'));
     expect(screen.getByText(/last player still holding cards comes last/)).toBeTruthy();
     fireEvent.click(mode('Classic'));
     expect(screen.getByText(/Play your last card to win/)).toBeTruthy();
   });
 
+  it('cannot pick Knockout rounds or Finish order below three players, and going down to two puts Classic back', () => {
+    render(<WhotGame />);
+    expect((mode('Knockout rounds') as HTMLButtonElement).disabled).toBe(true);
+    expect((mode('Finish order') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/need 3 or more players/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '4 players' }));
+    expect((mode('Knockout rounds') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText(/need 3 or more players/)).toBeNull();
+    fireEvent.click(mode('Knockout rounds'));
+    fireEvent.click(screen.getByRole('button', { name: '2 players' }));
+    expect(mode('Classic').getAttribute('aria-pressed')).toBe('true');
+    expect((mode('Knockout rounds') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(loadWhot()!.g.rules).toEqual(whot.CLASSIC);
+  });
+
   it('starts a Knockout game with three players, and a classic one with two', () => {
     render(<WhotGame />);
-    fireEvent.click(mode('Knockout rounds'));
     fireEvent.click(screen.getByRole('button', { name: '3 players' }));
+    fireEvent.click(mode('Knockout rounds'));
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
     expect(loadWhot()!.g.rules).toEqual(KNOCKOUT);
     expect(loadWhot()!.g.round).toBe(1);
@@ -52,7 +68,7 @@ describe('Whot! game modes: one phone', () => {
     cleanup(); window.localStorage.clear();
 
     render(<WhotGame />);
-    fireEvent.click(mode('Finish order'));
+    expect((mode('Finish order') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Start game' })); // two players: nobody to place
     expect(loadWhot()!.g.rules).toEqual(whot.CLASSIC);
     expect(document.querySelector('.wround')).toBeNull();
