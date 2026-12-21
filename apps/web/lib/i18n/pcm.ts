@@ -22,6 +22,7 @@ export const pcm: Dict = {
   'saved.day': 'Dem save am 1 day ago', 'saved.days': 'Dem save am {n} days ago',
 
   'settings.title': 'Settings', 'settings.intro': 'Dem save am for dis phone. E go work di next time a screen open.',
+  'settings.music': "Music", 'settings.musicNote': "Music for background as you dey play",
   'settings.sound': 'Sound', 'settings.soundNote': 'Sound for dice, rent and cards', 'settings.vibration': 'Vibration',
   'settings.language': 'Language', 'settings.access': 'Accessibility', 'settings.rules': 'House rules',
   'lang.title': 'Language', 'lang.intro': 'Pick di language for di screens wey dem don translate. Wetin dem never translate go stay for English.',

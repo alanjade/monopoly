@@ -22,6 +22,7 @@ export const ig: Dict = {
   'saved.day': 'Echekwara otu ụbọchị gara aga', 'saved.days': 'Echekwara ụbọchị {n} gara aga',
 
   'settings.title': 'Ntọala', 'settings.intro': 'Echekwara na ekwentị a. Ha ga-arụ ọrụ mgbe ọzọ ihuenyo ga-emepe.',
+  'settings.music': "Egwu", 'settings.musicNote': "Egwu n’azụ mgbe ị na-egwu",
   'settings.sound': 'Olu', 'settings.soundNote': 'Olu dice, ụgwọ ụlọ na kaadị', 'settings.vibration': 'Ịma jijiji',
   'settings.language': 'Asụsụ', 'settings.access': 'Nnweta', 'settings.rules': 'Iwu ụlọ',
   'lang.title': 'Asụsụ', 'lang.intro': 'Họrọ asụsụ maka ihuenyo ndị a sụgharịrị. Ndị a na-asụgharịbeghị ga-anọgide n’Bekee.',

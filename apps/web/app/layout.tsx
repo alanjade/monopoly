@@ -11,6 +11,7 @@ import '@fontsource/space-grotesk/latin-ext-700.css';
 import './globals.css';
 import { NavTracker } from '@/components/NavTracker';
 import { SettingsApplier } from '@/components/SettingsApplier';
+import { MusicHost } from '@/components/MusicHost';
 
 export const metadata: Metadata = {
   title: 'Lagos Tycoon',
@@ -22,7 +23,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body><SettingsApplier /><NavTracker /><div id="sr-live" className="sr-only" role="status" aria-live="polite" />{children}</body>
+      <body><SettingsApplier /><MusicHost /><NavTracker /><div id="sr-live" className="sr-only" role="status" aria-live="polite" />{children}</body>
     </html>
   );
 }

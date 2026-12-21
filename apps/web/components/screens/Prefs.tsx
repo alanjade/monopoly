@@ -57,6 +57,7 @@ export function SettingsPage() {
     <Shell t={t} title={t('settings.title')} intro={t('settings.intro')} onSave={save}>
       <div className="card">
         <Switch label={t('settings.sound')} note={t('settings.soundNote')} on={s.sound} onChange={(v) => set({ sound: v })} />
+        <Switch label={t('settings.music')} note={t('settings.musicNote')} on={s.music} onChange={(v) => set({ music: v })} />
         <Switch label={t('settings.vibration')} on={s.vibration} onChange={(v) => set({ vibration: v })} />
         {offered && <Switch label={t('analytics.setting')} note={blocked ? t('analytics.dnt') : t('analytics.settingNote')} on={share && !blocked} onChange={(v) => { if (!blocked) setShare(v); }} />}
         <Link href="/profile" className="row" style={{ color: 'inherit', textDecoration: 'none' }}>

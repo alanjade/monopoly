@@ -20,6 +20,7 @@ export const en = {
   'saved.day': 'Saved 1 day ago', 'saved.days': 'Saved {n} days ago',
 
   'settings.title': 'Settings', 'settings.intro': 'Saved on this phone. They apply the next time a screen opens.',
+  'settings.music': "Music", 'settings.musicNote': "Background music while you play",
   'settings.sound': 'Sound', 'settings.soundNote': 'Dice, rent and card sounds', 'settings.vibration': 'Vibration',
   'settings.language': 'Language', 'settings.access': 'Accessibility', 'settings.rules': 'House rules',
   'lang.title': 'Language', 'lang.intro': 'Pick the language for the screens translated so far. Anything not yet translated stays in English.',

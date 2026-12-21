@@ -2,6 +2,8 @@ export type Lang = 'en' | 'pcm' | 'yo' | 'ig' | 'ha';
 
 export interface Settings {
   sound: boolean;
+  /** Background music on the game screens. Off until the player turns it on. */
+  music: boolean;
   vibration: boolean;
   language: Lang;
   largeText: boolean;
@@ -13,7 +15,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  sound: true, vibration: true, language: 'en',
+  sound: true, music: false, vibration: true, language: 'en',
   largeText: false, colourBlind: false, reduceMotion: false, readerHints: false, haptics: true, dataSaver: false,
 };
 
@@ -37,6 +39,7 @@ export function loadSettings(): Settings {
 export function saveSettings(s: Settings): void {
   try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode: the choice lasts until the page closes */ }
   applySettings(s);
+  window.dispatchEvent(new Event('lagos-settings'));
 }
 
 /** Settings that change how every screen looks are written onto <html>, so CSS can read them. */

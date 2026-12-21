@@ -22,6 +22,7 @@ export const ha: Dict = {
   'saved.day': 'An ajiye kwana ɗaya da ya wuce', 'saved.days': 'An ajiye kwanaki {n} da suka wuce',
 
   'settings.title': 'Saituna', 'settings.intro': 'An ajiye a wannan wayar. Za su fara aiki idan wani allo ya buɗe gaba.',
+  'settings.music': "Kiɗa", 'settings.musicNote': "Kiɗan baya yayin da kake wasa",
   'settings.sound': 'Sauti', 'settings.soundNote': 'Sautin dice, haya da katuna', 'settings.vibration': 'Girgiza',
   'settings.language': 'Harshe', 'settings.access': 'Taimakon amfani', 'settings.rules': 'Dokokin gida',
   'lang.title': 'Harshe', 'lang.intro': 'Zaɓi harshe don allunan da aka fassara. Waɗanda ba a fassara ba za su ci gaba da zama da Turanci.',

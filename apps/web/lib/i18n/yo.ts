@@ -22,6 +22,7 @@ export const yo: Dict = {
   'saved.day': 'A fi pamọ́ ní ọjọ́ kan sẹ́yìn', 'saved.days': 'A fi pamọ́ ní ọjọ́ {n} sẹ́yìn',
 
   'settings.title': 'Ètò', 'settings.intro': 'A fi pamọ́ sórí fóònù yìí. Wọ́n máa ṣiṣẹ́ nígbà míràn tí ojú-ìwé bá ṣí.',
+  'settings.music': "Orin", 'settings.musicNote': "Orin ẹ̀yìn nígbà tí o bá ń ṣeré",
   'settings.sound': 'Ohùn', 'settings.soundNote': 'Ohùn dísì, owó ilé àti káàdì', 'settings.vibration': 'Ìmìtìtì',
   'settings.language': 'Èdè', 'settings.access': 'Ìrànlọ́wọ́ àfikún', 'settings.rules': 'Òfin ilé',
   'lang.title': 'Èdè', 'lang.intro': 'Yan èdè fún àwọn ojú-ìwé tí a ti túmọ̀. Èyí tí a kò tíì túmọ̀ yóò wà ní èdè Gẹ̀ẹ́sì.',
