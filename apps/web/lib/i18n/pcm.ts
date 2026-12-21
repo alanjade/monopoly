@@ -845,7 +845,7 @@ export const pcm: Dict = {
   "whot.mode.finish": "Finish order",
   "whot.mode.needs3": "Knockout rounds and Finish order need 3 or more players. If na 2 players, di game na Classic.",
   "whot.r.knockout": "Knockout rounds: round go end when person play im last card, or when market finish and di smallest hand win am. Di person wey hold pass go comot, den dem go share card again, until one person remain.",
-  "whot.r.finish": "Finish order: play your last card to take place (1st, 2nd, …). Di rest go continue, and di last person wey still hold card go be last. If market finish, dem go rank di rest by wetin dem hold.",
+  "whot.r.finish": "Finish order: play your last card to take place (1st, 2nd, …). Di oda people go dey play, and di last person wey still hold cards go last. If market don empty and you no fit play, you go pass, and if nobody fit play, dem go place di rest by wetin dem hold.",
   "whot.place.1": "1st",
   "whot.place.2": "2nd",
   "whot.place.3": "3rd",

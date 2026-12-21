@@ -108,11 +108,14 @@ describe('whot modes: finish order', () => {
     expect(g.winner).toBeNull();
     expect(whot.active(g)).toEqual([0, 2, 3]);
   });
-  it('a market that closes ends the game: whoever went out keeps their place, the rest are placed by what they hold', () => {
+  it('an empty market makes players pass; when all of them have, the game ends and the rest are placed by what they hold', () => {
     let g = rig([[c(1, 'circle', 7)], [c(3, 'circle', 10), c(4, 'cross', 13)], [c(5, 'square', 5)], [c(7, 'square', 2)]], FINISH, { market: [] });
     g = whot.play(g, 1);
     expect(g.placed).toEqual([0]);
-    g = whot.draw(g); // seat 1 has nothing to draw: the market closes
+    g = whot.draw(g); // seat 1 has nothing to pick: it passes
+    g = whot.draw(g); // seat 2
+    expect(g.winner).toBeNull();
+    g = whot.draw(g); // seat 3: everyone still in has passed
     expect(g.winner).toBe(0);
     expect(whot.standings(g)).toEqual([0, 3, 2, 1]); // 2 < 5 < 23
   });

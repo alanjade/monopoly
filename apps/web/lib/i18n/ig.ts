@@ -845,7 +845,7 @@ export const ig: Dict = {
   "whot.mode.finish": "Usoro ịgwụcha",
   "whot.mode.needs3": "Gburugburu mwepụ na Usoro ịgwụcha chọrọ ndị egwu 3 ma ọ bụ ọtụtụ karịa. Ọ bụrụ na ndị abụọ na-egwu, egwu a bụ Oge ochie.",
   "whot.r.knockout": "Gburugburu mwepụ: gburugburu na-agwụ mgbe mmadụ kpọrọ kaadị ikpeazụ ya, ma ọ bụ mgbe ahịa gwụchara, onye aka ya dị ntakịrị emeriwe ya. A na-ewepụ onye jidere kaadị kacha ukwuu, a na-ekesaghachi kaadị, ruo mgbe otu onye fọdụrụ.",
-  "whot.r.finish": "Usoro ịgwụcha: kpọọ kaadị ikpeazụ gị ka ị were ọnọdụ (nke mbụ, nke abụọ, …). Ndị ọzọ na-aga n'ihu, onye ka nwere kaadị n'ikpeazụ bụ nke ikpeazụ. Ahịa gwụchaa, a na-edozi ndị fọdụrụ dị ka ihe ha jidere si dị.",
+  "whot.r.finish": "Usoro ikpeazụ: gbado kaadị ikpeazụ gị ka ị nweta ọnọdụ (nke mbụ, nke abụọ, …). Ndị ọzọ na-aga n’ihu, onye ikpeazụ ka nwere kaadị bụ nke ikpeazụ. Mgbe ahịa tọgbọrọ chakoo, ọ bụrụ na ị gaghị agba, ị na-agafe; mgbe onye ọ bụla na-enweghị ike igbado, a na-ahazi ndị fọdụrụnụ site n’ihe ha jidere.",
   "whot.place.1": "Nke mbụ",
   "whot.place.2": "Nke abụọ",
   "whot.place.3": "Nke atọ",

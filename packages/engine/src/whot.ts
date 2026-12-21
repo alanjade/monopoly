@@ -153,6 +153,8 @@ export interface Whot {
   quit?: number[];
   /** Finish order: the seats that played their last card, first to last. */
   placed?: number[];
+  /** Finish order: players in a row who could not pick a card from an empty market. Everyone left stuck ends the game. */
+  stall?: number;
   /** Knockout: the seats knocked out, first to last (the first is knocked out in round 1, and so on). */
   knocked?: number[];
   /** Knockout: the round being played, from 1. */
@@ -250,7 +252,8 @@ const supply = (g: Whot): number => g.market.length + (mayRefill(g) ? Math.max(0
 
 /**
  * The market is closed: the lowest hand wins. Classic: the game ends. Knockout: the round ends (the highest hand is knocked out).
- * Finish order: the game ends, whoever went out already keeps their place and the rest are placed by the total they hold.
+ * Finish order: the game ends only when nobody left can play (see `draw`); whoever went out already keeps their place and the rest are
+ * placed by the total they hold.
  */
 function close(g: Whot, seat: number): Whot {
   g.pick = 0; g.pickN = null; g.last = { seat, kind: 'draw', n: 0 };
@@ -354,6 +357,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   x.hands[seat] = x.hands[seat]!.filter((c) => c.id !== cardId);
   x.pile.push(card);
   x.want = null;
+  delete x.stall;
   x.last = { seat, kind: 'play', card };
 
   // A special card may be the last card played, but it does not win: the player picks one more from the market and plays on.
@@ -372,7 +376,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   if (card.n === 8) { x.turn = next(x, 2); return x; } // suspension: the next player misses a turn
   if (card.n === 14) {
     // General market: everyone else picks one card, then the player plays again. Too few cards left: the market closes.
-    if (supply(x) < active(x).length - 1) return close(x, seat);
+    if (supply(x) < active(x).length - 1 && modeOf(x.rules) !== 'finish') return close(x, seat);
     for (let p = 0; p < x.players; p++) if (p !== seat && !isGone(x, p)) take(x, p, 1);
     x.last = { seat, kind: 'market', card, ...(extra ? { extra } : {}) };
     return x;
@@ -392,7 +396,18 @@ export function draw(g: Whot): Whot {
   const seat = x.turn;
   const owed = x.pick > 0;
   // Not enough cards left to pick, even after the refills allowed: the market closes.
-  if (supply(x) < (owed ? x.pick : 1)) return close(x, seat);
+  if (supply(x) < (owed ? x.pick : 1)) {
+    if (modeOf(x.rules) !== 'finish') return close(x, seat);
+    // Finish order does not end when the market runs dry: the player takes what is there, or passes, and the others play on.
+    // It ends when everyone still in the game has had to pass.
+    const got = take(x, seat, owed ? x.pick : 1);
+    x.last = { seat, kind: owed ? 'penalty' : 'draw', n: got };
+    x.pick = 0; x.pickN = null;
+    x.stall = got > 0 ? 0 : (x.stall ?? 0) + 1;
+    if (x.stall >= active(x).length) return close(x, seat);
+    x.turn = next(x);
+    return x;
+  }
   const got = take(x, seat, owed ? x.pick : 1);
   x.last = { seat, kind: owed ? 'penalty' : 'draw', n: got };
   x.pick = 0; x.pickN = null;
