@@ -11,11 +11,11 @@ import { analyticsConfigured, dntOn, getConsent, setConsent } from '@/lib/analyt
 import type { T } from '@/lib/i18n';
 
 /** Draft-then-Save, as in the design: nothing changes until Save is tapped. */
-function usePrefsDraft(): [Settings, (p: Partial<Settings>) => void, () => void] {
+function usePrefsDraft(parent: string): [Settings, (p: Partial<Settings>) => void, () => void] {
   const router = useRouter();
   const [draft, setDraft] = useState<Settings>(DEFAULT_SETTINGS);
   useEffect(() => { setDraft(loadSettings()); }, []);
-  const save = () => { saveSettings(draft); router.back(); };
+  const save = () => { saveSettings(draft); router.push(parent); };
   return [draft, (p) => setDraft((d) => ({ ...d, ...p })), save];
 }
 
@@ -28,15 +28,14 @@ function Switch({ label, note, on, onChange }: { label: string; note?: string; o
   );
 }
 
-function Shell({ t, title, intro, onSave, children }: { t: T; title: string; intro?: string; onSave: () => void; children: ReactNode }) {
-  const router = useRouter();
+function Shell({ t, title, intro, parent, onSave, children }: { t: T; title: string; intro?: string; /** The page that leads here: Cancel goes to it. */ parent: string; onSave: () => void; children: ReactNode }) {
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
       <h1>{title}</h1>
       {intro && <p>{intro}</p>}
       {children}
       <div className="btns spacer">
-        <button className="btn ghost" onClick={() => router.back()}>{t('common.cancel')}</button>
+        <Link href={parent} className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('common.cancel')}</Link>
         <button className="btn orange" onClick={onSave}>{t('common.save')}</button>
       </div>
     </main>
@@ -44,7 +43,7 @@ function Shell({ t, title, intro, onSave, children }: { t: T; title: string; int
 }
 
 export function SettingsPage() {
-  const [s, set, saveSettingsDraft] = usePrefsDraft();
+  const [s, set, saveSettingsDraft] = usePrefsDraft('/');
   const t = makeT(s.language);
   // Sharing anonymous usage is a choice like the rest of this page: it changes when Save is tapped.
   const [share, setShare] = useState(false);
@@ -54,7 +53,7 @@ export function SettingsPage() {
   const save = () => { if (offered && !blocked && share !== (getConsent() === 'yes')) setConsent(share ? 'yes' : 'no'); saveSettingsDraft(); };
   const LABEL: Record<Lang, string> = { en: 'English', pcm: 'Pidgin', yo: 'Yorùbá', ig: 'Igbo', ha: 'Hausa' };
   return (
-    <Shell t={t} title={t('settings.title')} intro={t('settings.intro')} onSave={save}>
+    <Shell t={t} title={t('settings.title')} intro={t('settings.intro')} parent="/" onSave={save}>
       <div className="card">
         <Switch label={t('settings.sound')} note={t('settings.soundNote')} on={s.sound} onChange={(v) => set({ sound: v })} />
         <Switch label={t('settings.music')} note={t('settings.musicNote')} on={s.music} onChange={(v) => set({ music: v })} />
@@ -86,10 +85,10 @@ const LANGS: { id: Lang; name: string; note?: 'lang.default' | 'lang.naija' }[] 
 ];
 
 export function LanguagePage() {
-  const [s, set, save] = usePrefsDraft();
+  const [s, set, save] = usePrefsDraft('/settings');
   const t = makeT(s.language); // the screen switches as soon as a language is tapped, before Save
   return (
-    <Shell t={t} title={t('lang.title')} intro={t('lang.intro')} onSave={save}>
+    <Shell t={t} title={t('lang.title')} intro={t('lang.intro')} parent="/settings" onSave={save}>
       <div className="card" role="radiogroup" aria-label="Language">
         {LANGS.map((l) => (
           <button key={l.id} role="radio" aria-checked={s.language === l.id} className="row lang" onClick={() => set({ language: l.id })}>
@@ -103,10 +102,10 @@ export function LanguagePage() {
 }
 
 export function AccessPage() {
-  const [s, set, save] = usePrefsDraft();
+  const [s, set, save] = usePrefsDraft('/settings');
   const t = makeT(s.language);
   return (
-    <Shell t={t} title={t('access.title')} onSave={save}>
+    <Shell t={t} title={t('access.title')} parent="/settings" onSave={save}>
       <div className="card">
         <Switch label={t('access.largeText')} on={s.largeText} onChange={(v) => set({ largeText: v })} />
         <Switch label={t('access.colourBlind')} note={t('access.colourBlindNote')} on={s.colourBlind} onChange={(v) => set({ colourBlind: v })} />

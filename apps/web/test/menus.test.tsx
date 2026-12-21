@@ -137,7 +137,7 @@ describe('preferences', () => {
     fireEvent.click(screen.getByText('Save'));
     expect(loadSettings().largeText).toBe(true);
     expect(document.documentElement.dataset.largeText).toBe('on');
-    expect(back).toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith('/settings');
     cleanup();
     render(<LanguagePage />);
     fireEvent.click(screen.getByRole('radio', { name: /Pidgin/ }));

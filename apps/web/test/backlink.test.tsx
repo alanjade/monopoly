@@ -2,27 +2,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { BackLink } from '../components/BackLink';
-import { noteScreen } from '../lib/nav';
 
-afterEach(() => { cleanup(); sessionStorage.clear(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('BackLink', () => {
-  it('keeps the fallback as its link', () => {
-    render(<BackLink fallback="/profile">Back</BackLink>);
-    expect(screen.getByText('Back').getAttribute('href')).toBe('/profile');
+  it('is a plain link to the page that leads to the screen', () => {
+    render(<BackLink fallback="/online">Back</BackLink>);
+    expect(screen.getByText('Back').getAttribute('href')).toBe('/online');
   });
-  it('goes back in history when the person came from another screen of the app', () => {
+  it('never goes back in the browser history, which could land in a room that was left', () => {
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
-    vi.spyOn(window.history, 'length', 'get').mockReturnValue(3);
-    noteScreen(); noteScreen();
-    render(<BackLink fallback="/">Back</BackLink>);
-    fireEvent.click(screen.getByText('Back'));
-    expect(back).toHaveBeenCalled();
-  });
-  it('follows the fallback when this was the first screen', () => {
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
-    noteScreen();
-    render(<BackLink fallback="/">Back</BackLink>);
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(5);
+    render(<BackLink fallback="/online">Back</BackLink>);
     fireEvent.click(screen.getByText('Back'));
     expect(back).not.toHaveBeenCalled();
   });

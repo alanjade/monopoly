@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { GameState } from '@lagos/engine';
 import { BOARD, GO_SALARY, INCOME_TAX_INDEX, INCOME_TAX_PERCENT, JAIL_FEE } from '@lagos/engine';
@@ -11,7 +11,9 @@ import { useT } from '@/lib/use-t';
 /** What the game enforces. The jackpot, auctions and even building are choices made in Setup before the game starts. */
 export function RulesPage() {
   const t = useT();
-  const router = useRouter();
+  /** The page that leads here: the game's pause menu (`?from=play`) or Settings. */
+  const [parent, setParent] = useState('/settings');
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('from') === 'play') setParent('/play'); }, []);
   const [rules, setRules] = useState<GameState['rules'] | null>(null);
   useEffect(() => { setRules(loadSession()?.state.rules ?? null); }, []);
   const fixed = [
@@ -43,7 +45,7 @@ export function RulesPage() {
           </div>
         ))}
       </div>
-      <button className="btn orange spacer" onClick={() => router.back()}>{t('common.back')}</button>
+      <Link href={parent} className="btn orange spacer">{t('common.back')}</Link>
     </main>
   );
 }

@@ -172,3 +172,4 @@
 - [ ] A privacy policy page (the draft wording is at the end of docs/analytics.md)
 
 - [x] Whot! Knockout rounds and Finish order need 3 or more players, enforced: the mode chips are disabled below three (one phone: the player count; online: people in the room), dropping to two players puts Classic back, the lobby server will not set the mode with fewer than three nor start a mode-game once people have left (`need_players`), and the start button shows why
+- [x] Back is always a fixed link to the page that leads to the screen, never browser history (so Back after leaving an online room no longer goes into the room): `BackLink` is a plain link, `lib/nav.ts` is gone; Settings goes back to the games screen, Language and Accessibility to Settings (Cancel and Save too), Rules to Settings or, from the pause menu, to the game (`/rules?from=play`)
