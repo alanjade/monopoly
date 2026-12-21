@@ -5,6 +5,7 @@ export const ig: Dict = {
   'common.save': 'Chekwaa', 'common.cancel': 'Kagbuo', 'common.back': 'Laghachi',
 
   'home.tagline': 'Zụta obodo ahụ, otu okporo ụzọ n’otu oge.',
+  'home.monopolyStyle': 'Egwuregwu bọọdụ yiri Monopoly',
   'home.splash': 'Zụta obodo. Nweta ụgwọ ụlọ.',
   'home.loading': 'Bọọdụ na-abata…',
   'home.continue': 'Gaa n’ihu n’egwuregwu', 'home.continueNote': 'Gburugburu {round}, ndị egwuregwu {players}',

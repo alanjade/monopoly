@@ -85,6 +85,7 @@ export default function HomeScreen() {
         {Object.values(GROUP_COLOR).map((c) => <span key={c} style={{ background: c }} />)}
       </div>
       <h1 className="title-big">Lagos<br />Tycoon</h1>
+      <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{t('home.monopolyStyle')}</p>
       <p style={{ fontSize: 16, marginBottom: 12 }}>{t('home.tagline')}</p>
 
       {saved && (

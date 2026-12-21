@@ -5,6 +5,7 @@ export const pcm: Dict = {
   'common.save': 'Save', 'common.cancel': 'Cancel', 'common.back': 'Go back',
 
   'home.tagline': 'Buy di whole Lagos, one street at a time.',
+  'home.monopolyStyle': 'Monopoly-style board game',
   'home.splash': 'Buy di city. Collect di rent.',
   'home.loading': 'Di board dey load…',
   'home.continue': 'Continue di game', 'home.continueNote': 'Round {round}, {players} players',

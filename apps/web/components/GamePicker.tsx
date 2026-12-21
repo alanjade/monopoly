@@ -41,6 +41,7 @@ export default function GamePicker() {
       <Link href="/tycoon" className="game-tile tycoon">
         <span className="bands" aria-hidden="true">{Object.values(GROUP_COLOR).map((c) => <span key={c} style={{ background: c }} />)}</span>
         <b>Lagos Tycoon</b>
+        <span>{t('home.monopolyStyle')}</span>
         <span>{t('home.tagline')}</span>
         {saved.tycoon && <em>{t('picker.saved')}</em>}
       </Link>
