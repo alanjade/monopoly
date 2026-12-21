@@ -14,6 +14,7 @@ import { trackStart } from '@/lib/analytics';
 import { pushSoon } from '@/lib/cloud';
 import { playCue, whotCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
+import { PauseMenu } from './PauseMenu';
 import { useSettings } from '@/lib/use-settings';
 import { RoundSummary, RuleSwitches, Standings, WhotTable, ruleLines, whotStatus } from './WhotTable';
 import { WhotTutorial } from './WhotTutorial';
@@ -82,6 +83,7 @@ function Setup({ rules, setRules, cfg, setCfg, count, setCount, level, setLevel,
 export default function WhotGame() {
   const t = useT();
   useSettings();
+  const [menu, setMenu] = useState(false);
   const [screen, setScreen] = useState<'loading' | 'setup' | 'play' | 'learn'>('loading');
   const [saved, setSaved] = useState<WhotSession | null>(null);
   const [count, setCount] = useState(2);
@@ -125,11 +127,11 @@ export default function WhotGame() {
 
   // The bots take their turns one after another, with a pause so the person can follow.
   useEffect(() => {
-    if (screen !== 'play' || g.winner !== null || g.roundEnd || !bot(g.turn)) return;
+    if (screen !== 'play' || menu || g.winner !== null || g.roundEnd || !bot(g.turn)) return;
     const timer = setTimeout(() => setG((cur) => (cur.winner === null && !cur.roundEnd && isBot(cfg, cur.turn) ? botMove(cur, level) : cur)), BOT_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, g, level, cfg]);
+  }, [screen, g, level, cfg, menu]);
 
   // Knockout, with only bots left in: the next round is dealt after a short look at the summary.
   useEffect(() => {
@@ -225,8 +227,9 @@ export default function WhotGame() {
       <header className="lg-top">
         <button className="btn ghost small" onClick={toSetup}>{t('common.back')}</button>
         <h1>{t('whot.title')}</h1>
-        <button className="btn ghost small" onClick={() => { clearWhot(); setScreen('setup'); setSaved(null); }}>{t('ludo.new')}</button>
+        <button className="btn ghost small" onClick={() => setMenu(true)}>{t('pause.button')}</button>
       </header>
+      {menu && <PauseMenu onResume={() => setMenu(false)} onNew={() => { setMenu(false); clearWhot(); setScreen('setup'); setSaved(null); }} newLabel={t('ludo.new')} />}
 
       <div className="lg-tools"><button className="chip" onClick={() => setShowRules(true)}>{t('ludo.rules')}</button></div>
 

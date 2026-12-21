@@ -8,6 +8,7 @@ import { trackStart } from '@/lib/analytics';
 import { pushSoon } from '@/lib/cloud';
 import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
+import { PauseMenu } from './PauseMenu';
 import { AyoBoard, moveCue, sowFrames, useFrames } from './AyoBoard';
 import type { Frame } from './AyoBoard';
 import { AyoTutorial } from './AyoTutorial';
@@ -47,6 +48,7 @@ export default function AyoGame() {
   const gameKey = useRef('');
   const [prefs] = useSettings();
   const [frames, setFrames] = useState<Frame[]>([]);
+  const [menu, setMenu] = useState(false);
   const [learning, setLearning] = useState(false);
   const frame = frames[0];
   const busy = frame !== undefined;
@@ -74,11 +76,11 @@ export default function AyoGame() {
   };
 
   useEffect(() => {
-    if (!playing || over || busy || mine) return;
+    if (!playing || over || busy || mine || menu) return;
     const id = setTimeout(() => move(ayo.botMove(g, level)), BOT_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g, playing, over, busy, mine, level]);
+  }, [g, playing, over, busy, mine, menu, level]);
 
   // A finished game against the bot goes on the profile once.
   useEffect(() => {
@@ -136,8 +138,9 @@ export default function AyoGame() {
       <header className="lg-top">
         <button className="btn ghost small" onClick={() => { setResume(loadAyo()); setFrames([]); setPlaying(false); }}>{t('common.back')}</button>
         <h1>{t('ayo.title')}</h1>
-        <button className="btn ghost small" onClick={start}>{t('draughts.new')}</button>
+        <button className="btn ghost small" onClick={() => setMenu(true)}>{t('pause.button')}</button>
       </header>
+      {menu && <PauseMenu onResume={() => setMenu(false)} onNew={() => { setMenu(false); start(); }} newLabel={t('draughts.new')} />}
       <AyoBoard g={g} frame={frame} legal={legal} onPick={move} names={[name(0), name(1)]} active={busy || !over ? mover : null} />
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
       {over && !busy && <button className="btn orange" onClick={start}>{t('draughts.again')}</button>}

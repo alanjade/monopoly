@@ -51,6 +51,8 @@ export const ha: Dict = {
   'controls.endTurn': 'Kammala juyawarka', 'controls.roll': 'Jefa dice', 'controls.wait': 'Jira a cikin cunkoso',
   'controls.properties': 'Kadarorina', 'controls.trade': 'Musaya',
 
+  'pause.button': "Dakata", 'pause.bots': "Bots za su jira yayin da aka dakatar da wasa.",
+
   'pause.title': 'An dakata', 'pause.sub': 'Zagaye {round} · juyawar {name}',
   'pause.rules': 'Dokoki', 'pause.settings': 'Saituna', 'pause.log': 'Tarihin wasa', 'pause.deck': 'Katuna', 'pause.properties': 'Kadarorina',
   'pause.resume': 'Ci gaba', 'pause.confirm': 'Ka bar wasan gaba ɗaya? Kuɗinka zai ɓace, kadarorinka kuma za su koma banki.',

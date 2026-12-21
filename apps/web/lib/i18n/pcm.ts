@@ -51,6 +51,8 @@ export const pcm: Dict = {
   'controls.endTurn': 'End turn', 'controls.roll': 'Roll dice', 'controls.wait': 'Wait for traffic',
   'controls.properties': 'My properties', 'controls.trade': 'Trade',
 
+  'pause.button': "Pause", 'pause.bots': "Di bots go wait while di game dey pause.",
+
   'pause.title': 'Dem pause am', 'pause.sub': 'Round {round} · na {name} turn',
   'pause.rules': 'Rules', 'pause.settings': 'Settings', 'pause.log': 'Game log', 'pause.deck': 'Card deck', 'pause.properties': 'My properties',
   'pause.resume': 'Continue', 'pause.confirm': 'You wan leave finish? Your cash go loss and your properties go go back to di bank.',

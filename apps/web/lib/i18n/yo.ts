@@ -51,6 +51,8 @@ export const yo: Dict = {
   'controls.endTurn': 'Parí ìgbà rẹ', 'controls.roll': 'Ju dísì', 'controls.wait': 'Dúró nínú súnkẹrẹ-fàkẹrẹ',
   'controls.properties': 'Ohun-ìní mi', 'controls.trade': 'Pàṣípààrọ̀',
 
+  'pause.button': "Dúró", 'pause.bots': "Àwọn bot yóò dúró nígbà tí eré bá dúró.",
+
   'pause.title': 'A dúró', 'pause.sub': 'Ìyípo {round} · ìgbà {name}',
   'pause.rules': 'Òfin', 'pause.settings': 'Ètò', 'pause.log': 'Àkọsílẹ̀ ìṣeré', 'pause.deck': 'Àwọn káàdì', 'pause.properties': 'Ohun-ìní mi',
   'pause.resume': 'Tẹ̀síwájú', 'pause.confirm': 'Jáde pátápátá? Owó rẹ yóò sọnù, àwọn ohun-ìní rẹ yóò sì padà sí báǹkì.',

@@ -51,6 +51,8 @@ export const ig: Dict = {
   'controls.endTurn': 'Kwụsị oge gị', 'controls.roll': 'Tụba dice', 'controls.wait': 'Chere n’ụzọ ndị mmadụ juru',
   'controls.properties': 'Ihe m nwere', 'controls.trade': 'Gbanwere',
 
+  'pause.button': "Kwụsị", 'pause.bots': "Bots ga-eche mgbe egwuregwu kwụsịrị.",
+
   'pause.title': 'Akwụsịla', 'pause.sub': 'Gburugburu {round} · oge {name}',
   'pause.rules': 'Iwu', 'pause.settings': 'Ntọala', 'pause.log': 'Ndekọ egwuregwu', 'pause.deck': 'Kaadị', 'pause.properties': 'Ihe m nwere',
   'pause.resume': 'Gaa n’ihu', 'pause.confirm': 'Hapụ ya kpamkpam? Ego gị ga-furu, ihe ị nwere ga-alaghachikwa n’ụlọ akụ.',

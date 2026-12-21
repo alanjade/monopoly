@@ -49,6 +49,8 @@ export const en = {
   'controls.endTurn': 'End turn', 'controls.roll': 'Roll dice', 'controls.wait': 'Wait in traffic',
   'controls.properties': 'My properties', 'controls.trade': 'Trade',
 
+  'pause.button': "Pause", 'pause.bots': "The bots wait while the game is paused.",
+
   'pause.title': 'Paused', 'pause.sub': 'Round {round} · {name}’s turn',
   'pause.rules': 'Rules', 'pause.settings': 'Settings', 'pause.log': 'Game log', 'pause.deck': 'Card deck', 'pause.properties': 'My properties',
   'pause.resume': 'Resume', 'pause.confirm': 'Leave for good? Your cash is lost and your properties go back to the bank.',

@@ -12,6 +12,7 @@ import { pushSoon } from '@/lib/cloud';
 import { playCue } from '@/lib/sound';
 import { useSettings } from '@/lib/use-settings';
 import { useT } from '@/lib/use-t';
+import { PauseMenu } from './PauseMenu';
 import { DraughtsBoard, SIDE_COLOR } from './DraughtsBoard';
 import { DraughtsTutorial } from './DraughtsTutorial';
 
@@ -157,6 +158,7 @@ export default function DraughtsGame() {
   const [showOver, setShowOver] = useState(false);
   /** Back from an unfinished game to the setup screen: the game is kept and offered as Continue. */
   const [paused, setPaused] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     const saved = loadDraughts();
@@ -190,11 +192,11 @@ export default function DraughtsGame() {
 
   // The bot answers a moment after the board settles, one step at a time (a chain of jumps is several steps).
   useEffect(() => {
-    if (screen !== 'play' || over || mine) return;
+    if (screen !== 'play' || over || mine || menu) return;
     const id = setTimeout(() => step(botStep(g, setup.level)), g.chain !== null ? CHAIN_MS : BOT_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g, screen, over, mine, setup.level]);
+  }, [g, screen, over, mine, menu, setup.level]);
 
   // The piece that has to move is already picked: the only one that can, or the one in the middle of a jump.
   useEffect(() => {
@@ -264,8 +266,9 @@ export default function DraughtsGame() {
       <header className="lg-top">
         <button className="btn ghost small" onClick={() => { if (over) clearDraughts(); else setPaused(true); setScreen('setup'); }}>{t('common.back')}</button>
         <h1>{t('draughts.title')}</h1>
-        <button className="btn ghost small" onClick={() => { clearDraughts(); setScreen('setup'); }}>{t('draughts.new')}</button>
+        <button className="btn ghost small" onClick={() => setMenu(true)}>{t('pause.button')}</button>
       </header>
+      {menu && <PauseMenu onResume={() => setMenu(false)} onNew={() => { setMenu(false); clearDraughts(); setScreen('setup'); }} newLabel={t('draughts.new')} />}
 
       <div className="lg-tools">
         <button className="chip" onClick={() => setShowRules(true)}>{t('draughts.rules')}</button>

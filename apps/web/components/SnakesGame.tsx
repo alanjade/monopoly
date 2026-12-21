@@ -10,6 +10,7 @@ import { defaultSeats, loadSnakes, saveSnakes } from '@/lib/snakes-session';
 import type { SnakesSeat, SnakesSession } from '@/lib/snakes-session';
 import { playCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
+import { PauseMenu } from './PauseMenu';
 import { RollDie } from './RollDie';
 import { SEAT_COLORS, SnakesBoard } from './SnakesBoard';
 import { BackLink } from '@/components/BackLink';
@@ -23,6 +24,7 @@ export default function SnakesGame() {
   const [count, setCount] = useState(2);
   const [seats, setSeats] = useState<SnakesSeat[]>(defaultSeats);
   const [game, setGame] = useState<{ id: number; g: snakes.Snakes } | null>(null);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     setSaved(loadSnakes());
@@ -36,10 +38,10 @@ export default function SnakesGame() {
   const step = () => setGame((cur) => (cur && cur.g.winner === null ? { ...cur, g: snakes.roll(cur.g) } : cur));
 
   useEffect(() => {
-    if (!botTurn) return;
+    if (!botTurn || menu) return;
     const timer = setTimeout(step, BOT_MS);
     return () => clearTimeout(timer);
-  }, [botTurn, g]);
+  }, [botTurn, g, menu]);
 
   useEffect(() => {
     if (!game) return;
@@ -93,8 +95,9 @@ export default function SnakesGame() {
       <header className="lg-top">
         <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
         <h1>{t('snakes.title')}</h1>
-        <button className="btn ghost small" onClick={() => { setSaved(g.winner === null ? { ...game, seats } : null); setGame(null); }}>{t('ludo.new')}</button>
+        <button className="btn ghost small" onClick={() => setMenu(true)}>{t('pause.button')}</button>
       </header>
+      {menu && <PauseMenu onResume={() => setMenu(false)} onNew={() => { setMenu(false); setSaved(g.winner === null ? { ...game, seats } : null); setGame(null); }} newLabel={t('ludo.new')} />}
       <ul className="btns" style={{ listStyle: 'none', padding: 0, flexWrap: 'wrap' }}>
         {g.pos.map((p, i) => <li key={i} style={{ fontWeight: g.turn === i ? 700 : 400 }}><span aria-hidden="true" style={{ color: SEAT_COLORS[i] }}>● </span>{name(i)}: {p}</li>)}
       </ul>

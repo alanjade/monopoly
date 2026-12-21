@@ -9,6 +9,7 @@ import { BOT_LEVELS, DEFAULT_MOVE_SECONDS, MOVE_CHOICES, clearLudo, defaultConfi
 import { clockText, useCountdown } from '@/lib/countdown';
 import type { LudoSeatConfig, LudoSession } from '@/lib/ludo-session';
 import { useT } from '@/lib/use-t';
+import { PauseMenu } from './PauseMenu';
 import { useSettings } from '@/lib/use-settings';
 import { NAME_MAX, loadName, recordGame, saveName } from '@/lib/profile';
 import { trackStart } from '@/lib/analytics';
@@ -154,6 +155,7 @@ export default function LudoGame() {
   const [screen, setScreen] = useState<'loading' | 'resume' | 'setup' | 'play' | 'learn'>('loading');
   const [saved, setSaved] = useState<LudoSession | null>(null);
   const [count, setCount] = useState(4);
+  const [menu, setMenu] = useState(false);
   const [mode, setMode] = useState<Mode>('naija');
   const [cfg, setCfg] = useState<LudoSeatConfig[]>(() => defaultConfig());
   const [level, setLevel] = useState<BotLevel>('balanced');
@@ -256,7 +258,7 @@ export default function LudoGame() {
 
   // Bots roll and pick; a roll nobody can use is shown briefly and passed.
   useEffect(() => {
-    if (screen !== 'play' || walking || g.winner !== null) return;
+    if (screen !== 'play' || walking || menu || g.winner !== null) return;
     if (stuck(g)) { const id = setTimeout(() => setG((cur) => pass(cur)), STUCK_MS); return () => clearTimeout(id); }
     if (human(g.turn)) {
       // When only one piece can move, and it ends up in the same place however it is played, nobody has to tap.
@@ -269,7 +271,7 @@ export default function LudoGame() {
       else setG((cur) => { const step = botPick(cur, levelOf(cfg, cur.turn, level)); return move(cur, step); });
     }, BOT_MS);
     return () => clearTimeout(id);
-  }, [g, cfg, level, screen, walking]);
+  }, [g, cfg, level, screen, walking, menu]);
 
   // The clock on a person's move. Out of time, the roll or the move is played for them (the way a balanced bot would).
   const timed = moveSeconds > 0 && mine && !(g.dice !== null && choices.length === 0);
@@ -323,8 +325,9 @@ export default function LudoGame() {
       <header className="lg-top">
         <button className="btn ghost small" onClick={() => { if (g.winner === null) { const s = loadLudo(); setSaved(s); setScreen(s ? 'resume' : 'setup'); } else { clearLudo(); setSaved(null); setScreen('setup'); } }}>{t('common.back')}</button>
         <h1>{t('ludo.title')}</h1>
-        <button className="btn ghost small" onClick={() => { clearLudo(); setScreen('setup'); }}>{t('ludo.new')}</button>
+        <button className="btn ghost small" onClick={() => setMenu(true)}>{t('pause.button')}</button>
       </header>
+      {menu && <PauseMenu onResume={() => setMenu(false)} onNew={() => { setMenu(false); clearLudo(); setScreen('setup'); }} newLabel={t('ludo.new')} />}
 
       <div className="lg-tools">
         <span className="lg-label" aria-label={t('ludo.mode')}>{t(`ludo.mode.${g.mode}` as const)}</span>
