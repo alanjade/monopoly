@@ -13,7 +13,7 @@ import { TURN_CHOICES, turnLabel } from '@/lib/countdown';
 import { CODE_LENGTH, GAME_NAME_KEY, cleanCode, codeFromScan, fetchPublicRooms, isCode, joinLink, loadName, makeCode, saveName } from '@/lib/online';
 import { track, usageGame } from '@/lib/analytics';
 import type { GameKind, RoomError } from '@/lib/online';
-import { gameHome } from '@/lib/paths';
+import { gameHome, onlineHome } from '@/lib/paths';
 import { roomErrorText } from '@/lib/errors';
 import { MODES as LUDO_MODES } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
@@ -376,7 +376,8 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 
 /** Why a room would not let someone in. Mirrors the Room full / Room not found designs. */
 /** The day's free online games are used up. Offline play is always open. */
-export function LimitScreen({ limit }: { limit?: LimitInfo }) {
+/** `game`: the game being joined, so Back goes to its online page (where rooms are made and joined). */
+export function LimitScreen({ limit, game = 'monopoly' }: { limit?: LimitInfo; game?: GameKind }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -396,7 +397,7 @@ export function LimitScreen({ limit }: { limit?: LimitInfo }) {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={busy} onClick={() => void watch()}>{busy ? t('limit.adBusy') : t('limit.ad')}</button>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <BackLink fallback="/" className="link">{t('common.back')}</BackLink>
+        <BackLink fallback={onlineHome(game)} className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -420,7 +421,7 @@ export function LimitNotice({ limit, onDismiss }: { limit: LimitInfo; onDismiss:
 }
 
 /** A guest has used their online games for the day: signing in is how to get more. */
-export function GuestLimitScreen() {
+export function GuestLimitScreen({ game = 'monopoly' }: { game?: GameKind }) {
   const t = useT();
   return (
     <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>
@@ -429,22 +430,22 @@ export function GuestLimitScreen() {
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
-        <BackLink fallback="/" className="link">{t('common.back')}</BackLink>
+        <BackLink fallback={onlineHome(game)} className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );
 }
 
-export function RoomProblem({ error, code }: { error: RoomError; code: string }) {
+export function RoomProblem({ error, code, game = 'monopoly' }: { error: RoomError; code: string; game?: GameKind }) {
   const t = useT();
-  if (error.code === 'limit') return <LimitScreen limit={error.limit} />;
+  if (error.code === 'limit') return <LimitScreen limit={error.limit} game={game} />;
   if (error.code === 'sign_in') return (
     <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>
       <h1>{t('room.signInTitle')}</h1>
       <p>{t('room.signInText')}</p>
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
-        <BackLink fallback="/" className="link">{t('common.back')}</BackLink>
+        <BackLink fallback={onlineHome(game)} className="link">{t('common.back')}</BackLink>
       </div>
     </main>
   );
@@ -460,7 +461,7 @@ export function RoomProblem({ error, code }: { error: RoomError; code: string })
       <h1>{c.title}</h1>
       <p>{c.text}</p>
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
-        <Link href="/online" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.create')}</Link>
+        <Link href={onlineHome(game)} className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.create')}</Link>
         <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('room.reenter')}</Link>
       </div>
     </main>

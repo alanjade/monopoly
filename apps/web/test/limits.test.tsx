@@ -200,4 +200,12 @@ describe('limit screens', () => {
     await act(async () => {});
     expect(screen.queryByText(/free online games left/)).toBeNull();
   });
+
+  it('Back on the limit, guest-limit and sign-in screens goes to the online page of the game being joined, never into the room', () => {
+    const back = () => screen.getByText('Back').closest('a')!.getAttribute('href');
+    render(<LimitScreen game="whot" />); expect(back()).toBe('/online#whot'); cleanup();
+    render(<GuestLimitScreen game="ludo" />); expect(back()).toBe('/online#ludo'); cleanup();
+    render(<RoomProblem code="KQ7M2X" game="draughts" error={{ t: 'error', code: 'sign_in', message: 'Sign in' }} />); expect(back()).toBe('/online#draughts'); cleanup();
+    render(<LimitScreen />); expect(back()).toBe('/online');
+  });
 });

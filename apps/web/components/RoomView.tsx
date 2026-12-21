@@ -62,7 +62,7 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
   const usage = usageGame(kind);
   useEffect(() => { if (joined && started && usage) trackStart(usage, { vs: 'online', players: lobby?.members.length }); }, [started, joined]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (room.fatal) return <RoomProblem error={room.fatal} code={code} />;
+  if (room.fatal) return <RoomProblem error={room.fatal} code={code} game={kind} />;
   if (room.hostNotice !== null) return <NewHostScreen onClose={room.dismissHost} />;
 
   if (room.ludo && me !== null && room.ludo.seats.some((s) => s.id === me)) {
@@ -135,6 +135,6 @@ export default function RoomView({ code, create, listed = false, game = 'monopol
     );
   }
   // A guest who has used the day's online games can still come back to a room they are already in, but cannot take a new seat.
-  if (!hasSeat(code) && guestBlocked()) return <GuestLimitScreen />;
+  if (!hasSeat(code) && guestBlocked()) return <GuestLimitScreen game={game} />;
   return <Connected code={code} name={name} create={create} listed={listed} game={game} />;
 }
