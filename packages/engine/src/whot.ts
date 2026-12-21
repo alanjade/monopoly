@@ -33,8 +33,9 @@ import type { BotLevel } from './bots';
  *   classic   one game, the first to go out wins. Everyone else is placed by the total they still hold.
  *   knockout  rounds. A round ends when someone goes out (or the market closes and the lowest hand wins); the player holding
  *             the highest total is knocked out, the rest are dealt again, until one player is left: the champion.
- *   finish    one game played to the end. Whoever goes out is placed 1st, 2nd, ... and play goes on among the rest; the last
- *             player still holding cards comes last.
+ *   finish    one game played to the end. Whoever goes out is placed 1st, 2nd, ... and play goes on among the rest until all but
+ *             one player (n-1) have emptied their hands; the last player still holding cards comes last. The market is always
+ *             refilled from the played cards (no cap, `replenish` or not). If nobody can move at all, the player on turn puts a card down.
  * In every mode, `standings` gives the places from first to last once the game is over. Players who resign are placed last
  * (the first to leave is last of all).
  */
@@ -153,7 +154,7 @@ export interface Whot {
   quit?: number[];
   /** Finish order: the seats that played their last card, first to last. */
   placed?: number[];
-  /** Finish order: players in a row who could not pick a card from an empty market. Everyone left stuck ends the game. */
+  /** Finish order: players in a row who could not pick a card from an empty market. When everyone left is stuck, the player on turn puts a card down (`breakStall`). */
   stall?: number;
   /** Knockout: the seats knocked out, first to last (the first is knocked out in round 1, and so on). */
   knocked?: number[];
@@ -236,7 +237,8 @@ export function bestShape(hand: readonly Card[]): Shape {
 
 /** Times the market is refilled in a game (or a Knockout round), so that a game cannot go on for ever. After that it closes. */
 export const REFILLS_MAX = 2;
-const mayRefill = (g: Whot): boolean => cleanRules(g.rules).replenish === true && (g.refills ?? 0) < REFILLS_MAX;
+/** Finish order always refills (no cap, whatever `replenish` says), so the game runs until all but one player have gone out. */
+const mayRefill = (g: Whot): boolean => modeOf(g.rules) === 'finish' || (cleanRules(g.rules).replenish === true && (g.refills ?? 0) < REFILLS_MAX);
 
 /** With `replenish` on and the market empty: shuffle the played cards, all but the top one, back into it (up to `REFILLS_MAX` times). */
 function refill(g: Whot): void {
@@ -247,7 +249,13 @@ function refill(g: Whot): void {
   g.market = cards; g.pile = [top]; g.seed = seed;
 }
 
-/** Cards that can still be picked: what is in the market, plus (with `replenish`) the played cards below the top one. */
+/**
+ * Finish order only: once the market has been refilled `REFILLS_MAX` times, the attack cards (Pick two, Pick three, General market) stop
+ * making anyone pick, so hands can only shrink and the game is sure to end with all but one player out. Refilling never stops.
+ */
+export const attacksOff = (g: Whot): boolean => modeOf(g.rules) === 'finish' && (g.refills ?? 0) >= REFILLS_MAX;
+
+/** Cards that can still be picked: what is in the market, plus (when it may refill) the played cards below the top one. */
 const supply = (g: Whot): number => g.market.length + (mayRefill(g) ? Math.max(0, g.pile.length - 1) : 0);
 
 /**
@@ -374,6 +382,7 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   if (card.shape === 'whot') { x.pick = 0; x.pickN = null; x.turn = next(x); return x; }
   if (card.n === 1) { return x; } // hold on: the same player plays again
   if (card.n === 8) { x.turn = next(x, 2); return x; } // suspension: the next player misses a turn
+  if (card.n === 14 && attacksOff(x)) { x.turn = next(x); return x; } // plain card once the attacks are off
   if (card.n === 14) {
     // General market: everyone else picks one card, then the player plays again. Too few cards left: the market closes.
     if (supply(x) < active(x).length - 1 && modeOf(x.rules) !== 'finish') return close(x, seat);
@@ -383,7 +392,26 @@ function playCard(g: Whot, cardId: number, want?: Shape): Whot {
   }
   // Pick three defended: the 5 cancels what was owed, and play moves on with nothing to pick.
   if (card.n === 5 && g.pick > 0 && cleanRules(x.rules).defend3) { x.pick = 0; x.pickN = null; x.last = { seat, kind: 'defend', card, ...(extra ? { extra } : {}) }; x.turn = next(x); return x; }
-  if (isPick(card)) { x.pick += card.n === 2 ? 2 : 3; x.pickN = card.n; x.turn = next(x); return x; }
+  if (isPick(card) && !attacksOff(x)) { x.pick += card.n === 2 ? 2 : 3; x.pickN = card.n; x.turn = next(x); return x; }
+  x.turn = next(x);
+  return x;
+}
+
+/**
+ * Finish order, deadlock: every player still in has had to pass because the market is empty and no played card is left to refill it.
+ * The player on turn puts their heaviest card down as the new top (a plain card if they have one), which clears any shape asked for and
+ * gives the market cards to refill from. Going out this way is allowed: it is the only way to be sure the game can finish.
+ */
+function breakStall(x: Whot, seat: number): Whot {
+  const hand = x.hands[seat]!;
+  const plain = hand.filter((c) => !noOut(c));
+  const pool = plain.length > 0 ? plain : hand;
+  const card = pool.reduce((best, c) => (cardValue(c) > cardValue(best) || (cardValue(c) === cardValue(best) && c.id < best.id) ? c : best));
+  x.hands[seat] = hand.filter((c) => c.id !== card.id);
+  x.pile.push(card);
+  x.want = null; x.pick = 0; x.pickN = null; x.stall = 0;
+  x.last = { seat, kind: 'play', card };
+  if (x.hands[seat]!.length === 0) return goOut(x, seat);
   x.turn = next(x);
   return x;
 }
@@ -398,13 +426,14 @@ export function draw(g: Whot): Whot {
   // Not enough cards left to pick, even after the refills allowed: the market closes.
   if (supply(x) < (owed ? x.pick : 1)) {
     if (modeOf(x.rules) !== 'finish') return close(x, seat);
-    // Finish order does not end when the market runs dry: the player takes what is there, or passes, and the others play on.
-    // It ends when everyone still in the game has had to pass.
+    // Finish order never closes the market: the market is refilled from the played cards, so this only happens when almost every card is
+    // in a hand. The player takes what is there, or passes, and the others play on. If everyone still in has had to pass, nobody can
+    // move, so the player on turn must put a card down to start the play again (`breakStall`). The game ends only when all but one have gone out.
     const got = take(x, seat, owed ? x.pick : 1);
     x.last = { seat, kind: owed ? 'penalty' : 'draw', n: got };
     x.pick = 0; x.pickN = null;
     x.stall = got > 0 ? 0 : (x.stall ?? 0) + 1;
-    if (x.stall >= active(x).length) return close(x, seat);
+    if (x.stall >= active(x).length) return breakStall(x, seat);
     x.turn = next(x);
     return x;
   }

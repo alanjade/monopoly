@@ -846,7 +846,7 @@ export const yo: Dict = {
   "whot.mode.finish": "Ìtẹ̀léra ìparí",
   "whot.mode.needs3": "Ìyípo ìyọkúrò àti Ìtẹ̀léra ìparí nílò ẹni 3 tàbí jù bẹ́ẹ̀ lọ. Bí ẹni méjì bá ń ṣeré, eré náà jẹ́ Àtijọ́.",
   "whot.r.knockout": "Ìyípo ìyọkúrò: ìyípo kan parí nígbà tí ẹnìkan bá ta káàdì ìkẹyìn rẹ̀, tàbí tí ọjà bá tán, tí ọwọ́ tó kéré jù sì borí rẹ̀. Ẹni tó di ọwọ́ tó pọ̀ jù mú ni a yọ kúrò, a sì tún pín káàdì, títí ẹnìkan ṣoṣo yóò fi kù.",
-  "whot.r.finish": "Ìtẹ̀léra ìparí: ta káàdì ìkẹyìn rẹ láti gba ipò (1st, 2nd, …). Àwọn yòókù ń tẹ̀síwájú, ẹni tó bá ṣì dì káàdì mú kẹ́yìn ni ó kẹ́yìn. Tí ọjà bá ṣófo tí o kò sì lè ta, o kọjá; tí ẹnikẹ́ni kò bá lè ta mọ́, a ó to àwọn tó kù gẹ́gẹ́ bí ohun tí wọ́n dì mú.",
+  "whot.r.finish": "Ìtẹ̀léra ìparí: ta káàdì ìkẹyìn rẹ láti gba ipò (1st, 2nd, …). Àwọn yòókù ń tẹ̀síwájú títí ẹnì kan ṣoṣo yóò fi kù tó ṣì dì káàdì mú, òun sì ni ó kẹ́yìn. A máa ń kún ọjà padà láti inú àwọn káàdì tí a ti tà. Lẹ́yìn tí a bá ti kún un lẹ́ẹ̀mejì, Pick two, Pick three àti General market kò ní mú ẹnikẹ́ni mú káàdì mọ́, nítorí náà eré náà yóò parí nígbà gbogbo. Tí ẹnikẹ́ni kò bá lè rìn rárá, ẹni tí ó bá dé ipò rẹ̀ yóò gbé káàdì kan sílẹ̀.",
   "whot.place.1": "Kìíní",
   "whot.place.2": "Èkejì",
   "whot.place.3": "Ẹ̀kẹta",

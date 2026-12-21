@@ -844,7 +844,7 @@ export const en = {
   "whot.mode.finish": "Finish order",
   "whot.mode.needs3": "Knockout rounds and Finish order need 3 or more players. With 2 players the game is Classic.",
   "whot.r.knockout": "Knockout rounds: a round ends when someone plays their last card, or the market runs out and the lowest hand wins it. The player holding the most is knocked out and the rest are dealt again, until one player is left.",
-  "whot.r.finish": "Finish order: play your last card to take a place (1st, 2nd, …). The others play on, and the last player still holding cards comes last. When the market is empty you pass if you cannot play, and when nobody can play the rest are placed by what they hold.",
+  "whot.r.finish": "Finish order: play your last card to take a place (1st, 2nd, …). The others play on until only one player still holds cards, and that player comes last. The market is always refilled from the played cards. Once it has been refilled twice, Pick two, Pick three and General market stop making anyone pick, so the game always ends. If nobody can move at all, the player on turn puts a card down.",
   "whot.place.1": "1st",
   "whot.place.2": "2nd",
   "whot.place.3": "3rd",

@@ -36,7 +36,7 @@ describe('Whot! game modes: one phone', () => {
     expect(screen.getByText(/The player holding the most is knocked out/)).toBeTruthy();
     expect(screen.queryByText(/Play your last card to win/)).toBeNull();
     fireEvent.click(mode('Finish order'));
-    expect(screen.getByText(/last player still holding cards comes last/)).toBeTruthy();
+    expect(screen.getByText(/until only one player still holds cards/)).toBeTruthy();
     fireEvent.click(mode('Classic'));
     expect(screen.getByText(/Play your last card to win/)).toBeTruthy();
   });

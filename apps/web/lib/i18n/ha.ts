@@ -846,7 +846,7 @@ export const ha: Dict = {
   "whot.mode.finish": "Jerin gamawa",
   "whot.mode.needs3": "Zagayen fitarwa da Jerin gamawa suna bukatar 'yan wasa 3 ko fiye da haka. Idan 'yan wasa biyu ne, wasan na gargajiya ne.",
   "whot.r.knockout": "Zagayen fitarwa: zagaye yana ƙarewa idan wani ya buga katinsa na ƙarshe, ko kuma kasuwa ta ƙare mafi ƙarancin hannu ya ci shi. Wanda ya fi riƙe kati da yawa a hannu ana fitar da shi, sai a sake raba kati, har sai mutum ɗaya ya rage.",
-  "whot.r.finish": "Tsarin gama wasa: buga katinka na ƙarshe don samun mataki (na 1, na 2, …). Sauran suna ci gaba, na ƙarshe da ke riƙe da kati shi ne na ƙarshe. Idan kasuwa ta ƙare ba ka iya wasa ba, ka wuce; idan babu wanda zai iya wasa, ana tsara sauran bisa abin da suke riƙe.",
+  "whot.r.finish": "Tsarin gama wasa: buga katinka na ƙarshe don samun mataki (na 1, na 2, …). Sauran suna ci gaba har sai mutum ɗaya ne kaɗai ya rage yana riƙe da kati, shi ne na ƙarshe. Ana cika kasuwa daga katunan da aka buga a koyaushe. Da zarar an cika ta sau biyu, Pick two, Pick three da General market ba za su sa kowa ya ɗauki kati ba, don haka wasan yana ƙarewa koyaushe. Idan babu wanda zai iya motsi kwata-kwata, wanda ya kai wa wasa yana ajiye kati ɗaya.",
   "whot.place.1": "Na 1",
   "whot.place.2": "Na 2",
   "whot.place.3": "Na 3",

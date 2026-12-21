@@ -2,7 +2,7 @@ export type Lang = 'en' | 'pcm' | 'yo' | 'ig' | 'ha';
 
 export interface Settings {
   sound: boolean;
-  /** Background music on the game screens. Off until the player turns it on. */
+  /** Background music on the game screens. On by default; the player can turn it off in Settings. */
   music: boolean;
   vibration: boolean;
   language: Lang;
@@ -15,7 +15,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  sound: true, music: false, vibration: true, language: 'en',
+  sound: true, music: true, vibration: true, language: 'en',
   largeText: false, colourBlind: false, reduceMotion: false, readerHints: false, haptics: true, dataSaver: false,
 };
 
