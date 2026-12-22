@@ -328,15 +328,16 @@ describe('whot: replenishing the market', () => {
   });
   it('on, with every card in a hand: the market closes and the lowest hand wins', () => {
     const g = whot.draw(spent({ rules, pile: [c(50, 'circle', 4)] }));
-    expect(g.winner).toBe(0);
+    expect(g.winner).not.toBeNull(); // 10 against 10 with two cards each: the seeded pick, and standings agree
+    expect(whot.standings(g)[0]).toBe(g.winner);
     expect(g.hands[0]).toHaveLength(2);
     const owing = whot.draw(spent({ rules, market: [c(100, 'star', 3)], pile: [c(50, 'circle', 4)], pick: 3, pickN: 2 }));
-    expect(owing.winner).toBe(0);
+    expect(owing.winner).not.toBeNull();
     expect(owing.hands[0]).toHaveLength(2);
   });
   it('on: after the second refill the market closes instead of refilling again', () => {
     expect(whot.draw(spent({ rules, refills: whot.REFILLS_MAX - 1 })).refills).toBe(whot.REFILLS_MAX);
-    expect(whot.draw(spent({ rules, refills: whot.REFILLS_MAX })).winner).toBe(0);
+    expect(whot.draw(spent({ rules, refills: whot.REFILLS_MAX })).winner).not.toBeNull();
   });
   it('on: a General market short of cards takes them from the played pile and the game goes on', () => {
     const g = rig([[c(1, 'circle', 14), c(2, 'cross', 7)], [c(3, 'star', 3)], [c(6, 'star', 1)]], c(50, 'circle', 4), { rules, market: [c(100, 'star', 3)], pile: [c(50, 'circle', 4)] });
@@ -371,5 +372,28 @@ describe('whot: the market closes when a player has to pick more than is left', 
     const after = whot.play(g, 1);
     expect(after.winner).toBeNull();
     expect(after.hands[1]).toHaveLength(4);
+  });
+});
+
+describe('whot: a tie when the market closes', () => {
+  const top = c(50, 'circle', 4);
+  const closed = (hands: whot.Card[][], seed = 1) => whot.draw(rig(hands, top, { market: [], seed }));
+  it('goes to the player with fewer cards', () => {
+    // 6 each, but seat 0 needs two cards for it and seat 1 one
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const g = closed([[c(1, 'circle', 3), c(2, 'cross', 3)], [c(3, 'square', 6)], [c(4, 'star', 7), c(5, 'star', 8)]], seed);
+      expect(g.winner).toBe(1);
+      expect(whot.standings(g)[0]).toBe(1);
+    }
+  });
+  it('is then drawn from the seed: the same every time, and not always the first seat', () => {
+    const hands = () => [[c(1, 'circle', 3), c(2, 'cross', 7)], [c(3, 'square', 3), c(4, 'square', 7)], [c(5, 'circle', 10)]];
+    const winners = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => { const g = closed(hands().slice(0, 2), seed); expect(whot.standings(g)[0]).toBe(g.winner); expect(closed(hands().slice(0, 2), seed).winner).toBe(g.winner); return g.winner; });
+    expect(new Set(winners)).toEqual(new Set([0, 1]));
+  });
+  it('places the others by the same order', () => {
+    const g = closed([[c(1, 'circle', 3)], [c(2, 'cross', 2), c(3, 'cross', 1)], [c(4, 'square', 3)]], 5);
+    expect(whot.standings(g)).toHaveLength(3);
+    expect(whot.standings(g)[0]).toBe(g.winner);
   });
 });

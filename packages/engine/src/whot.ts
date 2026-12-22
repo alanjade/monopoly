@@ -30,7 +30,8 @@ import type { BotLevel } from './bots';
  * nobody picks, and the player with the lowest total in hand wins (Whot counts 20, and stars count double).
  *
  * Game modes (`WhotRules.mode`, for 3 or 4 players; with 2 the game is always classic):
- *   classic   one game, the first to go out wins. Everyone else is placed by the total they still hold.
+ *   classic   one game, the first to go out wins. Everyone else is placed by the total they still hold. (When the market closes the lowest
+ *             total wins; a tie goes to the player with fewer cards, then to a pick seeded by the game, so no seat has an edge.)
  *   knockout  rounds. A round ends when someone goes out (or the market closes and the lowest hand wins); the player holding
  *             the highest total is knocked out, the rest are dealt again, until one player is left: the champion.
  *   finish    one game played to the end. Whoever goes out is placed 1st, 2nd, ... and play goes on among the rest until all but
@@ -337,12 +338,20 @@ function next(g: Whot, by = 1): number {
 /** Seats still playing. */
 export const active = (g: Whot): number[] => Array.from({ length: g.players }, (_, p) => p).filter((p) => !isGone(g, p));
 
-/** The player with the lowest hand wins when the market closes (ties: the earliest seat). */
+/** A fixed pick between seats that are tied: it comes from the game's seed, so it is the same every time it is asked and no seat is favoured. */
+const tieDraw = (g: Whot, p: number): number => {
+  let t = Math.imul((g.seed | 0) ^ Math.imul(p + 1, 0x9e3779b1), 0x85ebca6b);
+  t ^= t >>> 13; t = Math.imul(t, 0xc2b2ae35); t ^= t >>> 16;
+  return t >>> 0;
+};
+
+/** Better hand first: the lower total, a tie to the player with fewer cards, then the seeded pick. The same order for the winner and the standings. */
+const betterHand = (g: Whot) => (a: number, b: number): number =>
+  score(g.hands[a] ?? []) - score(g.hands[b] ?? []) || (g.hands[a]?.length ?? 0) - (g.hands[b]?.length ?? 0) || tieDraw(g, a) - tieDraw(g, b) || a - b;
+
+/** The player with the lowest hand wins when the market closes (ties: fewer cards, then the seeded pick). */
 function blockedWinner(g: Whot): number {
-  const left = active(g);
-  let best = left[0]!;
-  for (const p of left) if (score(g.hands[p]!) < score(g.hands[best]!)) best = p;
-  return best;
+  return [...active(g)].sort(betterHand(g))[0]!;
 }
 
 /** Play a card, with `call` when the player says "Last card!". Throws on an illegal move. */
@@ -483,7 +492,7 @@ export function resign(g: Whot, seat: number): Whot {
 
 /**
  * The places, from first to last. Meaningful once the game is over.
- * Classic: the winner, then the rest by the total they hold (fewest first). Finish order: in the order they went out, then
+ * Classic: the winner, then the rest by the total they hold (fewest first; a tie goes to the player with fewer cards, then to a pick seeded by the game, as when the market closes). Finish order: in the order they went out, then
  * the rest by the total they hold. Knockout: the champion, then the last player knocked out, back to the first.
  * Players who resigned come after everyone else, the first to leave last of all.
  */
@@ -492,8 +501,7 @@ export function standings(g: Whot): number[] {
   const all = Array.from({ length: g.players }, (_, p) => p);
   const quit = g.quit ?? all.filter((p) => isOut(g, p));
   const left = new Set(quit);
-  const held = (p: number) => score(g.hands[p] ?? []);
-  const byHand = (a: number, b: number) => held(a) - held(b) || (g.hands[a]?.length ?? 0) - (g.hands[b]?.length ?? 0) || a - b;
+  const byHand = betterHand(g);
   const head = mode === 'finish' ? (g.placed ?? []) : mode === 'knockout' ? (g.winner !== null ? [g.winner, ...[...(g.knocked ?? [])].reverse()] : []) : (g.winner !== null ? [g.winner] : []);
   const order: number[] = [];
   for (const p of head) if (!left.has(p) && !order.includes(p)) order.push(p);

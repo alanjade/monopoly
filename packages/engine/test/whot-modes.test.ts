@@ -216,8 +216,7 @@ describe('whot modes: knockout rounds', () => {
   it('the round winner is never the one knocked out, even when everyone holds the same', () => {
     for (let seed = 1; seed < 30; seed++) {
       const g = whot.draw(rig([[c(1, 'square', 4)], [c(2, 'cross', 4)], [c(3, 'square', 4)]], KNOCKOUT, { market: [], seed }));
-      expect(g.roundEnd!.winner).toBe(0);
-      expect(g.knocked![0]).not.toBe(0);
+      expect(g.knocked![0]).not.toBe(g.roundEnd!.winner); // a tie in total and cards is settled by the seeded pick
     }
   });
   it('resigning in a round: play goes on with the players left, and the last one standing is the champion', () => {
