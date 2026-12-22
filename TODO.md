@@ -134,8 +134,7 @@
 - [x] Whot!, its tutorial and the Draughts local rules translated (first drafts)
 - [ ] Native-speaker read of those `whot.*`, `draughts.r.backward`, `draughts.r.majority` strings in Pidgin, Yorùbá, Igbo and Hausa
 - [ ] Whot! rules to confirm against how you play it: General market (built as: others pick one, then you play again), pick passing (built as: only the same number passes it on), game end on an empty market (built as: lowest hand wins, no reshuffle), no "Check up" call; the "Last card" penalty is a house rule, below
-- [x] Whot! house rule "Call Last card or pick two" (off by default): armed with a button before the play; bots and timed-out moves always call. Pidgin, Yorùbá, Igbo and Hausa strings (`whot.rule.lastCard`, `whot.r.lastCard`, `whot.ev.missed`) are first drafts
-- [ ] Native-speaker read of those three "Last card" strings
+- [x] Whot! house rule "Call Last card or pick two": removed again (no penalty for not calling; the "Last card!" badge on a one-card hand stays)
 - [x] Whot! online rooms: two to four players, each sent only their own view (`wstate`), a 45 second move clock with a bot taking over after two missed moves, seat hold and bot hand-over like the other games, resign (the last player left wins), rematch, counted against the daily limit. Server in `room.ts`, tests in `room.test.ts` and `whot-online.test.tsx`, `npm run e2e:whot -w @lagos/rooms`
 - [x] Whot!: card motion (a played card drops onto the pile, dealt and picked cards slide into the hand; off with reduced motion)
 - [x] Whot!: sounds for each move (card laid, special card, market pick, penalty, win), through the Sound setting

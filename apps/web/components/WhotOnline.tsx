@@ -31,7 +31,7 @@ function AwayNotice({ name, until, isHost, onBot, t }: { name: string; until: nu
  */
 export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematch, onTakeBack, onBot, onResign, onLeave }: {
   room: RoomWhot; me: number; problem: string | null;
-  onPlay: (card: number, want?: Shape, call?: boolean) => void; onDraw: () => void; onRematch: () => void; onTakeBack: () => void; onBot: (id: number) => void;
+  onPlay: (card: number, want?: Shape) => void; onDraw: () => void; onRematch: () => void; onTakeBack: () => void; onBot: (id: number) => void;
   onResign: () => void; onLeave: () => void;
 }) {
   const t = useT();

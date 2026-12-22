@@ -21,7 +21,6 @@ import type { BotLevel } from './bots';
  *   replenish     on: when the market runs out, the played cards (all but the top one) are shuffled back into it, but only
  *                 REFILLS_MAX times in a game or round: after that the market closes like an unrefilled one. Off: the market closes
  *                 the game (see below)
- *   lastCard  on: a play that leaves you with one card must be called ("Last card!"), or you pick two at once
  *
  * Always on: the last card cannot be 1, 2, 5, 8, 14 or Whot. A player left with one of those must pick instead.
  *
@@ -57,19 +56,16 @@ export interface WhotRules {
   defend3: boolean;
   /** An empty market is refilled from the played cards instead of closing the game (false unless switched on). */
   replenish: boolean;
-  /** A play that leaves one card must be called, or the player picks two (false unless switched on). */
-  lastCard: boolean;
   /** How the game is played. Absent means classic: `cleanRules` leaves it out for classic, so the classic rules look as they always did. */
   mode?: Mode;
 }
-export const CLASSIC: WhotRules = { passOn: true, defend3: true, replenish: false, lastCard: false };
+export const CLASSIC: WhotRules = { passOn: true, defend3: true, replenish: false };
 /** Whatever a client or an old save sent, as a complete set of rules. */
 export const cleanRules = (r: unknown): WhotRules => {
   const x = (r && typeof r === 'object' ? r : {}) as Partial<WhotRules>;
   const mode = MODES.find((m) => m === x.mode) ?? 'classic';
   return { passOn: typeof x.passOn === 'boolean' ? x.passOn : CLASSIC.passOn, defend3: typeof x.defend3 === 'boolean' ? x.defend3 : CLASSIC.defend3,
     replenish: typeof x.replenish === 'boolean' ? x.replenish : CLASSIC.replenish,
-    lastCard: typeof x.lastCard === 'boolean' ? x.lastCard : CLASSIC.lastCard,
     ...(mode !== 'classic' ? { mode } : {}) };
 };
 /** The game mode of a set of rules (classic when none is set). */
@@ -111,8 +107,6 @@ export interface LastEvent {
   /** play of Whot: the shape asked for. penalty: cards picked. */
   shape?: Shape;
   n?: number;
-  /** Cards picked for not calling "Last card" with this play. */
-  missed?: number;
   /** Cards picked from the market because the card played was the player's last and a special card (so it did not go out). */
   extra?: number;
 }
@@ -169,7 +163,7 @@ export interface Whot {
   last: LastEvent | null;
 }
 
-export type Action = { type: 'play'; card: number; want?: Shape; /** "Last card!" said with this play. */ call?: boolean } | { type: 'draw' };
+export type Action = { type: 'play'; card: number; want?: Shape; } | { type: 'draw' };
 
 const shuffle = (cards: Card[], seed: number): [Card[], number] => {
   const a = [...cards];
@@ -354,19 +348,8 @@ function blockedWinner(g: Whot): number {
   return [...active(g)].sort(betterHand(g))[0]!;
 }
 
-/** Play a card, with `call` when the player says "Last card!". Throws on an illegal move. */
-export function play(g: Whot, cardId: number, want?: Shape, call = false): Whot {
-  const seat = g.turn;
-  const x = playCard(g, cardId, want);
-  if (call || !cleanRules(x.rules).lastCard || x.winner !== null || x.hands[seat]!.length !== 1) return x;
-  // Forgot to call: pick two (or what is left). This never closes the game.
-  const got = take(x, seat, 2);
-  if (got > 0) x.last = { ...x.last!, missed: got };
-  return x;
-}
-
-/** What the card itself does. */
-function playCard(g: Whot, cardId: number, want?: Shape): Whot {
+/** Play a card. Throws on an illegal move. */
+export function play(g: Whot, cardId: number, want?: Shape): Whot {
   const x = clone(g);
   const seat = x.turn;
   const card = x.hands[seat]!.find((c) => c.id === cardId);
@@ -560,7 +543,7 @@ export function viewFor(g: Whot, seat: number): WhotView {
 export const canPlayView = (v: WhotView, c: Card): boolean => fits({ ...v, size: v.hand.length, between: !!v.roundEnd }, c);
 
 export function reduce(g: Whot, a: Action): Whot {
-  return a.type === 'play' ? play(g, a.card, a.want, a.call) : draw(g);
+  return a.type === 'play' ? play(g, a.card, a.want) : draw(g);
 }
 
 /** What a bot does: play the card it values most, or pick when it cannot play. */
@@ -584,6 +567,5 @@ export function botPick(g: Whot, level: BotLevel = 'balanced'): Action {
     if (v > bestScore) { bestScore = v; best = c; }
   }
   const rest = hand.filter((c) => c.id !== best.id);
-  // Bots never forget to call.
-  return { type: 'play', card: best.id, call: true, ...(best.shape === 'whot' ? { want: bestShape(rest) } : {}) };
+  return { type: 'play', card: best.id, ...(best.shape === 'whot' ? { want: bestShape(rest) } : {}) };
 }

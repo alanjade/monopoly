@@ -15,7 +15,7 @@ beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventL
 afterEach(() => { vi.unstubAllGlobals(); cleanup(); window.localStorage.clear(); });
 
 const t = makeT('en');
-const rules = (over: Partial<WhotRules>): WhotRules => ({ passOn: true, defend3: true, replenish: false, lastCard: false, ...over });
+const rules = (over: Partial<WhotRules>): WhotRules => ({ passOn: true, defend3: true, replenish: false, ...over });
 const owed = (r: WhotRules, pickN: number, pick: number): WhotView => ({ winner: null, roundEnd: null, seat: 0, turn: 0, pick, pickN, rules: r, placed: [], knocked: [] } as unknown as WhotView);
 
 describe('"pass on" is only shown when the rule is on', () => {

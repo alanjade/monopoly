@@ -18,7 +18,7 @@ export function ruleLines(rules?: WhotRules) {
   return [...base, WIN_LINE[r.mode ?? 'classic'], ...houseOnlyLines(r)];
 }
 function houseOnlyLines(r: WhotRules) {
-  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? [] : (['whot.r.noDefend'] as const)), ...(r.replenish ? (['whot.r.replenish'] as const) : []), ...(r.lastCard ? (['whot.r.lastCard'] as const) : [])];
+  return [...(r.passOn ? [] : (['whot.r.noPass'] as const)), ...(r.defend3 ? [] : (['whot.r.noDefend'] as const)), ...(r.replenish ? (['whot.r.replenish'] as const) : [])];
 }
 /** Only the lines for what differs from the classic game: a game mode and the house rules that are switched on (none for the classic game). */
 export function houseRuleLines(rules?: WhotRules) {
@@ -63,7 +63,6 @@ function HouseSwitches({ rules, onChange, t }: { rules: WhotRules; onChange: (r:
         <button className="chip" aria-pressed={rules.passOn} onClick={() => onChange({ ...rules, passOn: !rules.passOn })}>{t('whot.rule.passOn')}</button>
         <button className="chip" aria-pressed={rules.defend3} onClick={() => onChange({ ...rules, defend3: !rules.defend3 })}>{t('whot.rule.defend3')}</button>
         <button className="chip" aria-pressed={rules.replenish} onClick={() => onChange({ ...rules, replenish: !rules.replenish })}>{t('whot.rule.replenish')}</button>
-        <button className="chip" aria-pressed={rules.lastCard} onClick={() => onChange({ ...rules, lastCard: !rules.lastCard })}>{t('whot.rule.lastCard')}</button>
       </div>
     </div>
   );
@@ -177,7 +176,7 @@ export function whotLast(v: WhotView, names: string[], t: T): string {
   if (!ev) return '';
   const what = whotMove(ev, names, t);
   const extra = ev.extra ? ` ${t('whot.ev.extra', { name: names[ev.seat] ?? '', n: ev.extra })}` : '';
-  return ev.missed ? `${what}${extra} ${t('whot.ev.missed', { name: names[ev.seat] ?? '', n: ev.missed })}` : `${what}${extra}`;
+  return `${what}${extra}`;
 }
 
 function whotMove(ev: NonNullable<WhotView['last']>, names: string[], t: T): string {
@@ -209,17 +208,12 @@ export function whotStatus(v: WhotView, names: string[], t: T, mine: boolean): s
 /** The market and the played pile, the other players, and your own hand: the same for a game against bots and an online one. */
 export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
   v: WhotView; names: string[]; mine: boolean; note?: string | null;
-  onPlay: (card: number, want?: Shape, call?: boolean) => void; onDraw: () => void; t: T;
+  onPlay: (card: number, want?: Shape) => void; onDraw: () => void; t: T;
 }) {
   /** The Whot card the person tapped, while they choose the shape to ask for. */
   const [asking, setAsking] = useState<Card | null>(null);
-  /** "Last card!" is armed: it goes with the next play. Forgotten once the hand or the turn changes. */
-  const [called, setCalled] = useState(false);
-  useEffect(() => setCalled(false), [v.hand.length, v.turn]);
-  const canCall = mine && v.hand.length === 2 && cleanRules(v.rules).lastCard;
   const send = (card: number, want?: Shape) => {
-    if (canCall && called) onPlay(card, want, true);
-    else if (want) onPlay(card, want);
+    if (want) onPlay(card, want);
     else onPlay(card);
   };
   const sorted = useMemo(() => [...v.hand].sort((a, b) => (a.shape === b.shape ? a.n - b.n : a.shape < b.shape ? -1 : 1)), [v.hand]);
@@ -259,7 +253,6 @@ export function WhotTable({ v, names, mine, note, onPlay, onDraw, t }: {
       <p className="wlast" aria-live="polite">{whotLast(v, names, t)}</p>
       <p className="lg-status" role="status" aria-live="polite">{note ?? whotStatus(v, names, t, mine)}</p>
 
-      {canCall && <button type="button" className={`btn small wcall ${called ? 'orange' : 'ghost'}`} aria-pressed={called} onClick={() => setCalled(!called)}>{t('whot.lastCard')}</button>}
 
       <div className={`whand${mine ? ' mine' : ''}`} role="group" aria-label={names[v.seat] ?? ''}>
         {sorted.map((c) => <CardFace key={c.id} card={c} t={t} playable={mine && canPlayView(v, c)} onTap={() => tap(c)} />)}

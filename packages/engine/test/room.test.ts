@@ -508,23 +508,23 @@ describe('RoomCore', () => {
 
     it('the host sets the rules in the lobby, everyone sees them, a guest cannot, and Start uses them', async () => {
       const r = await whotRoom(2);
-      await r.host.say({ t: 'wrules', rules: { passOn: false, defend3: true, replenish: false, lastCard: false } });
-      expect(r.host.last('lobby')?.lobby.whot).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
-      expect(r.ps[1]!.last('lobby')?.lobby.whot).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
-      await r.ps[1]!.say({ t: 'wrules', rules: { passOn: true, defend3: true, replenish: false, lastCard: false } });
+      await r.host.say({ t: 'wrules', rules: { passOn: false, defend3: true, replenish: false } });
+      expect(r.host.last('lobby')?.lobby.whot).toEqual({ passOn: false, defend3: true, replenish: false });
+      expect(r.ps[1]!.last('lobby')?.lobby.whot).toEqual({ passOn: false, defend3: true, replenish: false });
+      await r.ps[1]!.say({ t: 'wrules', rules: { passOn: true, defend3: true, replenish: false } });
       expect(r.ps[1]!.last('error')?.code).toBe('not_host');
       await r.host.say({ t: 'start' });
-      expect(stored(r.h).rules).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
+      expect(stored(r.h).rules).toEqual({ passOn: false, defend3: true, replenish: false });
     });
 
     it('starts with the house rules the host chose (classic when none or rubbish is sent), and every player’s view carries them', async () => {
-      const r = await whotRoom(2); await r.host.say({ t: 'start', whot: { passOn: false, defend3: true, replenish: false, lastCard: false } });
-      expect(stored(r.h).rules).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
-      expect(r.host.last('wstate')?.v.rules).toEqual({ passOn: false, defend3: true, replenish: false, lastCard: false });
+      const r = await whotRoom(2); await r.host.say({ t: 'start', whot: { passOn: false, defend3: true, replenish: false } });
+      expect(stored(r.h).rules).toEqual({ passOn: false, defend3: true, replenish: false });
+      expect(r.host.last('wstate')?.v.rules).toEqual({ passOn: false, defend3: true, replenish: false });
       const q = await whotRoom(2); await q.host.say({ t: 'start', whot: { passOn: 'x' } as never });
-      expect(stored(q.h).rules).toEqual({ passOn: true, defend3: true, replenish: false, lastCard: false });
+      expect(stored(q.h).rules).toEqual({ passOn: true, defend3: true, replenish: false });
       const p = await whotRoom(2); await p.host.say({ t: 'start' });
-      expect(stored(p.h).rules).toEqual({ passOn: true, defend3: true, replenish: false, lastCard: false });
+      expect(stored(p.h).rules).toEqual({ passOn: true, defend3: true, replenish: false });
     });
 
     it('deals six each and shows every player their own cards and only counts for the rest', async () => {
@@ -619,7 +619,7 @@ describe('RoomCore', () => {
     });
 
     describe('game modes', () => {
-      const classic = { passOn: true, defend3: true, replenish: false, lastCard: false };
+      const classic = { passOn: true, defend3: true, replenish: false };
       it('the host picks the mode in the lobby: three or more players play it, two play classic, and rubbish is classic', async () => {
         const r = await whotRoom(3);
         await r.host.say({ t: 'wrules', rules: { ...classic, mode: 'knockout' } });

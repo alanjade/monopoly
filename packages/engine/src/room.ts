@@ -686,7 +686,7 @@ export class RoomCore {
       if (msg.t === 'wdraw') next = whot.draw(g);
       else {
         const want = whot.SHAPES.find((s) => s === msg.want);
-        next = whot.play(g, typeof msg.card === 'number' && Number.isInteger(msg.card) ? msg.card : -1, want, msg.call === true);
+        next = whot.play(g, typeof msg.card === 'number' && Number.isInteger(msg.card) ? msg.card : -1, want);
       }
     } catch { this.send(ws, { t: 'error', code: 'bad_request', message: 'That move is not allowed.' }); return; }
     recordActivity(l, id);

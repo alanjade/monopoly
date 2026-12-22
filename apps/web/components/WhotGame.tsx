@@ -121,7 +121,7 @@ export default function WhotGame() {
     return shared ? t('whot.playerN', { n: s + 1 }) : s === 0 && !bot(0) ? t('ludo.you') : defaultConfig()[s]!.name;
   };
   const mine = screen === 'play' && g.winner === null && !g.roundEnd && !bot(g.turn) && !curtain && g.turn === seatView;
-  const botMove = (cur: Whot, lvl: BotLevel): Whot => { const a = botPick(cur, lvl); return a.type === 'play' ? play(cur, a.card, a.want, a.call) : draw(cur); };
+  const botMove = (cur: Whot, lvl: BotLevel): Whot => { const a = botPick(cur, lvl); return a.type === 'play' ? play(cur, a.card, a.want) : draw(cur); };
   /** Knockout: a person at the phone is still in the game (otherwise the rounds are dealt without waiting for a tap). */
   const peopleIn = active(g).some((p) => !bot(p));
 
@@ -241,7 +241,7 @@ export default function WhotGame() {
       )}
 
       <WhotTable v={v} names={names} mine={mine} t={t} note={timeUp}
-        onPlay={(card: number, want?: Shape, call?: boolean) => setG((cur) => play(cur, card, want, call))} onDraw={() => setG((cur) => draw(cur))} />
+        onPlay={(card: number, want?: Shape) => setG((cur) => play(cur, card, want))} onDraw={() => setG((cur) => draw(cur))} />
 
       {showRules && (
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={t('whot.rulesTitle')}>

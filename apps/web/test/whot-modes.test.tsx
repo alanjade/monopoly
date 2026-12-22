@@ -222,7 +222,7 @@ describe('Whot! game modes: the online lobby', () => {
     { id: 2, name: 'Amaka', color: '#D4468B', ready: true, connected: true, host: false },
     { id: 3, name: 'Bisi', color: '#1B6BD0', ready: true, connected: true, host: false },
   ] });
-  const base = { passOn: true, defend3: true, replenish: false, lastCard: false };
+  const base = { passOn: true, defend3: true, replenish: false };
 
   it('the host picks the mode and the room is told; picking Classic again leaves the mode out', () => {
     const onWhotRules = vi.fn();
