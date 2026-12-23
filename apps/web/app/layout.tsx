@@ -12,10 +12,12 @@ import './globals.css';
 import { NavTracker } from '@/components/NavTracker';
 import { SettingsApplier } from '@/components/SettingsApplier';
 import { MusicHost } from '@/components/MusicHost';
+import { OfflineReady } from '@/components/OfflineReady';
 
 export const metadata: Metadata = {
   title: 'Lagos Tycoon',
   description: 'Buy the city, one street at a time. A Lagos-themed board game for 2 to 6 players.',
+  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0F2A1F' };
@@ -23,7 +25,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body><SettingsApplier /><MusicHost /><NavTracker /><div id="sr-live" className="sr-only" role="status" aria-live="polite" />{children}</body>
+      <body><OfflineReady /><SettingsApplier /><MusicHost /><NavTracker /><div id="sr-live" className="sr-only" role="status" aria-live="polite" />{children}</body>
     </html>
   );
 }

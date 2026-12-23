@@ -75,7 +75,7 @@ const plainAddress = (a: string | undefined): string => (a ?? '').replace(/^::ff
 export interface HostOptions { /** Tickets (`lan:…`) allowed to create and start tournaments. Empty: whoever uses the computer that runs the host. */ tournamentAdmins?: string; port?: number; host?: string; allowedOrigins?: string; idleMs?: number; botStepMs?: number; /** A folder of exported web app files (`apps/web/out`) to serve from the same port. */ staticDir?: string; /** A folder to keep tournaments in, so they survive a restart. Empty: kept in memory only. */ dataDir?: string }
 
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.map': 'application/json',
 };
 
