@@ -67,7 +67,8 @@ export class MemoryStorage implements RoomStorage {
 /** Addresses that mean "this computer": the loopback ones and each of its own network addresses. */
 export function ownAddresses(): Set<string> {
   const out = new Set(['127.0.0.1', '::1']);
-  for (const list of Object.values(networkInterfaces())) for (const a of list ?? []) out.add(a.address);
+  // Some Android versions refuse this call. Without it only loopback counts as "this computer"; the server must still start.
+  try { for (const list of Object.values(networkInterfaces())) for (const a of list ?? []) out.add(a.address); } catch (e) { console.error('could not list network addresses', e); }
   return out;
 }
 const plainAddress = (a: string | undefined): string => (a ?? '').replace(/^::ffff:/, '');
