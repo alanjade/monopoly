@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { TournamentScreen } from '@/components/screens/Tournament';
 
-export const metadata = { title: 'Lagos Tycoon · Tournament' };
+export const metadata = { title: "DiceN'Cards · Tournament" };
 
 /** The tournament comes from the address (`/tournament?name=lagos-open`), read in the browser, so the page can be exported as a plain file. */
 export default function Tournament() {

@@ -4,8 +4,8 @@ export const dynamic = 'force-static'; // needed by the static export
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Lagos Tycoon',
-    short_name: 'Lagos Tycoon',
+    name: "DiceN'Cards",
+    short_name: "DiceN'Cards",
     description: 'Board games you can play with or without internet.',
     start_url: '/',
     display: 'standalone',

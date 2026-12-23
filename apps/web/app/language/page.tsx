@@ -1,4 +1,4 @@
 import { LanguagePage } from '@/components/screens/Prefs';
 
-export const metadata = { title: 'Lagos Tycoon · Language' };
+export const metadata = { title: "DiceN'Cards · Language" };
 export default function Page() { return <LanguagePage />; }

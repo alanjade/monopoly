@@ -65,7 +65,7 @@ describe('Host screen', () => {
   it('on the internet points to the Android app and never to a laptop command', () => {
     render(<HostScreen kind="internet" origin="https://lagos.example" />);
     expect(screen.getByText(/To play without internet/)).toBeTruthy();
-    expect(screen.getByText('On an Android phone, open the Lagos Tycoon app.')).toBeTruthy();
+    expect(screen.getByText('On an Android phone, open the DiceN\'Cards app.')).toBeTruthy();
     expect(document.body.textContent).not.toContain('npm run host');
   });
 });

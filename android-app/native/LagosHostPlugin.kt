@@ -1,4 +1,4 @@
-package com.jaladedev.lagostycoon
+package com.jaladedev.dicencards
 
 // Not yet tried on a device.
 import android.content.Intent

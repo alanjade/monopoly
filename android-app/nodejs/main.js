@@ -4,5 +4,5 @@ const path = require('path');
 const { startHost } = require('./host.cjs');
 
 startHost({ port: 8787, host: '0.0.0.0', staticDir: path.join(__dirname, 'web') })
-  .then((h) => console.log('Lagos Tycoon rooms listening on port ' + h.port))
+  .then((h) => console.log('DiceN'Cards rooms listening on port ' + h.port))
   .catch((e) => { console.error('host failed', e); });

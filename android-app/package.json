@@ -2,7 +2,7 @@
   "name": "lagos-tycoon-android",
   "private": true,
   "version": "0.0.0",
-  "description": "Capacitor wrapper that hosts a Lagos Tycoon room from the phone. Not yet tried on a device.",
+  "description": "Capacitor wrapper that hosts a DiceN'Cards room from the phone. Not yet tried on a device.",
   "scripts": {
     "stage": "node scripts/stage.mjs",
     "add": "npm run stage && npx cap add android && node scripts/apply-native.mjs",

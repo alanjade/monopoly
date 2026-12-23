@@ -1,6 +1,6 @@
 {
-  "appId": "com.jaladedev.lagostycoon",
-  "appName": "Lagos Tycoon",
+  "appId": "com.jaladedev.dicencards",
+  "appName": "DiceN'Cards",
   "webDir": "www",
   "server": {
     "androidScheme": "http",

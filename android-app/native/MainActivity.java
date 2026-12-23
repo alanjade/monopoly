@@ -1,4 +1,4 @@
-package com.jaladedev.lagostycoon;
+package com.jaladedev.dicencards;
 
 // Not yet tried on a device. Registers the LagosHost plugin, asks for the notification permission (Android 13+),
 // and starts the foreground service that keeps the room alive.

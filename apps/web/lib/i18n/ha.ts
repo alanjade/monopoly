@@ -339,7 +339,7 @@ export const ha: Dict = {
   "wifi.localTitle": "Ka buɗe wannan a matsayin localhost",
   "wifi.localText": "Na’urar nan kaɗai ce za ta iya isa ga wannan adireshin. Kunna hotspot ko ka shiga Wi-Fi, sannan ka rufe manhajar ka sake buɗe ta.",
   "wifi.noNetTitle": "Don yin wasa ba tare da intanet ba",
-  "wifi.s1": "A wayar Android, buɗe manhajar Lagos Tycoon.",
+  "wifi.s1": "A wayar Android, buɗe manhajar DiceN'Cards.",
   "wifi.s2": "Kunna hotspot ɗin wayar, ko ka yi amfani da Wi-Fi ɗin wurin, sannan ka haɗa kowace waya da shi.",
   "wifi.s3": "Ƙirƙiri ɗaki a cikin manhajar. Abokai su duba lambar QR ko su rubuta lambar ɗakin.",
   "wifi.noPhone": "Manhajar Android ce kaɗai za ta iya yin masauki. Abokai masu kowace irin waya za su iya shiga ta burauzarsu.",

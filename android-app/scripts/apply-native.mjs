@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
-const pkgDir = join(app, 'android/app/src/main/java/com/jaladedev/lagostycoon');
+const pkgDir = join(app, 'android/app/src/main/java/com/jaladedev/dicencards');
 const manifest = join(app, 'android/app/src/main/AndroidManifest.xml');
 if (!existsSync(manifest)) throw new Error('android/ not found: run `npm run add` first');
 

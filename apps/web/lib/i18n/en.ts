@@ -337,7 +337,7 @@ export const en = {
   "wifi.localTitle": "You opened this as localhost",
   "wifi.localText": "Only this device can reach that address. Turn on a hotspot or join Wi-Fi, then close the app and open it again.",
   "wifi.noNetTitle": "To play without internet",
-  "wifi.s1": "On an Android phone, open the Lagos Tycoon app.",
+  "wifi.s1": "On an Android phone, open the DiceN'Cards app.",
   "wifi.s2": "Turn on that phone’s hotspot, or use the room’s Wi-Fi, and connect every phone to it.",
   "wifi.s3": "Create a room in the app. Friends scan the QR code or type the room code.",
   "wifi.noPhone": "Only the Android app can host. Friends on any phone can join in their browser.",

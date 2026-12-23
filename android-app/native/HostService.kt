@@ -1,4 +1,4 @@
-package com.jaladedev.lagostycoon
+package com.jaladedev.dicencards
 
 // Not yet tried on a device. Foreground service: Android stops background apps, which would end the room.
 import android.app.Notification
@@ -30,7 +30,7 @@ class HostService : Service() {
     val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val stop = PendingIntent.getService(this, 1, Intent(this, HostService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
     val note: Notification = NotificationCompat.Builder(this, CHANNEL)
-      .setContentTitle("Lagos Tycoon")
+      .setContentTitle("DiceN'Cards")
       .setContentText("Hosting a game. Close the app to end it.")
       .setSmallIcon(android.R.drawable.ic_dialog_info)
       .setContentIntent(open)
@@ -68,5 +68,5 @@ class HostService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
-  companion object { const val CHANNEL = "host"; const val ACTION_STOP = "com.jaladedev.lagostycoon.STOP" }
+  companion object { const val CHANNEL = "host"; const val ACTION_STOP = "com.jaladedev.dicencards.STOP" }
 }

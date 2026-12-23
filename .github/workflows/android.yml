@@ -3,12 +3,21 @@
 name: android
 on:
   workflow_dispatch:
+    inputs:
+      live_ads:
+        description: Use the real rewarded ad unit (never tap your own live ads)
+        type: boolean
+        default: false
   push:
     paths: ['android-app/**', '.github/workflows/android.yml']
 
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Public ids, not secrets. Without live_ads the app shows Google's test ads.
+      ADMOB_APP_ID: ca-app-pub-8501658715808551~6277236212
+      NEXT_PUBLIC_ADMOB_REWARDED_ID: ${{ inputs.live_ads && 'ca-app-pub-8501658715808551/8127530625' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +41,6 @@ jobs:
         working-directory: android-app/android
       - uses: actions/upload-artifact@v4
         with:
-          name: lagos-tycoon-host-debug
+          name: dicencards-debug
           path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

@@ -1,9 +1,9 @@
-# Lagos Tycoon for Android: host from a phone
+# DiceN'Cards for Android: host from a phone
 
 **Status: not yet tried on a device, and the APK has not been compiled yet.** Checked: the Android project generates and syncs with Capacitor 8, and the staged server passes the room tests on Node 18 (the version on the phone). The Kotlin and Gradle changes are first compiled by the `android` workflow.
 
 ## Get the APK without Android Studio
-Push, open the repository's Actions tab, pick the `android` workflow, and download `lagos-tycoon-host-debug` from the finished run. Install `app-debug.apk` on the phone that will host (allow installs from unknown sources). It is a debug build with Google's test ad ids: for testing, not for the Play Store.
+Push, open the repository's Actions tab, pick the `android` workflow, and download `dicencards-debug` from the finished run. Install `app-debug.apk` on the phone that will host (allow installs from unknown sources). It is a debug build with Google's test ad ids: for testing, not for the Play Store.
 
 ## How it works
 1. The app opens `www/index.html` (the launcher) inside Capacitor.

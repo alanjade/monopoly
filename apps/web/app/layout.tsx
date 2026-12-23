@@ -15,8 +15,8 @@ import { MusicHost } from '@/components/MusicHost';
 import { OfflineReady } from '@/components/OfflineReady';
 
 export const metadata: Metadata = {
-  title: 'Lagos Tycoon',
-  description: 'Buy the city, one street at a time. A Lagos-themed board game for 2 to 6 players.',
+  title: "DiceN'Cards",
+  description: 'Board and card games to play with friends, with or without internet.',
   icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
 };
 

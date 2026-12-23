@@ -339,7 +339,7 @@ export const pcm: Dict = {
   "wifi.localTitle": "You open dis as localhost",
   "wifi.localText": "Na only dis device fit reach dat address. On hotspot or join Wi-Fi, den close di app and open am again.",
   "wifi.noNetTitle": "To play without internet",
-  "wifi.s1": "For Android phone, open di Lagos Tycoon app.",
+  "wifi.s1": "For Android phone, open di DiceN'Cards app.",
   "wifi.s2": "On dat phone hotspot, or use di Wi-Fi for di place, den connect every phone to am.",
   "wifi.s3": "Create room inside di app. Your friends go scan di QR code or type di room code.",
   "wifi.noPhone": "Na only di Android app fit host. Friends wey get any phone fit join with dia browser.",
