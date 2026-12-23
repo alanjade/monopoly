@@ -12,7 +12,7 @@ import { useT } from './use-t';
 import { appOrigin } from './native';
 
 export { roomsUrl } from './rooms-url'; // where the rooms server lives; its own file so analytics can use it without importing this one
-import { roomsHttp, roomsUrl } from './rooms-url';
+import { appCloudUrl, roomsHttp, roomsUrl } from './rooms-url';
 
 // No 0/O or 1/I, so a code read aloud or typed from a screen is hard to get wrong.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -48,7 +48,7 @@ export async function fetchPublicRooms(signal?: AbortSignal): Promise<PublicRoom
 }
 
 /** The invite link for a room. It names the game, so the join screen and the share message can say which game it is. */
-export const joinLink = (code: string, game: GameKind = 'monopoly'): string => `${appOrigin()}/join?code=${code}&game=${game}`;
+export const joinLink = (code: string, game: GameKind = 'monopoly'): string => `${(appCloudUrl() && process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')) || appOrigin()}/join?code=${code}&game=${game}`;
 
 export const GAME_KINDS: readonly GameKind[] = ['monopoly', 'ludo', 'draughts', 'whot', 'ayo', 'snakes'];
 /** The game named in a link's `game` parameter, or null when it is missing or not one of ours. */

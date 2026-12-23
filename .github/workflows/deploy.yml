@@ -61,7 +61,10 @@ jobs:
         run: |
           NAME=lagos-tycoon-rooms-staging
           [ "$PRODUCTION" = "true" ] && NAME=lagos-tycoon-rooms
-          ARGS=(--var "ALLOWED_ORIGINS:${{ vars.WEB_ORIGIN }}")
+          ORIGINS="${{ vars.WEB_ORIGIN }}"
+          # The Android app's pages come from the phone's own server, so allow that origin too (empty already allows any).
+          [ -n "$ORIGINS" ] && ORIGINS="$ORIGINS,http://127.0.0.1:8787"
+          ARGS=(--var "ALLOWED_ORIGINS:$ORIGINS")
           # The daily limit on online games (docs/limits.md): all optional, and it stays off unless the URL, the anon key and the service key are all set.
           if [ -n "${{ vars.SUPABASE_URL }}" ]; then ARGS+=(--var "SUPABASE_URL:${{ vars.SUPABASE_URL }}"); fi
           if [ -n "${{ vars.SUPABASE_ANON_KEY }}" ]; then ARGS+=(--var "SUPABASE_ANON_KEY:${{ vars.SUPABASE_ANON_KEY }}"); fi

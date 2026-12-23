@@ -8,6 +8,7 @@ import { QR } from '../QR';
 import { useT } from '@/lib/use-t';
 import { loadNativeOrigin } from '@/lib/native';
 import { BackLink } from '../BackLink';
+import { WIFI_KEY } from '@/lib/rooms-url';
 
 const GAMES = ['whot', 'ludo', 'draughts', 'snakes', 'ayo'] as const;
 
@@ -22,6 +23,9 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
   const [origin, setOrigin] = useState(forcedOrigin ?? '');
   /** The game the person came from (`?game=whot`): the room is made, and the QR code opens, in that game. Absent: Lagos Tycoon. */
   const [game, setGame] = useState<string | null>(null);
+  useEffect(() => {
+    try { sessionStorage.setItem(WIFI_KEY, '1'); } catch { /* storage off */ }
+  }, []);
   useEffect(() => {
     const g = new URLSearchParams(window.location.search).get('game');
     setGame(GAMES.find((x) => x === g) ?? null);
