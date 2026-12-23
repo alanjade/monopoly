@@ -1,6 +1,6 @@
 package com.jaladedev.lagostycoon
 
-// NOT BUILT OR TESTED.
+// Not yet tried on a device.
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject

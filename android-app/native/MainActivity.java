@@ -1,6 +1,6 @@
 package com.jaladedev.lagostycoon;
 
-// NOT BUILT OR TESTED. Registers the LagosHost plugin, asks for the notification permission (Android 13+),
+// Not yet tried on a device. Registers the LagosHost plugin, asks for the notification permission (Android 13+),
 // and starts the foreground service that keeps the room alive.
 import android.Manifest;
 import android.content.Intent;

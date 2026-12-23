@@ -12,6 +12,19 @@ if (!existsSync(manifest)) throw new Error('android/ not found: run `npm run add
 mkdirSync(pkgDir, { recursive: true });
 for (const f of ['LagosHostPlugin.kt', 'HostService.kt', 'MainActivity.java']) cpSync(join(app, 'native', f), join(pkgDir, f));
 
+// Capacitor's template is Java only; without the Kotlin plugin our .kt files are silently left out of the build.
+const KOTLIN = '2.2.20';
+function patch(file, anchor, addition, marker) {
+  const text = readFileSync(file, 'utf8');
+  if (text.includes(marker)) return;
+  if (!text.includes(anchor)) throw new Error(`${file}: could not find "${anchor}" (has the Capacitor template changed?)`);
+  writeFileSync(file, text.replace(anchor, `${anchor}\n${addition}`));
+}
+patch(join(app, 'android/build.gradle'), "classpath 'com.google.gms:google-services:4.4.4'",
+  `        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:${KOTLIN}'`, 'kotlin-gradle-plugin');
+patch(join(app, 'android/app/build.gradle'), "apply plugin: 'com.android.application'",
+  "apply plugin: 'org.jetbrains.kotlin.android'", 'org.jetbrains.kotlin.android');
+
 let xml = readFileSync(manifest, 'utf8');
 const perms = ['INTERNET', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'WAKE_LOCK', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS', 'CAMERA'];
 for (const p of perms) {

@@ -1,6 +1,6 @@
 # Hosting a game from a phone (no laptop)
 
-Status: the room logic is ready to run on a phone. A first, untested Android wrapper is in `android-app/` (see its README); it has never been built.
+Status: the room logic is ready to run on a phone. The Android wrapper is in `android-app/` (see its README); the `android` workflow builds it, and it has not been tried on a device.
 
 ## What exists
 
@@ -13,7 +13,7 @@ So a third wrapper is all a phone needs.
 
 ## What the Android app still needs
 
-None of this has been built or tried; this environment has no Android SDK or device.
+The list below is the original plan. The first route (nodejs-mobile) is the one in `android-app/`; none of it has been tried on a device.
 
 1. **A socket server on the phone.** The WebView cannot listen for connections. Two ways:
    - Run `dist/host.cjs` inside the app with [nodejs-mobile](https://github.com/nodejs-mobile/nodejs-mobile) (a Capacitor plugin exists). Least new code: the Node host runs as it is. Adds roughly 20 to 30 MB to the app.

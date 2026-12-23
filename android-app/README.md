@@ -1,6 +1,9 @@
 # Lagos Tycoon for Android: host from a phone
 
-**Status: NOT BUILT, NOT TESTED.** Written without an Android SDK or device. What was checked: `npm run stage` builds, and the staged server plus launcher page work under plain Node in a browser (launcher waits, passes the phone address, Host screen shows the right QR). Everything native (Kotlin, manifest, nodejs-mobile) has never been compiled.
+**Status: not yet tried on a device, and the APK has not been compiled yet.** Checked: the Android project generates and syncs with Capacitor 8, and the staged server passes the room tests on Node 18 (the version on the phone). The Kotlin and Gradle changes are first compiled by the `android` workflow.
+
+## Get the APK without Android Studio
+Push, open the repository's Actions tab, pick the `android` workflow, and download `lagos-tycoon-host-debug` from the finished run. Install `app-debug.apk` on the phone that will host (allow installs from unknown sources). It is a debug build with Google's test ad ids: for testing, not for the Play Store.
 
 ## How it works
 1. The app opens `www/index.html` (the launcher) inside Capacitor.
@@ -9,7 +12,8 @@
 4. The web app (`apps/web/lib/native.ts`) uses that address in the QR code and invite links. Friends open `http://<address>:8787` in any browser.
 5. `HostService` is a foreground service (notification, wake lock, Wi-Fi lock) so Android keeps the room alive.
 
-## Build
+## Build locally
+Needs Node 22, JDK 21 and Android SDK 36.
 ```
 cd android-app
 npm install
@@ -20,8 +24,8 @@ npm run open     # Android Studio
 `npm run stage` alone builds the web export and the host and fills `www/`.
 
 ## Things to check first (my best guesses)
-- The `capacitor-nodejs` config keys (`nodeDir`, `startMode`) and package version: read its README. Node there is about v18, so check `host.cjs` starts (it only uses `ws` and `node:` built-ins).
-- Capacitor major version vs `registerPlugin` in `MainActivity.java` (written for 6 and 7).
+- `capacitor-nodejs` is installed from its GitHub release (it is not on npm). Its author no longer recommends it for new projects and its Node is stuck on 18, which is past end of life. It only serves the local network here, but plan a replacement if the app goes on the Play Store.
+- Capacitor major version vs `registerPlugin` in `MainActivity.java` (Capacitor 8 here).
 - The notification permission prompt (Android 13+) and the camera permission (QR scan) are written but unrun. If the user declines notifications the service still runs, only hidden. The camera prompt relies on Capacitor's WebView handling `getUserMedia`; check the Join screen scanner.
 - Ending the game: the notification has an "End game" button and swiping the app away ends the room (the service kills the process, which also stops the Node server). Check both really stop the server.
 - `FOREGROUND_SERVICE_SPECIAL_USE` may need a Play Console declaration.

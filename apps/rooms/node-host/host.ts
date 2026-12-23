@@ -7,6 +7,7 @@
  *   DATA_DIR: keep tournaments in this folder, so they survive a restart of the host. Empty: kept in memory only.
  *   TOURNAMENT_ADMINS: comma separated tickets that may create and start tournaments. Empty: whoever uses this computer.
  */
+import { webcrypto } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import { networkInterfaces } from 'node:os';
@@ -17,6 +18,9 @@ import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import { PUBLIC_ROOM_TTL_MS, ROOM_CODE, RoomCore, TournamentCore, lanGate, openRooms, tournamentService } from '@lagos/engine';
 import type { RegistryEntry, RoomSocket, RoomStorage } from '@lagos/engine';
+
+// The Android app runs this on Node 18, which has no global `crypto` in scripts; the room needs it for seeds and seat ids.
+if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
 
 /** Storage in memory, with one alarm backed by a timer. Given a `file`, every change is also written there and read back on creation. */
 export class MemoryStorage implements RoomStorage {

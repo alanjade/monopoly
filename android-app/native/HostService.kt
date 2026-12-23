@@ -1,6 +1,6 @@
 package com.jaladedev.lagostycoon
 
-// NOT BUILT OR TESTED. Foreground service: Android stops background apps, which would end the room.
+// Not yet tried on a device. Foreground service: Android stops background apps, which would end the room.
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import android.os.PowerManager
+import androidx.core.app.NotificationCompat
 
 class HostService : Service() {
   private var wake: PowerManager.WakeLock? = null
@@ -21,17 +22,20 @@ class HostService : Service() {
 
   override fun onCreate() {
     super.onCreate()
-    val nm = getSystemService(NotificationManager::class.java)
-    nm.createNotificationChannel(NotificationChannel(CHANNEL, "Hosting a game", NotificationManager.IMPORTANCE_LOW))
+    // Channels arrived in Android 8; the app still installs on Android 7.
+    if (Build.VERSION.SDK_INT >= 26) {
+      val nm = getSystemService(NotificationManager::class.java)
+      nm.createNotificationChannel(NotificationChannel(CHANNEL, "Hosting a game", NotificationManager.IMPORTANCE_LOW))
+    }
     val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val stop = PendingIntent.getService(this, 1, Intent(this, HostService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-    val note: Notification = Notification.Builder(this, CHANNEL)
+    val note: Notification = NotificationCompat.Builder(this, CHANNEL)
       .setContentTitle("Lagos Tycoon")
       .setContentText("Hosting a game. Close the app to end it.")
       .setSmallIcon(android.R.drawable.ic_dialog_info)
       .setContentIntent(open)
       .setOngoing(true)
-      .addAction(Notification.Action.Builder(null, "End game", stop).build())
+      .addAction(0, "End game", stop)
       .build()
     if (Build.VERSION.SDK_INT >= 34) startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
     else startForeground(1, note)

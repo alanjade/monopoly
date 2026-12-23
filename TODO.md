@@ -45,7 +45,7 @@
 - [x] Online: play online, join (QR or code), lobby, room full / not found, new host notice, rejoin with token
 - [x] Host on Wi-Fi or hotspot from a laptop or PC: `npm run host`, `/host` screen with QR code (the rooms server runs locally; `scripts/host.mjs`, `lib/lan.ts`). Tested with the room end-to-end script over a non-loopback address; not yet tried on real phones
 - [x] Room logic is now portable: `RoomCore` in the engine, with the Durable Object and a plain Node host (`npm run host -w @lagos/rooms`) as thin wrappers; every `e2e:*` script passes on both
-- [ ] Host from a phone (no laptop): first draft of the Android app is in `android-app/` (Capacitor + nodejs-mobile, UNBUILT, UNTESTED). Next: build it in Android Studio, fix what breaks, run the two-phone test in its README. Original notes: Remaining steps are in `docs/phone-hosting.md`
+- [ ] Host from a phone (no laptop): the Android app in `android-app/` builds through the `android` workflow (Capacitor 8 + capacitor-nodejs, Node 18). Next: get a green build, install the APK and run the two-phone test in its README
 - [x] Make the room page static (read the code in the browser) so the web app can be exported to plain files
 - [x] `e2e:bots` flakiness fixed: it now waits for the bot turn to finish and expects 2 or more updates (a short turn is roll then end). 10 runs in a row passed on the Node host
 - [x] Public room list: the host can tick "Show my room in the public list"; open rooms appear on the Join screen (a registry Durable Object, `GET /rooms`; `npm run e2e:list -w @lagos/rooms`)

@@ -1,5 +1,6 @@
 // Builds the web app (static export) and the Node host, and lays them out for Capacitor:
 //   www/index.html            launcher page (what the WebView opens first)
+//   www/nodejs/package.json   names main.js as the entry point
 //   www/nodejs/main.js        starts the host
 //   www/nodejs/host.cjs       the rooms server
 //   www/nodejs/web/           the exported web app the server hands to every phone
@@ -24,6 +25,8 @@ rmSync(www, { recursive: true, force: true });
 mkdirSync(join(www, 'nodejs'), { recursive: true });
 cpSync(join(app, 'launcher', 'index.html'), join(www, 'index.html'));
 cpSync(join(app, 'nodejs', 'main.js'), join(www, 'nodejs', 'main.js'));
+// Without this the plugin looks for index.js and never starts the server.
+cpSync(join(app, 'nodejs', 'package.json'), join(www, 'nodejs', 'package.json'));
 const host = join(repo, 'apps/rooms/dist/host.cjs');
 if (!existsSync(host)) throw new Error('host.cjs was not built');
 cpSync(host, join(www, 'nodejs', 'host.cjs'));
