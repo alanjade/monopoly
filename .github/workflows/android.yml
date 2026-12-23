@@ -14,18 +14,21 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    environment: production
     env:
-      # Repository variables: the Worker (wss://…workers.dev) and website (https://…) that "Play online" uses in the app.
-      NEXT_PUBLIC_CLOUD_ROOMS_URL: ${{ vars.APP_ROOMS_URL }}
-      NEXT_PUBLIC_SITE_URL: ${{ vars.APP_SITE_URL }}
-      # Sign-in by emailed code. The anon key is public; never put the service_role key here. Empty: no sign-in.
-      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.APP_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.APP_SUPABASE_ANON_KEY }}
+      # "Play online" and sign-in in the app use the same values as the production deploy.
+      NEXT_PUBLIC_CLOUD_ROOMS_URL: ${{ vars.ROOMS_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       # Public ids, not secrets. Without live_ads the app shows Google's test ads.
       ADMOB_APP_ID: ca-app-pub-8501658715808551~6277236212
       NEXT_PUBLIC_ADMOB_REWARDED_ID: ${{ inputs.live_ads && 'ca-app-pub-8501658715808551/8127530625' || '' }}
     steps:
       - uses: actions/checkout@v4
+      # WEB_ORIGIN can list several sites; invite links use the first one.
+      - run: echo "NEXT_PUBLIC_SITE_URL=${ORIGINS%%,*}" >> "$GITHUB_ENV"
+        env:
+          ORIGINS: ${{ vars.WEB_ORIGIN }}
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
