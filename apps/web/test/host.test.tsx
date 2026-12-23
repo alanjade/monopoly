@@ -62,10 +62,10 @@ describe('Host screen', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('on the internet explains how to host with npm run host and says a phone cannot host yet', () => {
+  it('on the internet points to the Android app and never to a laptop command', () => {
     render(<HostScreen kind="internet" origin="https://lagos.example" />);
     expect(screen.getByText(/To play without internet/)).toBeTruthy();
-    expect(screen.getAllByText('npm run host').length).toBeGreaterThan(0);
-    expect(screen.getByText(/A phone cannot host yet/)).toBeTruthy();
+    expect(screen.getByText('On an Android phone, open the Lagos Tycoon app.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('npm run host');
   });
 });

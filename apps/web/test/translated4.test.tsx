@@ -31,8 +31,8 @@ describe('English stays as it was', () => {
     cleanup();
     render(<HostScreen kind="internet" />);
     expect(screen.getByText('Host on Wi-Fi or hotspot')).toBeTruthy();
-    expect(screen.getByText('A phone cannot host yet. That needs the Android app.')).toBeTruthy();
-    expect(document.querySelector('code')?.textContent).toBe('npm run host');
+    expect(screen.getByText('Only the Android app can host. Friends on any phone can join in their browser.')).toBeTruthy();
+    expect(document.querySelector('code')).toBeNull();
   });
 });
 
@@ -40,13 +40,12 @@ describe.each(LANGS)('%s', (lang) => {
   const t = makeT(lang);
   beforeEach(() => setLang(lang));
 
-  it('Wi-Fi host: every state, with the command still shown as code', () => {
+  it('Wi-Fi host: every state, with no laptop command', () => {
     const { unmount } = render(<HostScreen kind="internet" />);
     expect(screen.getByText(t('wifi.noNetTitle'))).toBeTruthy();
     expect(screen.getByText(t('wifi.s2'))).toBeTruthy();
     expect(screen.getByText(t('wifi.noPhone'))).toBeTruthy();
-    expect(document.querySelectorAll('code')).toHaveLength(1);
-    expect(document.querySelector('code')?.textContent).toBe('npm run host');
+    expect(document.querySelector('code')).toBeNull();
     noKeys(); unmount();
 
     const lan = render(<HostScreen kind="lan" origin="http://192.168.0.12:3000" />);
@@ -57,8 +56,7 @@ describe.each(LANGS)('%s', (lang) => {
 
     render(<HostScreen kind="loopback" />);
     expect(screen.getByText(t('wifi.localTitle'))).toBeTruthy();
-    expect(document.querySelector('code')?.textContent).toBe('npm run host');
-    expect(document.body.textContent).toContain('http://192.168.0.12:3000');
+    expect(screen.getByText(t('wifi.localText'))).toBeTruthy();
     noKeys();
   });
 
