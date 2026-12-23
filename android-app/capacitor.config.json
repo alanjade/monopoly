@@ -5,7 +5,7 @@
   "server": {
     "androidScheme": "http",
     "cleartext": true,
-    "allowNavigation": ["localhost:8787", "127.0.0.1:8787"]
+    "allowNavigation": ["127.0.0.1"]
   },
   "plugins": {
     "CapacitorNodeJS": { "nodeDir": "nodejs", "startMode": "auto" }
