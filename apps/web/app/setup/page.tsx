@@ -13,6 +13,7 @@ import type { SeatConfig } from '@/lib/session';
 import { useT } from '@/lib/use-t';
 import type { Key, T } from '@/lib/i18n';
 import { TokenBadge } from '@/components/TokenIcon';
+import { BackLink } from '@/components/BackLink';
 
 const CASH = [1000, 1500, 2500];
 const label = (t: T, b: BotLevel | null): string => (b ? t('setup.botLabel', { level: t(`setup.${b}` as Key) }) : t('setup.human'));
@@ -151,6 +152,7 @@ export default function Setup() {
 
       {humans === 0 && <p>{t('setup.allBots')}</p>}
       <button className="btn orange spacer" onClick={start}>{t('setup.start')}</button>
+      <BackLink fallback="/tycoon" className="link">{t('common.back')}</BackLink>
     </main>
   );
 }
