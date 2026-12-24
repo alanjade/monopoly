@@ -31,9 +31,10 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then echo "::warning::ANDROID_DEBUG_KEYSTORE is not set, so this APK cannot update an installed one"; exit 0; fi
-          mkdir -p "$HOME/.android"
-          echo "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -alias androiddebugkey
+          # Gradle is told where the key is: its default folder is not always $HOME/.android.
+          echo "DEBUG_KEYSTORE=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
       # WEB_ORIGIN can list several sites; invite links use the first one.
       - run: echo "NEXT_PUBLIC_SITE_URL=${ORIGINS%%,*}" >> "$GITHUB_ENV"
         env:
@@ -57,6 +58,10 @@ jobs:
           node apps/rooms/scripts/e2e.mjs
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: android-app/android
+      # The certificate the APK really carries. It must match the one printed by "Restore signing key".
+      - name: Show APK certificate
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android-app/android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: dicencards-debug

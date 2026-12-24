@@ -25,6 +25,16 @@ patch(join(app, 'android/build.gradle'), "classpath 'com.google.gms:google-servi
 patch(join(app, 'android/app/build.gradle'), "apply plugin: 'com.android.application'",
   "apply plugin: 'org.jetbrains.kotlin.android'", 'org.jetbrains.kotlin.android');
 
+// Sign with the fixed key when the build names one, so a new APK installs over the old one.
+const gradle = join(app, 'android/app/build.gradle');
+if (!readFileSync(gradle, 'utf8').includes('DEBUG_KEYSTORE')) {
+  writeFileSync(gradle, `${readFileSync(gradle, 'utf8')}
+if (System.getenv('DEBUG_KEYSTORE')) {
+    android.signingConfigs.debug.storeFile = file(System.getenv('DEBUG_KEYSTORE'))
+}
+`);
+}
+
 let xml = readFileSync(manifest, 'utf8');
 const perms = ['INTERNET', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'WAKE_LOCK', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS', 'CAMERA'];
 for (const p of perms) {
