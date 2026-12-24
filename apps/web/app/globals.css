@@ -629,3 +629,9 @@ button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #000
 .form i.l { background: #B3261E; }
 .stat-lines { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .stat-lines li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+
+/* New houses and hotels drop into place. */
+.build { animation: build-drop .35s ease-out; }
+@keyframes build-drop { from { transform: translateY(-10px); opacity: 0; } }
+html[data-reduce-motion='on'] .build { animation: none; }
+@media (prefers-reduced-motion: reduce) { .build { animation: none; } }

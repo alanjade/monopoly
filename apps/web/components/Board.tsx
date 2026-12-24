@@ -37,6 +37,39 @@ function Patterns() {
   );
 }
 
+/** A small house in a 7.5 x 8 box: lit front, shaded side, red roof. The inner group drops in when first built. */
+function House({ x, y }: { x: number; y: number }) {
+  return (
+    <g data-building="house" transform={`translate(${x} ${y})`}>
+      <g className="build" stroke="#14201A" strokeWidth={0.5} strokeLinejoin="round">
+        <path d="M0.5 3.5H5V8H0.5Z" fill="#FFF7E6" />
+        <path d="M5 3.5L7 2.5V6.8L5 8Z" fill="#C9B892" />
+        <path d="M0 3.8L2.7 0.5L5.3 3.8Z" fill="#E4573D" />
+        <path d="M2.7 0.5L4.9 0L7.4 2.6L5.3 3.8Z" fill="#A9341F" />
+        <path d="M2 8V5.6H3.5V8" fill="#14201A" />
+      </g>
+    </g>
+  );
+}
+
+/** A hotel: a tower on vertical bands, a wide block on horizontal ones. */
+function Hotel({ x, y, tall }: { x: number; y: number; tall: boolean }) {
+  const w = tall ? 7 : 15; const h = tall ? 15 : 9;
+  const cols = tall ? 2 : 4; const rows = tall ? 4 : 2;
+  return (
+    <g data-building="hotel" transform={`translate(${x} ${y})`}>
+      <g className="build" stroke="#14201A" strokeWidth={0.5} strokeLinejoin="round">
+        <path d={`M0 2H${w}V${h}H0Z`} fill="#D9342B" />
+        <path d={`M${w} 2L${w + 2} 0.5V${h - 1.5}L${w} ${h}Z`} fill="#8F1F18" />
+        <path d={`M0 2L2 0.5H${w + 2}L${w} 2Z`} fill="#F28C28" />
+        {Array.from({ length: cols * rows }, (_, k) => (
+          <rect key={k} x={1.2 + (k % cols) * ((w - 2.4) / cols)} y={3.3 + Math.floor(k / cols) * ((h - 4) / rows)} width={1.6} height={1.6} fill="#F2C230" stroke="none" />
+        ))}
+      </g>
+    </g>
+  );
+}
+
 export function squareLabel(sq: Square): string {
   switch (sq.kind) {
     case 'go': return 'GO';
@@ -99,9 +132,9 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
               {band && patterns && <rect x={bx} y={by} width={vertical ? BAND : CELL} height={vertical ? CELL : BAND} fill={`url(#grp-${sq.group})`} opacity={0.55} />}
               <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={sq.kind === 'prop' ? 9.5 : 8.5} fontWeight={700} fill="#14201A" style={{ fontFamily: 'var(--display)' }}>{squareLabel(sq)}</text>
               {h && band && h.houses > 0 && h.houses < 5 && Array.from({ length: h.houses }, (_, k) => (
-                <rect key={k} x={vertical ? bx + 2 : px + 4 + k * 8} y={vertical ? py + 4 + k * 8 : by + 2} width={5} height={5} fill="#fff" stroke="#14201A" strokeWidth={0.6} />
+                <House key={k} x={vertical ? bx + 0.8 : px + 4 + k * 8.5} y={vertical ? py + 3 + k * 8.5 : by + 0.5} />
               ))}
-              {h && band && h.houses === 5 && <rect x={vertical ? bx + 1 : px + 12} y={vertical ? py + 12 : by + 1} width={vertical ? 7 : 16} height={vertical ? 16 : 7} fill="#D9342B" stroke="#fff" strokeWidth={0.8} />}
+              {h && band && h.houses === 5 && <Hotel x={vertical ? bx : px + 12} y={vertical ? py + 11 : by - 1} tall={vertical} />}
               {h && <circle cx={ownerX} cy={ownerY} r={4.5} fill={colors[h.owner] ?? '#14201A'} stroke="#fff" strokeWidth={1.5} />}
               {h?.mortgaged && <rect x={px} y={py} width={CELL} height={CELL} fill="#14201A" opacity={0.4} />}
             </g>
