@@ -47,7 +47,7 @@ const WATCH_MS = 3000; // how long a card drawn by someone else stays up
 const SETTLE = 800; // let the dice land before a full screen covers the board
 
 /** A screen the player opened themselves, as opposed to one the game is waiting on. */
-type Panel = { kind: 'portfolio' } | { kind: 'deed'; square: number } | { kind: 'build'; group: string } | { kind: 'trade'; draft: Trade | null; counter?: boolean };
+type Panel = { kind: 'portfolio' } | { kind: 'deed'; square: number } | { kind: 'build'; group: string; square?: number } | { kind: 'trade'; draft: Trade | null; counter?: boolean };
 
 const animates = (): boolean => motionAllowed();
 
@@ -338,12 +338,12 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
 
     if (!botActing && panel && (state.phase === 'roll' || state.phase === 'end')) {
       const back = () => open({ kind: 'portfolio' });
-      const onBuild = (group: string) => open({ kind: 'build', group });
+      const onBuild = (group: string, square?: number) => open({ kind: 'build', group, square });
       // On a tablet the list, deed and build controls share one split screen, which keeps its own selection.
       if (tablet && panel.kind !== 'trade') {
         const first = ownedBy(state, seat)[0] ?? null;
         const initial = panel.kind === 'deed' ? { square: panel.square, group: null }
-          : panel.kind === 'build' ? { square: first, group: panel.group } : { square: first, group: null };
+          : panel.kind === 'build' ? { square: first, group: panel.group, focus: panel.square ?? null } : { square: first, group: null };
         return <PortfolioSplit {...props} toast={toast} initial={initial} onTrade={() => open({ kind: 'trade', draft: null })} onBack={() => setPanel(null)} />;
       }
       switch (panel.kind) {
@@ -353,7 +353,7 @@ export default function Game({ remote }: { remote?: RemoteGame } = {}) {
           if (state.holdings[panel.square]) return <DeedScreen {...props} toast={toast} square={panel.square} onBuild={onBuild} onBack={back} />;
           break;
         case 'build':
-          return <BuildScreen {...props} toast={toast} group={panel.group} onBack={back} />;
+          return <BuildScreen {...props} toast={toast} group={panel.group} square={panel.square} onBack={back} />;
         case 'trade':
           return <TradeBuilder {...props} colors={colors} draft={panel.draft} toast={toast} onClose={() => setPanel(null)} />;
       }
