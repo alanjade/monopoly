@@ -100,8 +100,28 @@ export function OnlineScreen() {
 }
 
 type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
-const detectorCtor = (): (new (o: { formats: string[] }) => Detector) | null =>
-  typeof window !== 'undefined' && 'BarcodeDetector' in window ? (window as unknown as { BarcodeDetector: new (o: { formats: string[] }) => Detector }).BarcodeDetector : null;
+type DetectorCtor = new (o: { formats: string[] }) => Detector;
+
+/** The browser's own QR reader where it has one; Android's WebView (the app) does not, so jsQR reads the frames there. */
+async function makeDetector(): Promise<Detector> {
+  const Native = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+  if (Native) return new Native({ formats: ['qr_code'] });
+  const { default: jsQR } = await import('jsqr');
+  const canvas = document.createElement('canvas');
+  return {
+    detect: async (v) => {
+      // A smaller copy of the frame is plenty for a QR code and much quicker to read.
+      const k = Math.min(1, 640 / (v.videoWidth || 1));
+      const w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
+      if (!w || !h) return [];
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(v, 0, 0, w, h);
+      const hit = jsQR(ctx.getImageData(0, 0, w, h).data, w, h);
+      return hit ? [{ rawValue: hit.data }] : [];
+    },
+  };
+}
 
 /** Camera preview that looks for a QR code. The camera only starts when the player taps the button. */
 function Scanner({ onCode }: { onCode: (code: string) => void }) {
@@ -109,8 +129,8 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const supported = useRef(true);
-  useEffect(() => { supported.current = !!detectorCtor() && !!navigator.mediaDevices?.getUserMedia; }, []);
+  const [supported, setSupported] = useState(true);
+  useEffect(() => { setSupported(!!navigator.mediaDevices?.getUserMedia); }, []);
 
   useEffect(() => {
     if (!on) return;
@@ -119,12 +139,13 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
     let dead = false;
     (async () => {
       try {
-        const Detector = detectorCtor()!;
-        const det = new Detector({ formats: ['qr_code'] });
+        // The camera first: this is what makes the phone ask for permission.
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         if (dead || !video.current) { stream.getTracks().forEach((t) => t.stop()); return; }
         video.current.srcObject = stream;
         await video.current.play();
+        const det = await makeDetector();
+        if (dead) return;
         timer = setInterval(async () => {
           try {
             const hits = await det.detect(video.current!);
@@ -146,7 +167,7 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
       {on && <div style={{ width: 170, height: 170, border: '3px dashed #F2C230', borderRadius: 16, position: 'relative' }} aria-hidden="true" />}
       {!on && (
         <div style={{ textAlign: 'center', padding: 16, color: '#B9CDB8', fontSize: 13, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-          {detectorCtor()
+          {supported
             ? <button className="btn orange small" onClick={() => { setNote(null); setOn(true); }}>{t('scan.start')}</button>
             : <span>{t('scan.unsupported')}</span>}
           {note && <span role="alert">{note}</span>}
