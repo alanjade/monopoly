@@ -25,6 +25,15 @@ jobs:
       NEXT_PUBLIC_ADMOB_REWARDED_ID: ${{ inputs.live_ads && 'ca-app-pub-8501658715808551/8127530625' || '' }}
     steps:
       - uses: actions/checkout@v4
+      # One fixed signing key, so a new APK installs over the old one. Without the secret every build gets a fresh key.
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::warning::ANDROID_DEBUG_KEYSTORE is not set, so this APK cannot update an installed one"; exit 0; fi
+          mkdir -p "$HOME/.android"
+          echo "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
       # WEB_ORIGIN can list several sites; invite links use the first one.
       - run: echo "NEXT_PUBLIC_SITE_URL=${ORIGINS%%,*}" >> "$GITHUB_ENV"
         env:
