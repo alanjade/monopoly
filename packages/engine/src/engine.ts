@@ -302,8 +302,8 @@ function assertPhase(s: GameState, ...ok: Phase[]): void {
   if (!ok.includes(s.phase)) throw new Error(`Illegal action in phase ${s.phase}`);
 }
 
-function recordBuy(s: GameState, square: number, price: number): void {
-  if (!s.biggestBuy || price > s.biggestBuy.price) s.biggestBuy = { square, price };
+function recordBuy(s: GameState, square: number, price: number, by: number): void {
+  if (!s.biggestBuy || price > s.biggestBuy.price) s.biggestBuy = { square, price, by };
 }
 
 /* ---------- auctions ---------- */
@@ -332,7 +332,7 @@ function advanceAuction(s: GameState, from: number): void {
     const w = s.players[a.highBidder]!;
     w.cash -= a.high;
     s.holdings[a.square] = { owner: a.highBidder, houses: 0, mortgaged: false };
-    recordBuy(s, a.square, a.high);
+    recordBuy(s, a.square, a.high, a.highBidder);
     s.log.push(`${w.name} won ${BOARD[a.square]!.name} for ₦${a.high}`);
     s.auction = null; s.phase = 'end';
   } else if (a.highBidder === null && next === null) {
@@ -426,7 +426,7 @@ export function reduce(prev: GameState, action: Action): GameState {
       if (p.cash < sq.price!) throw new Error('Not enough cash');
       p.cash -= sq.price!;
       s.holdings[sq.i] = { owner: s.turn, houses: 0, mortgaged: false };
-      recordBuy(s, sq.i, sq.price!);
+      recordBuy(s, sq.i, sq.price!, s.turn);
       s.log.push(`${p.name} bought ${sq.name} for ₦${sq.price}`);
       s.phase = 'end';
       return s;

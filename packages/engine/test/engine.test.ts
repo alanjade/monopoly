@@ -500,11 +500,18 @@ describe('go-slow card', () => {
 describe('standings records', () => {
   it('remembers the biggest buy and who went bankrupt when', () => {
     const s = base(); s.phase = 'buy'; s.players[0]!.pos = 39;
-    expect(reduce(s, { type: 'BUY' }).biggestBuy).toEqual({ square: 39, price: 400 });
+    expect(reduce(s, { type: 'BUY' }).biggestBuy).toEqual({ square: 39, price: 400, by: 0 });
     const d = base(); d.phase = 'debt'; d.debt = { to: 1, amount: 500, resume: 'end' }; d.players[0]!.cash = 60;
     const r = reduce(d, { type: 'DECLARE_BANKRUPT' });
     expect(r.lastBankruptcy).toEqual({ seat: 0, to: 1, owed: 500, cash: 60, properties: 0 });
     expect(r.players[0]!.bankruptRound).toBe(1);
+  });
+});
+
+describe('biggest buy', () => {
+  it('names the seat that made it, not just the square', () => {
+    const s = base(); s.turn = 1; s.phase = 'buy'; s.players[1]!.pos = 39;
+    expect(reduce(s, { type: 'BUY' }).biggestBuy).toEqual({ square: 39, price: 400, by: 1 });
   });
 });
 

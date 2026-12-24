@@ -68,7 +68,7 @@ export interface GameState {
   decks: Record<DeckName, { draw: string[]; discard: string[] }>;
   lastCard: string | null;               // id of the card drawn most recently, for the UI
   lastBankruptcy?: Bankruptcy;
-  biggestBuy?: { square: number; price: number };
+  biggestBuy?: { square: number; price: number; by?: number }; // the priciest purchase at the table; by = the seat that made it (absent in older saves)
 }
 
 export type Action =

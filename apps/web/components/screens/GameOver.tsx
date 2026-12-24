@@ -36,7 +36,7 @@ export function GameOverScreen({ state, colors, bots }: { state: GameState; colo
       {((landlord.rentCollected ?? 0) > 0 || state.biggestBuy) && (
         <div className="card">
           {(landlord.rentCollected ?? 0) > 0 && <Line label={t('over.mostRent')}>{landlord.name} {naira(landlord.rentCollected!)}</Line>}
-          {state.biggestBuy && <Line label={t('over.biggest')}>{BOARD[state.biggestBuy.square]!.name} {naira(state.biggestBuy.price)}</Line>}
+          {state.biggestBuy && <Line label={t('over.biggest')}>{BOARD[state.biggestBuy.square]!.name} {naira(state.biggestBuy.price)}{state.biggestBuy.by !== undefined && state.players[state.biggestBuy.by] ? ` (${state.players[state.biggestBuy.by]!.name})` : ''}</Line>}
         </div>
       )}
       <Link href="/setup" className="btn orange spacer">{t('over.again')}</Link>
