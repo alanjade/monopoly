@@ -46,4 +46,7 @@ if (!xml.includes('com.google.android.gms.ads.APPLICATION_ID')) {
   xml = xml.replace('</application>', `    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${adId}" />\n    </application>`);
 }
 writeFileSync(manifest, xml);
+
+// Our launcher icon over Capacitor's default one.
+cpSync(join(app, 'native/res'), join(app, 'android/app/src/main/res'), { recursive: true });
 console.log('native files and manifest updated');
