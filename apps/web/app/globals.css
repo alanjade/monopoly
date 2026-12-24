@@ -418,6 +418,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .lg-die:disabled { cursor: default; opacity: 1; }
 .lg-die.on .die { box-shadow: 0 6px 0 #C9C1AB, 0 0 0 4px var(--gold); }
 .lg-die.used { opacity: .35; }
+.ludo-theme .lg-die .die { background: linear-gradient(145deg, #FFFFFF, #E9E2CF); }
+.ludo-theme .lg-die .die i.on { box-shadow: inset 0 2px 2px rgba(0, 0, 0, .55); }
 /* Both dice as one move */
 .lg-sum { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 58px; height: 58px; padding: 0 8px; border: 2px solid var(--gold); border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .lg-sum small { font-size: 11px; line-height: 1.1; }

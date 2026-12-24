@@ -1,6 +1,7 @@
 'use client';
 
-import { HOME, SEATS, TRACK, YARD, isSafe, pieceSpot } from '@/lib/ludo';
+import { useId } from 'react';
+import { HOME, LAST_TRACK, SEATS, TRACK, YARD, YARD_SLOTS, isSafe, pieceSpot } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
 import type { Cell } from '@/lib/ludo';
 import { Slide } from './Slide';
@@ -14,6 +15,14 @@ function star(cx: number, cy: number, r: number): string {
     const rad = i % 2 === 0 ? r : r * 0.45;
     return `${(cx + rad * Math.cos(a)).toFixed(3)},${(cy + rad * Math.sin(a)).toFixed(3)}`;
   }).join(' ');
+}
+
+const PAPER = '#FFFBF0';
+
+/** The pawn's body: a cone with a rounded foot, for a token of radius r centred on (0, 0). */
+function pawn(r: number): string {
+  const n = (k: number) => (k * r).toFixed(3);
+  return `M ${n(-0.78)} ${n(0.62)} C ${n(-0.72)} ${n(0.2)} ${n(-0.26)} ${n(0.02)} ${n(-0.24)} ${n(-0.42)} L ${n(0.24)} ${n(-0.42)} C ${n(0.26)} ${n(0.02)} ${n(0.72)} ${n(0.2)} ${n(0.78)} ${n(0.62)} C ${n(0.6)} ${n(1.02)} ${n(-0.6)} ${n(1.02)} ${n(-0.78)} ${n(0.62)} Z`;
 }
 
 const isStart = (idx: number) => SEATS.findIndex((s) => s.start === idx);
@@ -53,7 +62,7 @@ export function stackTokens(pieces: number[][], seats: number[]): Token[] {
     const n = found.filter((o) => o.key === tk.key).length;
     const idx = perCell.get(tk.key) ?? 0; perCell.set(tk.key, idx + 1);
     const pos = pieces[tk.seat]![tk.pieces[0]!]!;
-    const radius = n > 1 ? 0.27 : pos === HOME ? 0.2 : 0.36;
+    const radius = n > 1 ? 0.29 : pos === HOME ? 0.24 : pos === YARD ? 0.46 : 0.4;
     return { ...tk, slot: n > 1 ? FAN[idx % 4]! : [0, 0] as const, radius, can: (isMovable) => tk.pieces.some((i) => isMovable({ seat: tk.seat, piece: i })) };
   });
 }
@@ -82,35 +91,84 @@ export function LudoBoard({ pieces, seats, locked = [], quick = false, movable =
   // Pieces of one colour on one cell are the same piece for every rule, so they are drawn as one token with a count.
   // Tokens of different colours sharing a cell are fanned out in a small grid so none is hidden.
   const tokens = stackTokens(pieces, seats);
+  // Shading is white and black laid over the seat's colour, so any colour passed in by `colorOf` gets the same finish.
+  const id = useId().replace(/:/g, '');
+  const shade = `url(#shade-${id})`;
+  const gloss = `url(#gloss-${id})`;
   const isMovable = (p: Pick) => movable.some((m) => m.seat === p.seat && m.piece === p.piece);
 
   const cells: { cell: Cell; fill: string; safe: boolean }[] = [
-    ...TRACK.map((cell, idx) => ({ cell, fill: isStart(idx) >= 0 ? colorOf(isStart(idx)) : '#FFFBF0', safe: isSafe(mode, idx) })),
+    ...TRACK.map((cell, idx) => ({ cell, fill: isStart(idx) >= 0 ? colorOf(isStart(idx)) : PAPER, safe: isSafe(mode, idx) })),
     ...SEATS.flatMap((s, i) => s.column.map((cell) => ({ cell, fill: colorOf(i), safe: false }))),
   ];
 
   return (
-    <svg className="ludo-board" viewBox="0 0 15 15" role="group" aria-label={label}>
-      <rect x="0" y="0" width="15" height="15" rx="0.5" fill="#E9DFC6" />
+    <svg className="ludo-board" viewBox="-0.3 -0.3 15.6 15.6" role="group" aria-label={label}>
+      <defs>
+        <linearGradient id={`shade-${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.28" />
+        </linearGradient>
+        <radialGradient id={`gloss-${id}`} cx="0.35" cy="0.3" r="0.75">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.65" />
+          <stop offset="0.4" stopColor="#fff" stopOpacity="0.08" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.38" />
+        </radialGradient>
+      </defs>
+
+      {/* Wooden frame and the paper the cells sit on */}
+      <rect x="-0.3" y="-0.3" width="15.6" height="15.6" rx="0.6" fill="#5B3A1E" />
+      <rect x="-0.3" y="-0.3" width="15.6" height="15.6" rx="0.6" fill={shade} />
+      <rect x="-0.08" y="-0.08" width="15.16" height="15.16" rx="0.2" fill="#D9B45B" />
+      <rect x="0" y="0" width="15" height="15" fill="#CDBF9C" />
 
       {/* Yards */}
-      {SEATS.map((s, i) => (
-        <g key={`yard${i}`} opacity={seats.includes(i) ? 1 : 0.35}>
-          <rect x={s.yard[0]} y={s.yard[1]} width="6" height="6" fill={colorOf(i)} />
-          <rect x={s.yard[0] + 1} y={s.yard[1] + 1} width="4" height="4" rx="0.7" fill="#FFFBF0" opacity="0.92" />
-          {[[2, 2], [4, 2], [2, 4], [4, 4]].map(([dx, dy]) => (
-            <circle key={`${dx}${dy}`} cx={s.yard[0] + dx!} cy={s.yard[1] + dy!} r="0.62" fill={colorOf(i)} opacity="0.28" />
-          ))}
-        </g>
-      ))}
+      {SEATS.map((s, i) => {
+        const [x, y] = s.yard;
+        return (
+          <g key={`yard${i}`} opacity={seats.includes(i) ? 1 : 0.35}>
+            <rect x={x} y={y} width="6" height="6" fill={colorOf(i)} />
+            <rect x={x} y={y} width="6" height="6" fill={shade} />
+            <rect x={x + 0.85} y={y + 0.95} width="4.4" height="4.4" rx="1" fill="#000" opacity="0.22" />
+            <rect x={x + 0.8} y={y + 0.8} width="4.4" height="4.4" rx="1" fill={PAPER} stroke="#D9B45B" strokeWidth="0.1" />
+            {YARD_SLOTS.map(([dx, dy]) => (
+              <g key={`${dx}${dy}`}>
+                <circle cx={x + dx} cy={y + dy} r="0.7" fill={colorOf(i)} opacity="0.18" />
+                <circle cx={x + dx} cy={y + dy} r="0.56" fill="none" stroke={colorOf(i)} strokeWidth="0.12" />
+              </g>
+            ))}
+          </g>
+        );
+      })}
 
       {/* Track and home columns */}
       {cells.map(({ cell, fill, safe }, n) => (
         <g key={n}>
-          <rect x={cell[0]} y={cell[1]} width="1" height="1" fill={fill} stroke="#8A7B58" strokeWidth="0.04" />
-          {safe && fill === '#FFFBF0' && <polygon points={star(cell[0] + 0.5, cell[1] + 0.5, 0.34)} fill="#C9A227" />}
+          <rect x={cell[0] + 0.03} y={cell[1] + 0.03} width="0.94" height="0.94" rx="0.14" fill={fill} />
+          {fill !== PAPER && <rect x={cell[0] + 0.03} y={cell[1] + 0.03} width="0.94" height="0.94" rx="0.14" fill={shade} />}
+          {safe && (
+            <polygon
+              points={star(cell[0] + 0.5, cell[1] + 0.52, 0.38)}
+              fill={fill === PAPER ? '#E0B22F' : PAPER} stroke={fill === PAPER ? '#8C6A10' : 'none'} strokeWidth="0.04" strokeLinejoin="round"
+            />
+          )}
         </g>
       ))}
+
+      {/* Arrows: on each colour's last track cell, pointing into its home column */}
+      {SEATS.map((s, i) => {
+        const from = TRACK[(s.start + LAST_TRACK) % TRACK.length]!;
+        const to = s.column[0]!;
+        const deg = (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+        return (
+          <path
+            key={`arrow${i}`} aria-hidden="true" opacity={seats.includes(i) ? 1 : 0.35}
+            transform={`translate(${from[0] + 0.5} ${from[1] + 0.5}) rotate(${deg})`}
+            d="M -0.3 -0.11 H 0.02 V -0.3 L 0.34 0 L 0.02 0.3 V 0.11 H -0.3 Z" fill={colorOf(i)}
+          />
+        );
+      })}
 
       {/* The barrier: a no-entry sign across the mouth of each shut home column */}
       {locked.map((s) => {
@@ -131,8 +189,17 @@ export function LudoBoard({ pieces, seats, locked = [], quick = false, movable =
           '6,9 9,9 7.5,7.5', // bottom: seat 0
           '6,6 6,9 7.5,7.5', // left: seat 1
         ][[2, 3, 0, 1].indexOf(i)]!;
-        return <polygon key={i} points={pts} fill={colorOf(i)} stroke="#FFFBF0" strokeWidth="0.06" opacity={seats.includes(i) ? 1 : 0.35} />;
+        return (
+          <g key={i} opacity={seats.includes(i) ? 1 : 0.35}>
+            <polygon points={pts} fill={colorOf(i)} stroke={PAPER} strokeWidth="0.06" />
+            <polygon points={pts} fill={shade} />
+          </g>
+        );
       })}
+      <g aria-hidden="true">
+        <circle cx="7.5" cy="7.5" r="0.42" fill={PAPER} stroke="#D9B45B" strokeWidth="0.1" />
+        <polygon points={star(7.5, 7.52, 0.3)} fill="#E0B22F" />
+      </g>
 
       {/* Pieces: the ones that cannot move go underneath and let taps through; the ones that can are on top with a roomier target. */}
       {[...tokens].sort((a, b) => Number(a.can(isMovable)) - Number(b.can(isMovable))).map((tk) => {
@@ -160,11 +227,12 @@ export function LudoBoard({ pieces, seats, locked = [], quick = false, movable =
           >
             {can && <circle className="lg-hit" r={Math.max(r + 0.14, 0.5)} fill="none" pointerEvents="all" />}
             {can && <circle className="lg-ring" r={r + 0.18} fill="none" stroke="#FFFBF0" strokeWidth="0.1" />}
-            {tk.pieces.length > 1 && <circle cx={0.07} cy={0.07} r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" opacity="0.7" />}
-            <ellipse rx={r * 1.05} ry={r * 0.9} cy={r * 0.3} fill="#000" opacity="0.3" />
-            <circle r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" />
-            <circle r={r * 0.5} fill="none" stroke="#FFFBF0" strokeOpacity="0.55" strokeWidth="0.05" />
-            <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.18} fill="#fff" opacity="0.7" />
+            {tk.pieces.length > 1 && <path d={pawn(r)} transform={`translate(${r * 0.3} ${-r * 0.12})`} fill={colorOf(tk.seat)} stroke={PAPER} strokeWidth="0.07" />}
+            <ellipse rx={r * 1.0} ry={r * 0.42} cx={r * 0.12} cy={r * 0.82} fill="#000" opacity="0.3" />
+            <path d={pawn(r)} fill={colorOf(tk.seat)} stroke={PAPER} strokeWidth="0.08" strokeLinejoin="round" />
+            <path d={pawn(r)} fill={shade} />
+            <circle cy={-r * 0.5} r={r * 0.52} fill={colorOf(tk.seat)} stroke={PAPER} strokeWidth="0.08" />
+            <circle cy={-r * 0.5} r={r * 0.52} fill={gloss} />
             {tk.pieces.length > 1 && (
               <g className="lg-count" aria-hidden="true">
                 <circle cx={r * 0.8} cy={r * 0.8} r={0.2} fill="#15183A" stroke="#FFFBF0" strokeWidth="0.05" />
