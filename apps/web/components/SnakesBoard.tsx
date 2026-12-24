@@ -33,10 +33,15 @@ export function SnakesBoard({ pos, label }: { pos: readonly number[]; label: str
       })}
       {Object.entries(snakes.SNAKES).map(([a, b]) => {
         const [x1, y1] = centre(Number(a)), [x2, y2] = centre(b);
+        const d = `M${x1} ${y1} C${x1 + 10} ${y1 + (y2 - y1) * 0.33} ${x2 - 10} ${y1 + (y2 - y1) * 0.66} ${x2} ${y2}`;
         return (
-          <g key={a} opacity="0.85">
-            <path d={`M${x1} ${y1} Q${(x1 + x2) / 2 + 9} ${(y1 + y2) / 2} ${x2} ${y2}`} fill="none" stroke="#2E7D4F" strokeWidth="2" strokeLinecap="round" />
-            <circle cx={x1} cy={y1} r="2" fill="#2E7D4F" />
+          <g key={a} fill="none" strokeLinecap="round">
+            <path d={d} stroke="#14432A" strokeWidth="3" />
+            <path d={d} stroke="#3E9B5F" strokeWidth="2.1" />
+            <path d={d} stroke="#F2C230" strokeWidth="1.1" strokeDasharray="0.6 2.6" />
+            <path d={`M${x1} ${y1 - 2}v-2l-1 -1m1 1l1 -1`} stroke="#D9342B" strokeWidth="0.5" />
+            <ellipse cx={x1} cy={y1} rx="2.4" ry="2.8" fill="#3E9B5F" stroke="#14432A" strokeWidth="0.5" />
+            {[-0.9, 0.9].map((dx) => <circle key={dx} cx={x1 + dx} cy={y1 - 0.7} r="0.55" fill="#14201A" stroke="#fff" strokeWidth="0.3" />)}
           </g>
         );
       })}

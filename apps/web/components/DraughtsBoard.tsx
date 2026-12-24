@@ -62,9 +62,12 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
             } : { 'aria-hidden': true, pointerEvents: 'none' as const })}
           >
             {g.taken?.includes(i) && <circle r="0.42" fill="none" stroke="#D9342B" strokeWidth="0.1" />}
-            <circle r="0.4" fill="#2A1507" cy="0.05" />
+            <ellipse rx="0.42" ry="0.38" cy="0.09" fill="#000" opacity="0.35" />
+            <circle r="0.38" cy="0.06" fill={c.fill} />
+            <circle r="0.38" cy="0.06" fill="#000" opacity="0.45" />
             <circle className="dr-body" r="0.38" fill={c.fill} stroke={c.rim} strokeWidth="0.06" />
             <circle r="0.25" fill="none" stroke={c.inner} strokeWidth="0.04" />
+            <ellipse cx="-0.13" cy="-0.19" rx="0.13" ry="0.055" transform="rotate(-38 -0.13 -0.19)" fill="#fff" opacity="0.5" />
             {p.king && <path d="M-0.17 0.09 L-0.17 -0.1 L-0.08 -0.02 L0 -0.14 L0.08 -0.02 L0.17 -0.1 L0.17 0.09 Z" fill="#FFD23F" stroke="#3B2414" strokeWidth="0.03" strokeLinejoin="round" />}
             {can && <circle className="dr-ring" r="0.46" fill="none" stroke="#FFFBF0" strokeWidth="0.06" />}
           </Slide>

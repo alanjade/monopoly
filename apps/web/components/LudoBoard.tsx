@@ -161,6 +161,7 @@ export function LudoBoard({ pieces, seats, locked = [], quick = false, movable =
             {can && <circle className="lg-hit" r={Math.max(r + 0.14, 0.5)} fill="none" pointerEvents="all" />}
             {can && <circle className="lg-ring" r={r + 0.18} fill="none" stroke="#FFFBF0" strokeWidth="0.1" />}
             {tk.pieces.length > 1 && <circle cx={0.07} cy={0.07} r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" opacity="0.7" />}
+            <ellipse rx={r * 1.05} ry={r * 0.9} cy={r * 0.3} fill="#000" opacity="0.3" />
             <circle r={r} fill={colorOf(tk.seat)} stroke="#FFFBF0" strokeWidth="0.09" />
             <circle r={r * 0.5} fill="none" stroke="#FFFBF0" strokeOpacity="0.55" strokeWidth="0.05" />
             <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.18} fill="#fff" opacity="0.7" />
