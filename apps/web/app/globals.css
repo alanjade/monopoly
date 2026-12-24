@@ -640,3 +640,15 @@ html[data-reduce-motion='on'] .build { animation: none; }
 .ayo-seed { position: absolute; width: 14%; height: 14%; margin: -7% 0 0 -7%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E9E4D2, #7D8272); box-shadow: 0 1px 2px #000a; pointer-events: none; }
 .ayo-count { position: relative; text-shadow: 0 0 3px #000, 0 0 6px #000; }
 .wcard { background-image: linear-gradient(135deg, #fff 0%, #FFFBF0 45%, #F1E9D5 100%); }
+
+/* Whot! depth: a thick market deck with a printed back, a played pile under the top card, and solid cards. */
+.wmarket { border-width: 4px; background: radial-gradient(circle, var(--cream) 0 24px, var(--orange) 25px 28px, transparent 29px), repeating-linear-gradient(45deg, #ffffff1f 0 3px, transparent 3px 9px), repeating-linear-gradient(-45deg, #ffffff1f 0 3px, transparent 3px 9px), #8E1620; box-shadow: 3px 3px 0 #EFE6CF, 4px 4px 0 #0006, 7px 7px 0 #EFE6CF, 8px 9px 10px #0008; }
+.wmarket:not(:disabled) { box-shadow: 0 0 0 4px var(--orange), 7px 7px 0 #EFE6CF, 8px 9px 10px #0008; }
+.wmarket span { color: #8E1620; }
+.wmarket small { text-shadow: 0 1px 2px #000; }
+.wpile::before, .wpile::after { content: ''; position: absolute; top: 0; left: 50%; width: 64px; height: 92px; margin-left: -32px; border-radius: 9px; background: #EFE6CF; box-shadow: 0 2px 6px #0007; }
+.wpile::before { transform: rotate(-9deg); }
+.wpile::after { transform: rotate(7deg); }
+.wland { position: relative; z-index: 1; }
+.wcard { box-shadow: 0 2px 0 #CFC3A4, 0 4px 8px #0006; }
+button.wcard.can { box-shadow: 0 0 0 3px var(--orange), 0 8px 10px #0007; }
