@@ -45,7 +45,7 @@ describe('Host screen', () => {
     expect(screen.getByRole('img', { name: /192\.168\.43\.1:3000/ })).toBeTruthy();
     expect(screen.getByText('http://192.168.43.1:3000')).toBeTruthy();
     expect(screen.getByText('Create a room').closest('a')!.getAttribute('href')).toBe('/online');
-    expect(screen.getByText('Join with code').closest('a')!.getAttribute('href')).toBe('/join');
+    expect(screen.getByText('Join with code').closest('a')!.getAttribute('href')).toBe('/join?from=host');
   });
 
   it('opened from a game (?game=whot), creates the room in that game and Back returns to it', () => {

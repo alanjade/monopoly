@@ -13,7 +13,7 @@ import { TURN_CHOICES, turnLabel } from '@/lib/countdown';
 import { CODE_LENGTH, GAME_NAME_KEY, cleanCode, codeFromScan, fetchPublicRooms, isCode, joinLink, loadName, makeCode, saveName } from '@/lib/online';
 import { track, usageGame } from '@/lib/analytics';
 import type { GameKind, RoomError } from '@/lib/online';
-import { gameHome, onlineHome } from '@/lib/paths';
+import { gameHome, joinBack, joinPath, onlineHome } from '@/lib/paths';
 import { roomErrorText } from '@/lib/errors';
 import { MODES as LUDO_MODES } from '@/lib/ludo';
 import type { Mode } from '@/lib/ludo';
@@ -91,7 +91,7 @@ export function OnlineScreen() {
       <AdSlot placement="online" />
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" onClick={create}>{t('online.create')}</button>
-        <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.joinCode')}</Link>
+        <Link href={joinPath(game)} className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.joinCode')}</Link>
         {(game === 'draughts' || game === 'whot') && <Link href="/tournament" className="link">{t('tour.link')}</Link>}
         <BackLink fallback={gameHome(game)} className="link">{t('common.back')}</BackLink>
       </div>
@@ -184,7 +184,7 @@ export function PublicRooms({ onJoin }: { onJoin: (code: string) => void }) {
   );
 }
 
-export function JoinScreen({ initialCode = '', game = null }: { initialCode?: string; game?: GameKind | null }) {
+export function JoinScreen({ initialCode = '', game = null, from = null }: { initialCode?: string; game?: GameKind | null; from?: string | null }) {
   const router = useRouter();
   const t = useT();
   const [name, setName] = useName();
@@ -208,7 +208,7 @@ export function JoinScreen({ initialCode = '', game = null }: { initialCode?: st
       <PublicRooms onJoin={(c) => { if (name.trim()) go(c); else setCode(c); }} />
       <NameField value={name} onChange={setName} />
       <button className="btn orange spacer" disabled={!isCode(code)} onClick={() => go(code)}>{t('join.button')}</button>
-      <BackLink fallback="/online" className="link">{t('common.back')}</BackLink>
+      <BackLink fallback={joinBack(game, from)} className="link">{t('common.back')}</BackLink>
     </main>
   );
 }
@@ -462,7 +462,7 @@ export function RoomProblem({ error, code, game = 'monopoly' }: { error: RoomErr
       <p>{c.text}</p>
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href={onlineHome(game)} className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('online.create')}</Link>
-        <Link href="/join" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('room.reenter')}</Link>
+        <Link href={joinPath(game)} className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('room.reenter')}</Link>
       </div>
     </main>
   );

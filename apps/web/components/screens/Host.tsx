@@ -9,6 +9,8 @@ import { useT } from '@/lib/use-t';
 import { loadNativeOrigin } from '@/lib/native';
 import { BackLink } from '../BackLink';
 import { WIFI_KEY } from '@/lib/rooms-url';
+import { joinPath } from '@/lib/paths';
+import { gameFromParam } from '@/lib/online';
 
 const GAMES = ['whot', 'ludo', 'draughts', 'snakes', 'ayo'] as const;
 
@@ -54,7 +56,7 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
           </div>
           <div className="btns" style={{ flexDirection: 'column' }}>
             <Link href={game ? `/online#${game}` : '/online'} className="btn orange">{t('wifi.create')}</Link>
-            <Link href="/join" className="btn ghost" style={{ minHeight: 46 }}>{t('wifi.joinCode')}</Link>
+            <Link href={joinPath(gameFromParam(game), 'host')} className="btn ghost" style={{ minHeight: 46 }}>{t('wifi.joinCode')}</Link>
           </div>
         </>
       )}

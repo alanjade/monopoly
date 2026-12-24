@@ -9,6 +9,7 @@ import type { Session } from '@/lib/session';
 import { makeT } from '@/lib/i18n';
 import type { T } from '@/lib/i18n';
 import { useT } from '@/lib/use-t';
+import { joinPath } from '@/lib/paths';
 
 const SPLASH_KEY = 'lagos-tycoon:splash-seen';
 const SPLASH_MS = 1200;
@@ -96,7 +97,7 @@ export default function HomeScreen() {
       <Link href="/setup" className="btn stack" style={{ textDecoration: 'none' }}>
         {t('home.pass')}<small>{t('home.passNote')}</small>
       </Link>
-      <Link href="/join" className="btn stack" style={{ textDecoration: 'none' }}>
+      <Link href={joinPath('monopoly', 'home')} className="btn stack" style={{ textDecoration: 'none' }}>
         {t('home.joinQr')}<small>{t('home.joinQrNote')}</small>
       </Link>
       <Link href="/online" className="btn stack" style={{ textDecoration: 'none' }}>
