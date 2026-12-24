@@ -369,41 +369,94 @@ function settle(g: Ludo, { pieces, event, caps }: ReturnType<typeof advance>, le
   return { ...after, event: event.kind === 'none' ? after.event : event };
 }
 
-/** Could an opponent reach this track cell with their next roll (up to both dice on one piece)? */
-function threatened(g: Ludo, idx: number): number {
+/**
+ * The chance that an opponent's next roll can land a piece on this track cell, from the real dice: either die or both
+ * on a piece already on the track (not past where it turns into its own home column), or a six to bring one out of the
+ * yard and the other die to carry it there. Bonus rolls and blocked sequences are not counted.
+ */
+function hitChance(g: Ludo, pieces: number[][], mine: number[], idx: number): number {
   if (isSafe(g.mode, idx)) return 0;
-  let risk = 0;
-  for (const s of g.seats) {
-    if (handOf(g, g.turn).includes(s)) continue;
-    for (const p of g.pieces[s]!) {
-      const j = trackIndex(s, p);
-      if (j === null) continue;
-      const gap = (idx - j + 52) % 52;
-      if (gap >= 1 && gap <= 12) risk = Math.max(risk, gap <= 6 ? 1 : 0.4);
+  const two = RULES[g.mode].dice === 2;
+  let miss = 1;
+  for (const hand of g.hands) {
+    if (hand.some((s) => mine.includes(s))) continue;
+    const reach = new Set<number>(); // distances some track piece of this player could cover to get here
+    const out: number[] = []; // distances from the start cell of a colour with a piece still in its yard
+    for (const s of hand) {
+      for (const p of pieces[s]!) {
+        const j = trackIndex(s, p);
+        if (j === null) continue;
+        const gap = (idx - j + 52) % 52;
+        if (gap > 0 && p + gap <= LAST_TRACK) reach.add(gap);
+      }
+      if (pieces[s]!.includes(YARD)) out.push((idx - SEATS[s]!.start + 52) % 52);
     }
+    let hits = 0;
+    for (let a = 1; a <= 6; a++) {
+      for (let b = 1; b <= (two ? 6 : 1); b++) {
+        const hit = two
+          ? reach.has(a) || reach.has(b) || reach.has(a + b) || out.some((d) => (a === 6 && (d === 0 || d === b)) || (b === 6 && (d === 0 || d === a)))
+          : reach.has(a) || (a === 6 && out.includes(0));
+        if (hit) hits++;
+      }
+    }
+    miss *= 1 - hits / (two ? 36 : 6);
   }
-  return risk;
+  return 1 - miss;
 }
+
+interface Weights {
+  /** A piece home, and a piece out of the yard before counting how far it has run. */
+  home: number; exit: number;
+  /** Extra value the further a piece is along. */
+  lead: number;
+  /** Extra value of standing where nothing can capture (safe cell, home column). */
+  safe: number;
+  /** How much of a piece's value counts as lost, per unit of the chance of being captured. */
+  risk: number;
+  /** A flat prize for each opponent piece sent back, and how much opponents' progress counts against the bot. */
+  capture: number; foe: number;
+}
+
+const BOT_WEIGHTS: Record<BotLevel, Weights> = {
+  cautious:   { home: 1000, exit: 300, lead: 1.5, safe: 40, risk: 1.5, capture: 300, foe: 1 },
+  balanced:   { home: 1000, exit: 300, lead: 2,   safe: 20, risk: 1,   capture: 300, foe: 1 },
+  aggressive: { home: 1000, exit: 450, lead: 1.4, safe: 0,  risk: 0.3, capture: 700, foe: 0.5 },
+};
 
 /**
- * Does an opponent's piece waiting in its yard threaten this cell by coming out? A piece leaves the yard onto its colour's start
- * cell, and where cells are not safe (Naija) that landing captures whatever stands there, and the piece that captures goes straight
- * home. So an opponent's house exit is the most dangerous cell on the track while they still have a piece to bring out.
+ * How much capture risk matters in each mode, tuned by bot-vs-bot games. In Naija a capture also sends the
+ * capturer home, so being hit costs most there. Fasttrack needs only one piece home: with two players it still pays
+ * to be careful, with more at the table it pays to run.
  */
-function exitThreat(g: Ludo, idx: number): number {
-  if (isSafe(g.mode, idx)) return 0;
+const modeRisk = (g: Ludo): number => (g.mode === 'naija' ? 3 : g.mode === 'flex' ? 1.4 : g.hands.length === 2 ? 1.2 : 0.15);
+
+/** How good the board is for the player to move, once their dice are used. */
+function score(g: Ludo, end: Ludo, w: Weights): number {
+  if (finished(g, end.pieces)) return Infinity;
   const mine = handOf(g, g.turn);
-  return g.seats.some((s) => !mine.includes(s) && SEATS[s]!.start === idx && g.pieces[s]!.some((p) => p === YARD)) ? 1 : 0;
+  const worth = (pos: number) => (pos === YARD ? 0 : pos === HOME ? w.home : w.exit + pos + (w.lead * pos * pos) / HOME);
+  let total = 0;
+  for (const seat of g.seats) {
+    const own = mine.includes(seat);
+    for (let i = 0; i < 4; i++) {
+      const pos = end.pieces[seat]![i]!;
+      if (!own) {
+        // An opponent piece sent back to its yard this turn.
+        if (pos === YARD && g.pieces[seat]![i] !== YARD) total += w.capture;
+        total -= w.foe * worth(pos);
+        continue;
+      }
+      if (pos === YARD) continue;
+      total += worth(pos);
+      if (pos === HOME) continue;
+      const idx = trackIndex(seat, pos);
+      if (idx === null || isSafe(g.mode, idx)) total += w.safe;
+      else total -= w.risk * modeRisk(g) * worth(pos) * hitChance(g, end.pieces, mine, idx);
+    }
+  }
+  return total;
 }
-
-/** About how often a roll brings a piece out (some die shows a six, two dice: 11 in 36). */
-const EXIT_ODDS = 0.3;
-
-const BOT_WEIGHTS: Record<BotLevel, { home: number; capture: number; exit: number; safe: number; danger: number; lead: number }> = {
-  cautious:   { home: 1000, capture: 400, exit: 200, safe: 40, danger: 90, lead: 0.3 },
-  balanced:   { home: 1000, capture: 500, exit: 300, safe: 20, danger: 30, lead: 1 },
-  aggressive: { home: 1000, capture: 800, exit: 450, safe: 0,  danger: 0,  lead: 1.4 },
-};
 
 /**
  * The die and piece a bot uses next. It plays out every way of using both dice and takes the first step of
@@ -411,24 +464,9 @@ const BOT_WEIGHTS: Record<BotLevel, { home: number; capture: number; exit: numbe
  */
 export function botPick(g: Ludo, level: BotLevel = 'balanced'): Step {
   const w = BOT_WEIGHTS[level];
-  const mine = handOf(g, g.turn);
-  const yards = (pieces: number[][]) => g.seats.reduce((n, s) => (mine.includes(s) ? n : n + pieces[s]!.filter((p) => p === YARD).length), 0);
-  const before = yards(g.pieces);
-  const value = (end: Ludo): number => {
-    if (finished(g, end.pieces)) return Infinity;
-    return mine.flatMap((seat) => end.pieces[seat]!.map((pos) => [seat, pos] as const)).reduce((sum, [seat, pos]) => {
-      if (pos === YARD) return sum;
-      if (pos === HOME) return sum + w.home;
-      const idx = trackIndex(seat, pos);
-      const cover = idx === null || isSafe(g.mode, idx) ? w.safe : -w.danger * threatened(end, idx);
-      // Standing on an opponent's house exit risks the whole piece every time they roll a six, whatever the bot's temper.
-      const atRisk = idx === null ? 0 : EXIT_ODDS * exitThreat(end, idx) * (w.exit + pos);
-      return sum + w.exit + pos + (w.lead * pos * pos) / HOME + cover - atRisk;
-    }, (yards(end.pieces) - before) * w.capture);
-  };
   const best = (state: Ludo): number => {
     const next = options(state);
-    if (next.length === 0) return value(state);
+    if (next.length === 0) return score(g, state, w);
     return Math.max(...next.map((s) => best({ ...state, ...advance(state, s), left: without(state.left, s.die) })));
   };
   const scored = options(g).map((s) => ({ s, v: best({ ...g, ...advance(g, s), left: without(g.left, s.die) }) }));
