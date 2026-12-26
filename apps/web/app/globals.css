@@ -129,7 +129,10 @@ html[data-reduce-motion='on'] .sq-mark { animation: none; }
 .own .nm { flex: 1; min-width: 0; }
 .own .nm small { display: block; color: var(--muted); font-size: 12px; }
 
-.overlay { position: fixed; inset: 0; background: var(--forest); color: var(--cream); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 10; }
+/* Long content (the rules, above all) must scroll on short or landscape screens. The content is centred with auto margins, not align-items,
+   so when it is taller than the screen its top is still reachable instead of being cut off. */
+.overlay { position: fixed; inset: 0; background: var(--forest); color: var(--cream); display: flex; align-items: flex-start; justify-content: center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); z-index: 10; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.overlay > * { margin-top: auto; margin-bottom: auto; }
 .overlay .inner { width: 100%; max-width: 382px; display: flex; flex-direction: column; gap: 16px; }
 .overlay h1 { font-size: 36px; }
 .rematch-note { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--cream); color: var(--ink); font-weight: 700; text-align: center; box-shadow: 0 0 0 3px var(--gold); animation: rematch-pop .35s ease-out; }
@@ -611,6 +614,7 @@ button.wcard.can { opacity: 1; box-shadow: 0 0 0 3px var(--orange), 0 2px 0 #000
 @keyframes wdeal { from { transform: translateY(40px) scale(.85); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wland, .whand .wcard { animation: none; } }
 .picker-foot { display: flex; gap: 10px; margin-top: 4px; }
+.picker .app-download { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; text-decoration: none; font-weight: 600; color: #111318; background: #F7F7FB; }
 .picker-foot .btn { flex: 1; color: #F7F7FB; border-color: rgba(247, 247, 251, .35); background: transparent; }
 
 .wpass { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; flex: 1; padding: 24px 8px; }

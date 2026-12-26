@@ -1,5 +1,6 @@
 'use client';
 
+import { AppDownload } from './AppDownload';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { GROUP_COLOR } from '@/lib/geo';
@@ -72,6 +73,7 @@ export default function GamePicker() {
       </Link>
       <AnalyticsPrompt />
       <AdSlot placement="home" />
+      <AppDownload />
       <div className="picker-foot">
         <Link href="/profile" className="btn ghost" style={{ minHeight: 44 }}>{t('home.profile')}</Link>
         <Link href="/settings" className="btn ghost" style={{ minHeight: 44 }}>{t('home.settings')}</Link>

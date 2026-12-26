@@ -6,6 +6,7 @@ export const yo: Dict = {
 
   'home.tagline': 'Ra ìlú náà, òpópónà kan lẹ́ẹ̀kọ̀ọ̀kan.',
   'home.monopolyStyle': 'Eré orí pátákó irú Monopoly',
+  'home.getApp': 'Gba ohun-elo Android',
   'home.splash': 'Ra ìlú. Gba owó ilé.',
   'home.loading': 'Pátákó ń ṣí…',
   'home.continue': 'Tẹ̀síwájú ìṣeré', 'home.continueNote': 'Ìyípo {round}, àwọn ẹlẹ́ṣeré {players}',

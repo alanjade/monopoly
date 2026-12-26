@@ -6,6 +6,7 @@ export const ig: Dict = {
 
   'home.tagline': 'Zụta obodo ahụ, otu okporo ụzọ n’otu oge.',
   'home.monopolyStyle': 'Egwuregwu bọọdụ yiri Monopoly',
+  'home.getApp': 'Budata ngwa Android',
   'home.splash': 'Zụta obodo. Nweta ụgwọ ụlọ.',
   'home.loading': 'Bọọdụ na-abata…',
   'home.continue': 'Gaa n’ihu n’egwuregwu', 'home.continueNote': 'Gburugburu {round}, ndị egwuregwu {players}',

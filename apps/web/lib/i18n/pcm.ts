@@ -6,6 +6,7 @@ export const pcm: Dict = {
 
   'home.tagline': 'Buy di whole Lagos, one street at a time.',
   'home.monopolyStyle': 'Monopoly-style board game',
+  'home.getApp': 'Download di Android app',
   'home.splash': 'Buy di city. Collect di rent.',
   'home.loading': 'Di board dey load…',
   'home.continue': 'Continue di game', 'home.continueNote': 'Round {round}, {players} players',

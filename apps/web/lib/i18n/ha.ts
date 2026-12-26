@@ -6,6 +6,7 @@ export const ha: Dict = {
 
   'home.tagline': 'Sayi birnin, titi ɗaya a lokaci guda.',
   'home.monopolyStyle': 'Wasan allo irin Monopoly',
+  'home.getApp': 'Zazzage manhajar Android',
   'home.splash': 'Sayi birnin. Karɓi hayar.',
   'home.loading': 'Ana ɗora allo…',
   'home.continue': 'Ci gaba da wasa', 'home.continueNote': 'Zagaye {round}, ƴan wasa {players}',

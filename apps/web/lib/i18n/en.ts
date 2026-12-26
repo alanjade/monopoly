@@ -4,6 +4,7 @@ export const en = {
 
   'home.tagline': 'Buy the city, one street at a time.',
   'home.monopolyStyle': 'A Monopoly-style board game',
+  'home.getApp': 'Get the Android app',
   'home.splash': 'Buy the city. Collect the rent.',
   'home.loading': 'Loading board…',
   'home.continue': 'Continue game', 'home.continueNote': 'Round {round}, {players} players',
