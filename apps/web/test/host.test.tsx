@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -60,6 +60,24 @@ describe('Host screen', () => {
     render(<HostScreen kind="loopback" origin="http://localhost:3000" />);
     expect(screen.getByText(/You opened this as localhost/)).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('in the app, picks up a hotspot turned on while the screen is open, and notices it going off', async () => {
+    vi.useFakeTimers();
+    let now = '';
+    window.DiceNCardsHost = { origin: () => now };
+    const tick = () => act(() => vi.advanceTimersByTimeAsync(2000));
+    render(<HostScreen />);
+    await tick();
+    expect(screen.queryByRole('img')).toBeNull();
+    now = 'http://192.168.43.1:8787';
+    await tick();
+    expect(screen.getByRole('img', { name: /192\.168\.43\.1:8787/ })).toBeTruthy();
+    now = '';
+    await tick();
+    expect(screen.queryByRole('img')).toBeNull();
+    delete window.DiceNCardsHost;
+    vi.useRealTimers();
   });
 
   it('on the internet points to the Android app and never to a laptop command', () => {

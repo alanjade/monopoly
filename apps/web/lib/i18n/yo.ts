@@ -338,7 +338,7 @@ export const yo: Dict = {
   "wifi.create": "Ṣẹ̀dá yàrá",
   "wifi.joinCode": "Darapọ̀ pẹ̀lú kóòdù",
   "wifi.localTitle": "O ṣí èyí gẹ́gẹ́ bí localhost",
-  "wifi.localText": "Ẹ̀rọ yìí nìkan ló lè dé àdírẹ́ẹ̀sì yẹn. Tan hotspot tàbí darapọ̀ mọ́ Wi-Fi, lẹ́yìn náà pa àpù náà kí o sì tún ṣí i.",
+  "wifi.localText": "Ẹ̀rọ yìí nìkan ló lè dé àdírẹ́ẹ̀sì yẹn. Tan hotspot tàbí darapọ̀ mọ́ Wi-Fi. Ojú-ìwé yìí yóò ṣe àtúnṣe fúnra rẹ̀.",
   "wifi.noNetTitle": "Láti ṣeré láìsí íńtánẹ́ẹ̀tì",
   "wifi.s1": "Lórí fóònù Android, ṣí àpù DiceN'Cards.",
   "wifi.s2": "Tan hotspot fóònù yẹn, tàbí lo Wi-Fi ibẹ̀, kí o sì so gbogbo fóònù mọ́ ọn.",

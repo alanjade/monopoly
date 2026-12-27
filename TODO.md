@@ -95,6 +95,8 @@
 - [ ] Limit: a paid no-limits option (Paystack or Flutterwave). Until then the ad button says ads are not available
 - [ ] Limit: sponsored squares and branded cards for Lagos brands (the idea with the most upside)
 - [x] Android app no longer shows "Get the Android app": the app adds `DiceNCardsApp` to its user agent (`appendUserAgent`), so pages from the phone's server know they are inside it even without the Capacitor bridge. Needs a new APK; check on a phone
+- [x] Host on Wi-Fi or hotspot no longer needs the network on before the app opens: `MainActivity` gives every page `DiceNCardsHost.origin()` and the Host screen asks every 2 seconds. The new message in Pidgin, Yorùbá, Igbo and Hausa needs a native read-through
+- [ ] Check on a phone: open the app with the network off, go to Host, turn the hotspot on, and the QR code should appear
 
 ## Ludo
 - [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.

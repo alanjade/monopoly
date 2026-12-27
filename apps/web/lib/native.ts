@@ -4,7 +4,9 @@ import { hostKind } from './lan';
  * In a normal browser none of this exists and every function falls back to the page's own address.
  */
 interface LagosHostPlugin { status(): Promise<{ origin?: string }> }
-declare global { interface Window { Capacitor?: { Plugins?: { LagosHost?: LagosHostPlugin } } } }
+/** Added to every page in the app's WebView (MainActivity.java), including the ones from the phone's server. */
+interface HostAddress { origin(): string }
+declare global { interface Window { Capacitor?: { Plugins?: { LagosHost?: LagosHostPlugin } }; DiceNCardsHost?: HostAddress } }
 
 let cached: string | null = null;
 const KEY = 'lagos-tycoon:host-origin';
@@ -21,14 +23,21 @@ function fromLauncher(): string | null {
   } catch { return null; }
 }
 
+/** True when the app can say what the phone's address is right now, so it is worth asking again. */
+export const hasLiveOrigin = (): boolean => typeof window !== 'undefined' && !!window.DiceNCardsHost;
+
+const clean = (origin: string | undefined): string | null => (origin && /^http:\/\//.test(origin) ? origin.replace(/\/$/, '') : null);
+
 /** Ask the app for the address other phones should use (http://192.168.43.1:8787). Null outside the app or when the phone has no network. */
 export async function loadNativeOrigin(): Promise<string | null> {
   try {
     if (typeof window === 'undefined') return null;
+    // Asked every time: the hotspot may have been turned on or off since the app opened.
+    if (window.DiceNCardsHost) { cached = clean(window.DiceNCardsHost.origin()); return cached; }
     const plugin = window.Capacitor?.Plugins?.LagosHost;
     if (!plugin) { cached = fromLauncher(); return cached; }
     const { origin } = await plugin.status();
-    cached = origin && /^http:\/\//.test(origin) ? origin.replace(/\/$/, '') : null;
+    cached = clean(origin);
   } catch { cached = null; }
   return cached;
 }

@@ -338,7 +338,7 @@ export const pcm: Dict = {
   "wifi.create": "Create room",
   "wifi.joinCode": "Join with code",
   "wifi.localTitle": "You open dis as localhost",
-  "wifi.localText": "Na only dis device fit reach dat address. On hotspot or join Wi-Fi, den close di app and open am again.",
+  "wifi.localText": "Na only dis device fit reach dat address. On hotspot or join Wi-Fi. Dis screen go change by imsef.",
   "wifi.noNetTitle": "To play without internet",
   "wifi.s1": "For Android phone, open di DiceN'Cards app.",
   "wifi.s2": "On dat phone hotspot, or use di Wi-Fi for di place, den connect every phone to am.",

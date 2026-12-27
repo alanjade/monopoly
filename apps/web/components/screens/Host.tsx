@@ -6,7 +6,7 @@ import { hostKind } from '@/lib/lan';
 import type { HostKind } from '@/lib/lan';
 import { QR } from '../QR';
 import { useT } from '@/lib/use-t';
-import { loadNativeOrigin } from '@/lib/native';
+import { hasLiveOrigin, loadNativeOrigin } from '@/lib/native';
 import { BackLink } from '../BackLink';
 import { WIFI_KEY } from '@/lib/rooms-url';
 import { joinPath } from '@/lib/paths';
@@ -38,8 +38,16 @@ export function HostScreen({ kind: forced, origin: forcedOrigin }: { kind?: Host
     setOrigin(window.location.origin);
     // Inside the Android app the page is on localhost, but friends need the phone's own address.
     let live = true;
-    void loadNativeOrigin().then((o) => { if (live && o) { setKind(hostKind(new URL(o).hostname)); setOrigin(o); } });
-    return () => { live = false; };
+    const ask = () => void loadNativeOrigin().then((o) => {
+      if (!live) return;
+      if (o) { setKind(hostKind(new URL(o).hostname)); setOrigin(o); }
+      // The network went away again: back to what the page's own address says.
+      else if (hasLiveOrigin()) { setKind(hostKind(window.location.hostname)); setOrigin(window.location.origin); }
+    });
+    ask();
+    // The app can be asked again, so a hotspot turned on while this screen is open shows up by itself.
+    const timer = hasLiveOrigin() ? setInterval(ask, 2000) : undefined;
+    return () => { live = false; clearInterval(timer); };
   }, [forced]);
 
   return (

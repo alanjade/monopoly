@@ -336,7 +336,7 @@ export const en = {
   "wifi.create": "Create a room",
   "wifi.joinCode": "Join with code",
   "wifi.localTitle": "You opened this as localhost",
-  "wifi.localText": "Only this device can reach that address. Turn on a hotspot or join Wi-Fi, then close the app and open it again.",
+  "wifi.localText": "Only this device can reach that address. Turn on a hotspot or join Wi-Fi. This screen updates by itself.",
   "wifi.noNetTitle": "To play without internet",
   "wifi.s1": "On an Android phone, open the DiceN'Cards app.",
   "wifi.s2": "Turn on that phone’s hotspot, or use the room’s Wi-Fi, and connect every phone to it.",

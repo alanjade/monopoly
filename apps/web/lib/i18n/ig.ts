@@ -338,7 +338,7 @@ export const ig: Dict = {
   "wifi.create": "Mepụta ụlọ",
   "wifi.joinCode": "Sonye site na koodu",
   "wifi.localTitle": "Imeghere nke a dị ka localhost",
-  "wifi.localText": "Naanị ngwaọrụ a nwere ike ịbịaru adreesị ahụ. Gbanye hotspot ma ọ bụ jikọọ na Wi-Fi, mechie ngwa ahụ ma meghee ya ọzọ.",
+  "wifi.localText": "Naanị ngwaọrụ a nwere ike ịbịaru adreesị ahụ. Gbanye hotspot ma ọ bụ jikọọ na Wi-Fi. Ihuenyo a ga-emelite onwe ya.",
   "wifi.noNetTitle": "Ịgwu egwu na-enweghị ịntanetị",
   "wifi.s1": "Na ekwentị Android, meghee ngwa DiceN'Cards.",
   "wifi.s2": "Gbanye hotspot nke ekwentị ahụ, ma ọ bụ jiri Wi-Fi ebe ahụ, jikọọ ekwentị niile na ya.",

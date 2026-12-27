@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { appOrigin, loadNativeOrigin } from '@/lib/native';
 import { joinLink } from '@/lib/online';
 
-afterEach(() => { delete window.Capacitor; sessionStorage.clear(); window.history.replaceState({}, '', '/'); });
+afterEach(() => { delete window.Capacitor; delete window.DiceNCardsHost; sessionStorage.clear(); window.history.replaceState({}, '', '/'); });
 
 describe('native origin (Android app)', () => {
   it('is the page address outside the app', async () => {
@@ -24,6 +24,17 @@ describe('native origin (Android app)', () => {
     window.Capacitor = { Plugins: { LagosHost: { status: async () => { throw new Error('no wifi'); } } } };
     expect(await loadNativeOrigin()).toBeNull();
     expect(appOrigin()).toBe(window.location.origin);
+  });
+
+  it('asks the app again each time, so a hotspot turned on or off later is seen', async () => {
+    let now = '';
+    window.DiceNCardsHost = { origin: () => now };
+    expect(await loadNativeOrigin()).toBeNull();
+    now = 'http://192.168.43.1:8787';
+    expect(await loadNativeOrigin()).toBe(now);
+    expect(appOrigin()).toBe(now);
+    now = '';
+    expect(await loadNativeOrigin()).toBeNull();
   });
 
   it('takes the address the launcher page passes in, only if it is a private http address', async () => {
