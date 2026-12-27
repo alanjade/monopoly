@@ -23,6 +23,8 @@ jobs:
       NEXT_PUBLIC_CLOUD_ROOMS_URL: ${{ vars.ROOMS_URL }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      # The guest limit on online games is a build setting, so the app needs the same value as the website (Vercel's NEXT_PUBLIC_GUEST_ONLINE_GAMES), or guests are never stopped in the app. Empty: no guest limit.
+      NEXT_PUBLIC_GUEST_ONLINE_GAMES: ${{ vars.GUEST_ONLINE_GAMES }}
       # Public ids, not secrets. Without live_ads the app shows Google's test ads.
       ADMOB_APP_ID: ca-app-pub-8501658715808551~6277236212
       NEXT_PUBLIC_ADMOB_REWARDED_ID: ${{ inputs.live_ads && 'ca-app-pub-8501658715808551/8127530625' || '' }}

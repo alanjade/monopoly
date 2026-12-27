@@ -37,7 +37,9 @@ Run the SQL part of `docs/supabase.sql` (the `daily_games` section) in Supabase 
 
 ## Guests
 
-A guest has no account to count against, so the server cannot limit them. The app can limit guests on their own phone: set `NEXT_PUBLIC_GUEST_ONLINE_GAMES` in the web app (for example `1`). They then see "Sign in to keep playing online" after that many games a day. This is an honest-player check only: clearing the app's data resets it. Leave it empty for no guest limit.
+A guest has no account to count against, so the server cannot limit them. The app can limit guests on their own phone: set `NEXT_PUBLIC_GUEST_ONLINE_GAMES` in the web app (for example `1`). They then see "Sign in to keep playing online" after that many games a day. This is an honest-player check only: clearing the app's data resets it. Leave it empty for no guest limit. The Android app is a separate build: give the `android` workflow the same number in the `GUEST_ONLINE_GAMES` environment variable, or guests are limited on the website but not in the app.
+
+The signed-in limit needs nothing extra in the app: its "Play online" goes to the same Worker as the website (`NEXT_PUBLIC_CLOUD_ROOMS_URL`, from `ROOMS_URL`), which allows the app's own address (`http://127.0.0.1:8787`) in `ALLOWED_ORIGINS`, counts the player's games by their sign-in, and the app shows the same limit screen.
 
 To close that gap, set the Worker variable `REQUIRE_SIGN_IN` (GitHub: repository variable) to `1`. Guests are then refused when they create or join an online room and are asked to sign in. It needs the three Supabase settings, and should stay off until email codes reliably reach your players. Coming back to a seat you already have is never blocked, and play goes on if Supabase cannot be reached.
 

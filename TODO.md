@@ -91,7 +91,8 @@
 - [x] Daily limit on finished online games (default 5): counted by the rooms server for signed-in players, bonus game for a watched ad, "2 of 5 left" on the Online screen, a limit screen, and an optional guest limit on the phone (`docs/limits.md`). Off until the rooms server has the Supabase settings
 - [ ] Limit: try it on the real Supabase project and a real Worker (the tests use a fake Supabase); set the `SUPABASE_SERVICE_KEY` secret; decide the guest limit
 - [x] Ads (see docs/ads.md): AdMob rewarded ad with server-side verification, and AdSense banners on the picker and Play online. Both off until you set your ids
-- [ ] Ads: a way for the Android app to reach the online rooms (today its limit screen never shows), a device test of the AdMob plugin calls, and a consent banner for personalised AdSense
+- [x] The Android app reaches the online rooms and shows the limit screen: "Play online" goes to the Worker (`NEXT_PUBLIC_CLOUD_ROOMS_URL`), the Worker allows the app's origin, and the `android` workflow now also passes the guest limit (`GUEST_ONLINE_GAMES` → `NEXT_PUBLIC_GUEST_ONLINE_GAMES`), which the app was missing. Tested in `test/app-limit.test.tsx`; needs a new APK, the `GUEST_ONLINE_GAMES` variable set to the website's value, and a phone check (sign in, play to the limit, see the screen)
+- [ ] Ads: a device test of the AdMob plugin calls, and a consent banner for personalised AdSense
 - [ ] Limit: a paid no-limits option (Paystack or Flutterwave). Until then the ad button says ads are not available
 - [ ] Limit: sponsored squares and branded cards for Lagos brands (the idea with the most upside)
 - [x] Android app no longer shows "Get the Android app": the app adds `DiceNCardsApp` to its user agent (`appendUserAgent`), so pages from the phone's server know they are inside it even without the Capacitor bridge. Needs a new APK; check on a phone

@@ -24,7 +24,7 @@ Set up:
 
 `AD_REWARD=test` still exists for trying the button without ads. Never leave it on in production.
 
-**Known gap.** The daily limit only applies to the online rooms on the Cloudflare Worker, played from the website. The Android app in this repo is the Wi-Fi hosting app: it plays on local rooms, which have no limit, so players there never see the limit screen. For the rewarded ad to reach players, the Android app needs a way into the online rooms (for example opening the hosted site inside the app). Until then the rewarded ad code is ready on the server and in the page, but nobody can trigger it on a phone.
+**In the Android app.** "Play online" in the app uses the same Worker as the website (the APK is built with `NEXT_PUBLIC_CLOUD_ROOMS_URL` from `ROOMS_URL`, and the Worker allows the app's own origin), so a signed-in player there meets the same daily limit and limit screen, and the rewarded ad is offered on it. Games on Wi-Fi or a hotspot stay on the phone's own server and have no limit. Guests are limited in the app only if the `android` workflow has the `GUEST_ONLINE_GAMES` variable (see `docs/limits.md`).
 
 Not tested on a device: the AdMob plugin calls in `apps/web/lib/ads.ts` (`prepareRewardVideoAd` with `ssv`, the `onRewardedVideoAdReward` event) follow the `@capacitor-community/admob` docs and need one real run on a phone with test ads.
 
