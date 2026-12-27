@@ -79,4 +79,4 @@ export type ServerMsg =
   /** `limit` comes with code `limit`: the player has used the day's free online games. */
   /** Sent to a signed-in player right after their finished game was counted, when that was the last free one today. The game on their screen is not interrupted. */
   | { t: 'limit'; limit: LimitInfo }
-  | { t: 'error'; code: LobbyErrorCode | 'bad_request' | 'not_your_turn' | 'no_game' | 'not_found' | 'limit' | 'sign_in'; message: string; limit?: LimitInfo };
+  | { t: 'error'; code: LobbyErrorCode | 'bad_request' | 'not_your_turn' | 'no_game' | 'not_found' | 'limit' | 'sign_in'; message: string; limit?: LimitInfo; /** With `limit`: the room's game, which a player who joined by code alone does not know. */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes' };

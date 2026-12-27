@@ -212,7 +212,7 @@ export function JoinScreen({ initialCode = '', game = null, from = null }: { ini
   const t = useT();
   const [name, setName] = useName();
   const [code, setCode] = useState(cleanCode(initialCode));
-  const go = (c: string) => { saveName(name.trim()); router.push(`/room?code=${c}`); };
+  const go = (c: string) => { saveName(name.trim()); router.push(`/room?code=${c}${game && game !== 'monopoly' ? `&game=${game}` : ''}`); };
   const chars = code.padEnd(CODE_LENGTH, '_').split('');
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
@@ -398,6 +398,9 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 }
 
 /** Why a room would not let someone in. Mirrors the Room full / Room not found designs. */
+/** Where "Play offline" leads: that game's own start screen. Lagos Tycoon goes straight to its setup. */
+const offlineHome = (game: GameKind): string => (game === 'monopoly' ? '/setup' : gameHome(game));
+
 /** The day's free online games are used up. Offline play is always open. */
 /** `game`: the game being joined, so Back goes to its online page (where rooms are made and joined). */
 export function LimitScreen({ limit, game = 'monopoly' }: { limit?: LimitInfo; game?: GameKind }) {
@@ -431,7 +434,7 @@ export function LimitScreen({ limit, game = 'monopoly' }: { limit?: LimitInfo; g
       {note && <div className="toast" role="alert">{note}</div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <button className="btn orange" disabled={busy || waiting} onClick={() => void watch()}>{busy || waiting ? t('limit.adBusy') : t('limit.ad')}</button>
-        <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
+        <Link href={offlineHome(game)} className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
         <BackLink fallback={onlineHome(game)} className="link">{t('common.back')}</BackLink>
       </div>
     </main>
@@ -464,7 +467,7 @@ export function GuestLimitScreen({ game = 'monopoly' }: { game?: GameKind }) {
       <p>{t('limit.guestText')}</p>
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
         <Link href="/signin" className="btn orange" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('signin.signIn')}</Link>
-        <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
+        <Link href={offlineHome(game)} className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
         <BackLink fallback={onlineHome(game)} className="link">{t('common.back')}</BackLink>
       </div>
     </main>
@@ -473,7 +476,7 @@ export function GuestLimitScreen({ game = 'monopoly' }: { game?: GameKind }) {
 
 export function RoomProblem({ error, code, game = 'monopoly' }: { error: RoomError; code: string; game?: GameKind }) {
   const t = useT();
-  if (error.code === 'limit') return <LimitScreen limit={error.limit} game={game} />;
+  if (error.code === 'limit') return <LimitScreen limit={error.limit} game={error.game ?? game} />;
   if (error.code === 'sign_in') return (
     <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>
       <h1>{t('room.signInTitle')}</h1>

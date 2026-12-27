@@ -164,6 +164,17 @@ describe('limit screens', () => {
     expect(screen.getByText(/in 3 h \d+ min\. Offline games are always free\./)).toBeTruthy();
     expect(screen.getByText('Play offline').getAttribute('href')).toBe('/setup');
   });
+  it('Play offline goes to the game that was being joined', () => {
+    for (const [game, href] of [['monopoly', '/setup'], ['ludo', '/ludo'], ['whot', '/whot'], ['draughts', '/draughts'], ['ayo', '/ayo'], ['snakes', '/snakes']] as const) {
+      render(<><LimitScreen limit={limit} game={game} /></>);
+      expect(screen.getByText('Play offline').getAttribute('href'), game).toBe(href);
+      cleanup();
+    }
+  });
+  it('takes the game from the server when the visit did not say (joined by code)', () => {
+    render(<RoomProblem error={{ t: 'error', code: 'limit', message: 'x', limit, game: 'ludo' }} code="K7M2QX" />);
+    expect(screen.getByText('Play offline').getAttribute('href')).toBe('/ludo');
+  });
   it('the ad button asks the server for a bonus, and says so when there are no ads yet', async () => {
     signIn();
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'ads_unavailable' }, 501)));
