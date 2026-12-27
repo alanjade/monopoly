@@ -71,6 +71,9 @@ export function SettingsPage() {
         <Link href="/rules" className="row" style={{ color: 'inherit', textDecoration: 'none' }}>
           <span style={{ flex: 1, fontSize: 15 }}>{t('settings.rules')}</span><b>›</b>
         </Link>
+        <Link href="/privacy" className="row" style={{ color: 'inherit', textDecoration: 'none' }}>
+          <span style={{ flex: 1, fontSize: 15 }}>{t('settings.privacy')}</span><b>›</b>
+        </Link>
       </div>
     </Shell>
   );

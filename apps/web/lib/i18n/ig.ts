@@ -26,7 +26,7 @@ export const ig: Dict = {
   'settings.title': 'Ntọala', 'settings.intro': 'Echekwara na ekwentị a. Ha ga-arụ ọrụ mgbe ọzọ ihuenyo ga-emepe.',
   'settings.music': "Egwu", 'settings.musicNote': "Egwu n’azụ mgbe ị na-egwu",
   'settings.sound': 'Olu', 'settings.soundNote': 'Olu dice, ụgwọ ụlọ na kaadị', 'settings.vibration': 'Ịma jijiji',
-  'settings.language': 'Asụsụ', 'settings.access': 'Nnweta', 'settings.rules': 'Iwu ụlọ',
+  'settings.language': 'Asụsụ', 'settings.access': 'Nnweta', 'settings.rules': 'Iwu ụlọ', 'settings.privacy': 'Iwu nzuzo',
   'lang.title': 'Asụsụ', 'lang.intro': 'Họrọ asụsụ maka ihuenyo ndị a sụgharịrị. Ndị a na-asụgharịbeghị ga-anọgide n’Bekee.',
   'lang.default': 'Nke mbụ', 'lang.naija': 'Ụdị Naịja',
   'access.title': 'Nnweta',

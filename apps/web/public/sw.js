@@ -5,7 +5,7 @@ const CACHE = `lagos-${VERSION}`;
 
 // Every screen in app/ (test/offline.test.ts fails if one is missing).
 const PAGES = [
-  '/', '/access', '/ayo', '/draughts', '/host', '/join', '/language', '/ludo', '/online', '/play', '/profile',
+  '/', '/access', '/ayo', '/draughts', '/host', '/join', '/language', '/ludo', '/online', '/play', '/privacy', '/profile',
   '/room', '/rules', '/settings', '/setup', '/signin', '/snakes', '/tournament', '/tutorial', '/tycoon', '/whot',
 ];
 const EXTRAS = ['/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];

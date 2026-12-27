@@ -15,3 +15,15 @@ export const adsenseClient = (): string => {
   const c = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT ?? '').trim();
   return /^ca-pub-\d{8,20}$/.test(c) && process.env.NEXT_PUBLIC_STATIC_EXPORT !== '1' ? c : '';
 };
+
+/**
+ * The Google publisher number that AdMob and AdSense share (a Google account has one). Taken from the AdSense client (ca-pub-N), or else
+ * from the AdMob rewarded ad unit id (ca-app-pub-N/M). '' when neither is set, and in the Wi-Fi hosted copy, which is not the registered site.
+ */
+export const googlePublisher = (): string => {
+  if (process.env.NEXT_PUBLIC_STATIC_EXPORT === '1') return '';
+  const client = adsenseClient();
+  if (client) return client.slice('ca-pub-'.length);
+  const unit = /^ca-app-pub-(\d{8,20})\//.exec((process.env.NEXT_PUBLIC_ADMOB_REWARDED_ID ?? '').trim());
+  return unit ? unit[1]! : '';
+};

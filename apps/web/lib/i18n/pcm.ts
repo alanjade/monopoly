@@ -26,7 +26,7 @@ export const pcm: Dict = {
   'settings.title': 'Settings', 'settings.intro': 'Dem save am for dis phone. E go work di next time a screen open.',
   'settings.music': "Music", 'settings.musicNote': "Music for background as you dey play",
   'settings.sound': 'Sound', 'settings.soundNote': 'Sound for dice, rent and cards', 'settings.vibration': 'Vibration',
-  'settings.language': 'Language', 'settings.access': 'Accessibility', 'settings.rules': 'House rules',
+  'settings.language': 'Language', 'settings.access': 'Accessibility', 'settings.rules': 'House rules', 'settings.privacy': 'Privacy policy',
   'lang.title': 'Language', 'lang.intro': 'Pick di language for di screens wey dem don translate. Wetin dem never translate go stay for English.',
   'lang.default': 'Default', 'lang.naija': 'Naija style',
   'access.title': 'Accessibility',

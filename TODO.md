@@ -100,6 +100,7 @@
 - [x] Capacitor bridge now reaches the game pages (`http://127.0.0.1:8787` added to `allowNavigation`); without it the AdMob plugin was missing and "Watch an ad" showed nothing. Closing an ad early now says it was closed. Needs a new APK and a phone check
 - [ ] Rewarded bonus end to end needs the real ad unit with server-side verification: Google's test unit does not call `/admob-ssv`, so no bonus is granted with test ads
 - [x] Website rewarded ad (H5 Games Ads) for the bonus game, off until switched on (docs/ads.md section 3); the server believes the browser, capped by `ADMOB_MAX_PER_DAY`
+- [x] `/app-ads.txt` is served like `ads.txt` (from `NEXT_PUBLIC_ADSENSE_CLIENT`, or the publisher in `NEXT_PUBLIC_ADMOB_REWARDED_ID`), which AdMob needs on the website named in the Play listing
 - [ ] Web ads: get AdSense approval, apply for H5 Games Ads, then test with `NEXT_PUBLIC_ADSENSE_TEST=1`; translate `limit.adCap` and `limit.adClosed`
 - [x] "Play offline" on the daily-limit screens (ad and sign-in) goes to the game being joined, not always Lagos Tycoon
 - [x] The create-room screen is headed "Host on Wi-Fi or hotspot", not "Play online", during Wi-Fi play
@@ -178,7 +179,9 @@
 - [ ] Run `analytics-report.ts` against a deployed Worker once: the SQL follows Cloudflare's docs but has not been run on a live dataset
 - [ ] Analytics and stats text for Pidgin, Yorùbá, Igbo and Hausa (`analytics.*`, `stats.*` are English in all five files)
 - [ ] Draws are counted as "not won" in the profile and in analytics; the `draw` result is in the schema but nothing sends it yet
-- [ ] A privacy policy page (the draft wording is at the end of docs/analytics.md)
+- [x] Privacy policy page at `/privacy` (`components/screens/Privacy.tsx`, linked from Settings, cached offline), written from what the app stores and sends (docs/analytics.md, docs/ads.md, the Supabase tables, the Android permissions). English only
+- [ ] Privacy policy: have it checked by someone who knows the NDPA before it goes on the Play listing; set `NEXT_PUBLIC_PRIVACY_EMAIL` in the web build (until then it points to the Play listing's developer contact); there is no in-app way to delete an account yet, so the page says to email; confirm the "not directed at children under 13" line and the ad answers on the Play Console's Data safety and Families forms; keep it in step when something new is collected or shown (and change `PRIVACY_UPDATED`)
+- [ ] Privacy policy: the Settings label `settings.privacy` is a first draft in Yorùbá, Igbo and Hausa (and English in Pidgin) that needs a native-speaker read like the rest
 
 - [x] Whot! Knockout rounds and Finish order need 3 or more players, enforced: the mode chips are disabled below three (one phone: the player count; online: people in the room), dropping to two players puts Classic back, the lobby server will not set the mode with fewer than three nor start a mode-game once people have left (`need_players`), and the start button shows why
 - [x] Back is always a fixed link to the page that leads to the screen, never browser history (so Back after leaving an online room no longer goes into the room): `BackLink` is a plain link, `lib/nav.ts` is gone; Settings goes back to the games screen, Language and Accessibility to Settings (Cancel and Save too), Rules to Settings or, from the pause menu, to the game (`/rules?from=play`)

@@ -20,6 +20,8 @@ Set up:
 - Worker settings (`apps/rooms/wrangler.toml`, or the deploy workflow): `ADMOB_MAX_PER_DAY` (default `3`) and, recommended, `ADMOB_AD_UNITS` set to your rewarded unit's numeric id (the part after the `/`) so rewards from other units are refused.
 - Android app: `ADMOB_APP_ID=ca-app-pub-xxxx~yyyy npm run sync -w lagos-tycoon-android` writes the app id into the manifest. In the web build set `NEXT_PUBLIC_ADMOB_REWARDED_ID=ca-app-pub-xxxx/zzzz`. Without them Google's **test** ids are used (test ads, no money).
 
+**app-ads.txt.** AdMob checks `https://<your site>/app-ads.txt` on the developer website entered on the app's Google Play listing before it fills ads. It is served for you, with the same line as `ads.txt`, from `NEXT_PUBLIC_ADSENSE_CLIENT` or, without it, from the publisher inside `NEXT_PUBLIC_ADMOB_REWARDED_ID` (`ca-app-pub-<publisher>/<unit>`). Put the site's address on the Play listing, then in AdMob open the app and use "Check for updates" under app-ads.txt. Not served from the Wi-Fi hosted copy.
+
 `AD_REWARD=test` still exists for trying the button without ads. Never leave it on in production.
 
 **Known gap.** The daily limit only applies to the online rooms on the Cloudflare Worker, played from the website. The Android app in this repo is the Wi-Fi hosting app: it plays on local rooms, which have no limit, so players there never see the limit screen. For the rewarded ad to reach players, the Android app needs a way into the online rooms (for example opening the hosted site inside the app). Until then the rewarded ad code is ready on the server and in the page, but nobody can trigger it on a phone.
@@ -33,6 +35,7 @@ A banner on the game picker and on the Play online screen, never during a game.
 - Apply for AdSense with your site's domain. Ads only show once Google approves it.
 - Set these in the web build (Vercel project settings): `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-xxxxxxxxxxxxxxxx`, and the slot ids of two ad units: `NEXT_PUBLIC_ADSENSE_SLOT_HOME` and `NEXT_PUBLIC_ADSENSE_SLOT_ONLINE` (digits only).
 - `https://<your site>/ads.txt` is served for you from the client id. AdSense checks it.
+- The privacy policy AdSense and the Play Store ask for is at `https://<your site>/privacy`. Set `NEXT_PUBLIC_PRIVACY_EMAIL` in the web build so the page shows a contact address (until then it points to the developer contact on the Play listing).
 - Not shown in the Android app (AdSense is for websites) or in a copy hosted over Wi-Fi.
 - **Consent.** Ads are requested as non-personalised, because the app has no consent banner. If you want personalised ads, or serve players in the EEA, UK or Switzerland, add a consent tool (Google's Funding Choices is free in AdSense) and the privacy policy page AdSense asks for.
 

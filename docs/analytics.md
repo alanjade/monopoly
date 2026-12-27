@@ -82,7 +82,7 @@ dataset. Run the report once after deploying; if a query is rejected the script 
 
 ## For the privacy policy (Play Store, NDPA)
 
-This is a starting point, not legal advice. Have it checked before you publish.
+The policy page is built (`/privacy`, `components/screens/Privacy.tsx`) and uses the wording below. Change both together. This is a starting point, not legal advice. Have it checked before you publish.
 
 > If you choose to share it, we collect anonymous usage data: which games are played, in which mode, against whom (a bot,
 > people on the same phone, or online), how long they take, whether you won, which screen you are on, your language, and
