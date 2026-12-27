@@ -34,7 +34,11 @@ export async function showRewardedAd(userId: string): Promise<'earned' | 'closed
     subs.push(await admob.addListener('onRewardedVideoAdReward', () => { earned = true; }));
     await admob.showRewardVideoAd();
     return earned ? 'earned' : 'closed';
-  } catch { return earned ? 'earned' : 'failed'; }
+  } catch (e) {
+    if (earned) return 'earned';
+    // Closing the ad early rejects the show call.
+    return (e as { code?: string } | null)?.code === 'REWARDED_AD_CANCELLED' ? 'closed' : 'failed';
+  }
   finally { for (const s of subs) await s.remove().catch(() => {}); }
 }
 

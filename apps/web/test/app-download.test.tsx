@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppDownload } from '@/components/AppDownload';
@@ -8,6 +9,15 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1';
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+describe('Capacitor bridge on the game pages', () => {
+  it('lists the server address with http, or the pages get no plugins (no ads)', () => {
+    // The launcher's SERVER. A bare host in allowNavigation only gets the bridge over https.
+    const server = /const SERVER = '([^']+)'/.exec(readFileSync('../../android-app/launcher/index.html', 'utf8'))![1];
+    const config = JSON.parse(readFileSync('../../android-app/capacitor.config.json', 'utf8')) as { server: { allowNavigation: string[] } };
+    expect(config.server.allowNavigation).toContain(server);
+  });
+});
 
 describe('Android app download link', () => {
   it('is offered in a normal browser, on Android and on desktop', () => {

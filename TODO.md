@@ -97,6 +97,8 @@
 - [x] Android app no longer shows "Get the Android app": the app adds `DiceNCardsApp` to its user agent (`appendUserAgent`), so pages from the phone's server know they are inside it even without the Capacitor bridge. Needs a new APK; check on a phone
 - [x] Host on Wi-Fi or hotspot no longer needs the network on before the app opens: `MainActivity` gives every page `DiceNCardsHost.origin()` and the Host screen asks every 2 seconds. The new message in Pidgin, Yorùbá, Igbo and Hausa needs a native read-through
 - [ ] Check on a phone: open the app with the network off, go to Host, turn the hotspot on, and the QR code should appear
+- [x] Capacitor bridge now reaches the game pages (`http://127.0.0.1:8787` added to `allowNavigation`); without it the AdMob plugin was missing and "Watch an ad" showed nothing. Closing an ad early now says it was closed. Needs a new APK and a phone check
+- [ ] Rewarded bonus end to end needs the real ad unit with server-side verification: Google's test unit does not call `/admob-ssv`, so no bonus is granted with test ads
 
 ## Ludo
 - [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.

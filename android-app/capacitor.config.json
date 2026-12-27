@@ -5,7 +5,7 @@
   "server": {
     "androidScheme": "http",
     "cleartext": true,
-    "allowNavigation": ["127.0.0.1"]
+    "allowNavigation": ["127.0.0.1", "http://127.0.0.1:8787"]
   },
   "android": { "appendUserAgent": "DiceNCardsApp" },
   "plugins": {
