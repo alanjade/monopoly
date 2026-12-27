@@ -1,3 +1,5 @@
+import { hostKind } from './lan';
+
 /**
  * Where the rooms server lives. In production set NEXT_PUBLIC_ROOMS_URL (wss://…workers.dev).
  * Without it the server is assumed to run on port 8787 of the same machine that served this page, which is
@@ -8,6 +10,13 @@
  * A visit that went through the Wi-Fi host screen stays on the phone's server. Friends on the hotspot open a LAN address, so they never match.
  */
 export const WIFI_KEY = 'lagos-tycoon:wifi';
+/** This visit is Wi-Fi or hotspot play: a page served from a LAN address, or the hosting phone after its Wi-Fi host screen. */
+export function onWifi(loc: { hostname: string } | undefined = typeof window === 'undefined' ? undefined : window.location): boolean {
+  if (!loc) return false;
+  const kind = hostKind(loc.hostname);
+  if (kind !== 'loopback') return kind === 'lan';
+  try { return !!sessionStorage.getItem(WIFI_KEY); } catch { return false; }
+}
 export function appCloudUrl(loc: { hostname: string } | undefined = typeof window === 'undefined' ? undefined : window.location): string | null {
   const cloud = process.env.NEXT_PUBLIC_CLOUD_ROOMS_URL;
   if (!cloud || loc?.hostname !== '127.0.0.1') return null;

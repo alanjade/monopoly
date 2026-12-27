@@ -102,6 +102,7 @@
 - [x] Website rewarded ad (H5 Games Ads) for the bonus game, off until switched on (docs/ads.md section 3); the server believes the browser, capped by `ADMOB_MAX_PER_DAY`
 - [ ] Web ads: get AdSense approval, apply for H5 Games Ads, then test with `NEXT_PUBLIC_ADSENSE_TEST=1`; translate `limit.adCap` and `limit.adClosed`
 - [x] "Play offline" on the daily-limit screens (ad and sign-in) goes to the game being joined, not always Lagos Tycoon
+- [x] The create-room screen is headed "Host on Wi-Fi or hotspot", not "Play online", during Wi-Fi play
 
 ## Ludo
 - [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.

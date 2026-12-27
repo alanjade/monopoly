@@ -25,6 +25,7 @@ import { QR } from '../QR';
 import { Alert } from './ui';
 import { useT } from '@/lib/use-t';
 import { fetchLimit, waitText } from '@/lib/limits';
+import { onWifi } from '@/lib/rooms-url';
 import { watchForBonus } from '@/lib/ads';
 import { prepareWebReward, webRewardOn } from '@/lib/web-ads';
 import type { ShowAd } from '@/lib/web-ads';
@@ -64,6 +65,9 @@ export function OnlineScreen() {
   const [listed, setListed] = useState(false);
   const [game, setGame] = useState<GameKind>('monopoly');
   useEffect(() => { if (window.location.hash === '#ludo') setGame('ludo'); else if (window.location.hash === '#draughts') setGame('draughts'); else if (window.location.hash === '#whot') setGame('whot'); else if (window.location.hash === '#ayo') setGame('ayo'); else if (window.location.hash === '#snakes') setGame('snakes'); }, []);
+  // Reached from the Wi-Fi host screen, the same screen makes a local room, so it must not call itself "online".
+  const [wifi, setWifi] = useState(false);
+  useEffect(() => { setWifi(onWifi()); }, []);
   const [left, setLeft] = useState<LimitStatus | null>(null);
   useEffect(() => { void fetchLimit().then(setLeft); }, []);
   const create = () => {
@@ -72,8 +76,8 @@ export function OnlineScreen() {
   };
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
-      <h1>{t('online.title')}</h1>
-      <p>{t('online.intro')}</p>
+      <h1>{wifi ? t('home.wifi') : t('online.title')}</h1>
+      <p>{wifi ? t('wifi.intro') : t('online.intro')}</p>
       {left?.enabled && left.signedIn && left.allowed !== undefined && <p style={{ fontSize: 13 }} aria-live="polite">{t('limit.left', { left: Math.max(0, left.allowed - (left.used ?? 0)), free: left.free })}</p>}
       <NameField value={name} onChange={setName} />
       <div className="btns" role="group" aria-label={t('online.game')}>
