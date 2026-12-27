@@ -26,6 +26,8 @@ import { Alert } from './ui';
 import { useT } from '@/lib/use-t';
 import { fetchLimit, waitText } from '@/lib/limits';
 import { watchForBonus } from '@/lib/ads';
+import { prepareWebReward, webRewardOn } from '@/lib/web-ads';
+import type { ShowAd } from '@/lib/web-ads';
 import type { LimitStatus } from '@/lib/limits';
 import type { LimitInfo } from '@lagos/engine';
 import { TokenBadge } from '../TokenIcon';
@@ -402,12 +404,24 @@ export function LimitScreen({ limit, game = 'monopoly' }: { limit?: LimitInfo; g
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // Website ads: undefined while they are off, or until Google has answered; null when it has no ad.
+  const [webAd, setWebAd] = useState<ShowAd | null | undefined>(undefined);
+  const [web, setWeb] = useState(false);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    if (!webRewardOn()) return;
+    setWeb(true); setWebAd(undefined);
+    return prepareWebReward((show) => setWebAd(() => show));
+  }, [round]);
+  const waiting = web && webAd === undefined;
   const watch = async () => {
     setBusy(true); setNote(null);
-    const r = await watchForBonus(limit?.allowed);
+    const r = await watchForBonus(limit?.allowed, undefined, undefined, web ? webAd : undefined);
+    // An ad can be shown once, so ask for the next one.
+    if (web && r !== 'ok') setRound((n) => n + 1);
     setBusy(false);
     if (r === 'ok') window.location.reload(); // join again, now with one more game allowed
-    else setNote(t(r === 'unavailable' ? 'limit.adNone' : r === 'closed' ? 'limit.adClosed' : 'limit.adFail'));
+    else setNote(t(r === 'unavailable' ? 'limit.adNone' : r === 'closed' ? 'limit.adClosed' : r === 'cap' ? 'limit.adCap' : 'limit.adFail'));
   };
   return (
     <main className="screen light" style={{ paddingTop: 44, justifyContent: 'center', textAlign: 'center' }}>
@@ -416,7 +430,7 @@ export function LimitScreen({ limit, game = 'monopoly' }: { limit?: LimitInfo; g
       <p>{t('limit.text', { wait: limit ? waitText(limit.resetAt, Date.now(), t) : '' })}</p>
       {note && <div className="toast" role="alert">{note}</div>}
       <div className="btns spacer" style={{ flexDirection: 'column' }}>
-        <button className="btn orange" disabled={busy} onClick={() => void watch()}>{busy ? t('limit.adBusy') : t('limit.ad')}</button>
+        <button className="btn orange" disabled={busy || waiting} onClick={() => void watch()}>{busy || waiting ? t('limit.adBusy') : t('limit.ad')}</button>
         <Link href="/setup" className="btn ghost" style={{ minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t('limit.offline')}</Link>
         <BackLink fallback={onlineHome(game)} className="link">{t('common.back')}</BackLink>
       </div>

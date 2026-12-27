@@ -4,12 +4,50 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdSlot } from '@/components/AdSlot';
 import { GET } from '@/app/ads.txt/route';
 import { watchForBonus } from '@/lib/ads';
+import { prepareWebReward, webRewardOn } from '@/lib/web-ads';
+import type { ShowAd } from '@/lib/web-ads';
 
 const SIGNED_IN = { accessToken: 'tok', refreshToken: 'r', expiresAt: Date.now() + 3_600_000, userId: 'u1', email: 'a@b.co' };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
 beforeEach(() => { window.localStorage.clear(); document.head.querySelectorAll('script[data-adsense]').forEach((s) => s.remove()); });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); delete (window as { Capacitor?: unknown }).Capacitor; });
+
+describe('web rewarded ad', () => {
+  const on = () => { vi.stubEnv('NEXT_PUBLIC_ADSENSE_CLIENT', 'ca-pub-1234567890123456'); vi.stubEnv('NEXT_PUBLIC_WEB_REWARDED', '1'); window.adsbygoogle = []; };
+  type Break = { beforeReward: (f: () => void) => void; adViewed: () => void; adDismissed: () => void; adBreakDone: () => void };
+  const lastBreak = () => window.adsbygoogle![window.adsbygoogle!.length - 1] as Break;
+
+  it('is off without the switch, and inside the app', () => {
+    vi.stubEnv('NEXT_PUBLIC_ADSENSE_CLIENT', 'ca-pub-1234567890123456');
+    expect(webRewardOn()).toBe(false);
+    vi.stubEnv('NEXT_PUBLIC_WEB_REWARDED', '1');
+    expect(webRewardOn()).toBe(true);
+    (window as { Capacitor?: unknown }).Capacitor = { isNativePlatform: () => true };
+    expect(webRewardOn()).toBe(false);
+  });
+  it('says earned only when the ad was watched to the end', async () => {
+    on();
+    for (const [event, result] of [['adViewed', 'earned'], ['adDismissed', 'closed']] as const) {
+      let show: ShowAd | null = null;
+      prepareWebReward((s) => { show = s; });
+      const b = lastBreak();
+      b.beforeReward(() => { b[event](); b.adBreakDone(); });
+      expect(await show!()).toBe(result);
+    }
+  });
+  it('reports no ad, and grants nothing for one that was closed', async () => {
+    on();
+    const ready = vi.fn();
+    prepareWebReward(ready);
+    lastBreak().adBreakDone();
+    expect(ready).toHaveBeenCalledWith(null);
+    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    expect(await watchForBonus(5, 0, 0, null)).toBe('unavailable');
+    expect(await watchForBonus(5, 0, 0, async () => 'closed')).toBe('closed');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
 
 describe('AdSense banner', () => {
   it('shows nothing until the site is set up', () => {

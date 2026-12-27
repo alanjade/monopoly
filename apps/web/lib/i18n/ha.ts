@@ -533,6 +533,7 @@ export const ha: Dict = {
   "limit.adNone": "Babu talla tukuna. Ka sake gwadawa daga baya, ko ka yi wasa ba intanet.",
   "limit.adFail": "Bai yi aiki ba. Ka sake gwadawa.",
   "limit.adClosed": "Watch the whole ad to get the extra game.",
+  "limit.adCap": "You have had all your extra games from ads today.",
   "limit.offline": "Yi wasa ba intanet",
   "limit.left": "Wasannin intanet na kyauta {left} daga {free} sun rage yau",
   "limit.guestTitle": "Shiga don ci gaba da wasa ta intanet",

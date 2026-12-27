@@ -99,6 +99,8 @@
 - [ ] Check on a phone: open the app with the network off, go to Host, turn the hotspot on, and the QR code should appear
 - [x] Capacitor bridge now reaches the game pages (`http://127.0.0.1:8787` added to `allowNavigation`); without it the AdMob plugin was missing and "Watch an ad" showed nothing. Closing an ad early now says it was closed. Needs a new APK and a phone check
 - [ ] Rewarded bonus end to end needs the real ad unit with server-side verification: Google's test unit does not call `/admob-ssv`, so no bonus is granted with test ads
+- [x] Website rewarded ad (H5 Games Ads) for the bonus game, off until switched on (docs/ads.md section 3); the server believes the browser, capped by `ADMOB_MAX_PER_DAY`
+- [ ] Web ads: get AdSense approval, apply for H5 Games Ads, then test with `NEXT_PUBLIC_ADSENSE_TEST=1`; translate `limit.adCap` and `limit.adClosed`
 
 ## Ludo
 - [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.

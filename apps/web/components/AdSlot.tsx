@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { isNativeApp } from '@/lib/ads';
-import { adsenseClient } from '@/lib/adsense';
+import { adsenseClient, loadAdsense } from '@/lib/adsense';
 
 /**
  * A Google AdSense banner for the menu screens (never during a game). It shows nothing until the site is set up:
@@ -19,14 +19,6 @@ function slotFor(p: Placement): string {
   return (p === 'home' ? process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME : process.env.NEXT_PUBLIC_ADSENSE_SLOT_ONLINE) ?? '';
 }
 
-function loadScript(client: string): void {
-  if (document.querySelector('script[data-adsense]')) return;
-  const s = document.createElement('script');
-  s.async = true; s.crossOrigin = 'anonymous'; s.dataset.adsense = '1';
-  s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
-  document.head.appendChild(s);
-}
-
 export function AdSlot({ placement }: { placement: Placement }) {
   const client = adsenseClient(); const slot = slotFor(placement);
   const pushed = useRef(false);
@@ -34,7 +26,7 @@ export function AdSlot({ placement }: { placement: Placement }) {
   useEffect(() => {
     if (!on || pushed.current || isNativeApp()) return;
     pushed.current = true;
-    loadScript(client);
+    loadAdsense(client);
     try { const q = (window.adsbygoogle = window.adsbygoogle ?? []); q.requestNonPersonalizedAds = 1; q.push({}); } catch { /* the ad just does not show */ }
   }, [on, client]);
   if (!on || (typeof window !== 'undefined' && isNativeApp())) return null;

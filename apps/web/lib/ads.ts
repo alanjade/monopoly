@@ -1,10 +1,11 @@
 import { freshAuth } from './auth';
 import { fetchLimit, requestBonus } from './limits';
+import type { ShowAd } from './web-ads';
 
 /**
  * Rewarded ads. Inside the Android app (a Capacitor shell with the AdMob plugin) the "Watch an ad" button shows a real ad.
  * The bonus game itself is granted by the room server when Google confirms the ad (see docs/ads.md), never by the phone.
- * In a browser there is no rewarded ad, so the button falls back to /bonus, which answers "not available" in production.
+ * In a browser the ad comes from H5 Games Ads (web-ads.ts) when that is set up; otherwise /bonus answers "not available".
  */
 interface AdMobPlugin {
   prepareRewardVideoAd(o: { adId: string; isTesting?: boolean; ssv?: { userId?: string; customData?: string } }): Promise<unknown>;
@@ -48,8 +49,17 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * The limit screen's ad button. In the app: show the ad, then wait for the server to count it (Google's call usually lands within a few seconds).
  * 'unavailable': no ads here. 'closed': the ad was skipped. 'failed': something went wrong, or the server never confirmed.
  */
-export async function watchForBonus(before: number | undefined, waitMs = 1500, tries = 10): Promise<'ok' | 'unavailable' | 'closed' | 'failed'> {
-  if (!rewardedAdAvailable()) return requestBonus();
+export async function watchForBonus(before: number | undefined, waitMs = 1500, tries = 10, webAd?: ShowAd | null): Promise<'ok' | 'unavailable' | 'closed' | 'failed' | 'cap'> {
+  if (!rewardedAdAvailable()) {
+    // null: web ads are on, but Google has none to show.
+    if (webAd === null) return 'unavailable';
+    if (webAd) {
+      // Show first: the ad has to start from the tap itself. Unlike the app, the server takes the browser's word for it, up to a daily cap.
+      const seen = await webAd();
+      if (seen !== 'earned') return seen;
+    }
+    return requestBonus();
+  }
   const auth = await freshAuth();
   if (!auth) return 'failed';
   const shown = await showRewardedAd(auth.userId);

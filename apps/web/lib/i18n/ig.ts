@@ -533,6 +533,7 @@ export const ig: Dict = {
   "limit.adNone": "Mgbasa ozi adịghị ugbu a. Nwaa ọzọ ma emechaa, ma ọ bụ gwuo n’enweghị ịntanetị.",
   "limit.adFail": "Ọ rụghị ọrụ. Nwaa ọzọ.",
   "limit.adClosed": "Watch the whole ad to get the extra game.",
+  "limit.adCap": "You have had all your extra games from ads today.",
   "limit.offline": "Gwuo n’enweghị ịntanetị",
   "limit.left": "Egwuregwu n’efu n’ịntanetị {left} n’ime {free} fọdụrụ taa",
   "limit.guestTitle": "Banye ka ị gaa n’ihu na-egwu n’ịntanetị",

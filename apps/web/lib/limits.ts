@@ -47,12 +47,12 @@ export async function fetchLimit(): Promise<LimitStatus | null> {
 }
 
 /** One more game for a watched ad. 'unavailable': no ads are wired up on this server yet. */
-export async function requestBonus(): Promise<'ok' | 'unavailable' | 'failed'> {
+export async function requestBonus(): Promise<'ok' | 'unavailable' | 'failed' | 'cap'> {
   try {
     const auth = await freshAuth();
     if (!auth) return 'failed';
     const res = await fetch(`${roomsHttp()}/bonus`, { method: 'POST', headers: { authorization: `Bearer ${auth.accessToken}` } });
-    return res.ok ? 'ok' : res.status === 501 ? 'unavailable' : 'failed';
+    return res.ok ? 'ok' : res.status === 501 ? 'unavailable' : res.status === 429 ? 'cap' : 'failed';
   } catch { return 'failed'; }
 }
 

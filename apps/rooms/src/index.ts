@@ -8,7 +8,7 @@ export { TournamentObject } from './tournament';
 interface Env { TOURNAMENT: DurableObjectNamespace<TournamentObject>; /** Comma separated account ids allowed to create and start tournaments. */ TOURNAMENT_ADMINS?: string; /** Comma separated site origins allowed to open rooms from a browser, e.g. https://lagos-tycoon.vercel.app. Empty: any (local play, tests). */ ALLOWED_ORIGINS?: string; ROOM: DurableObjectNamespace<Room>; REGISTRY: DurableObjectNamespace<Registry>; /** Test override for how long an empty room is kept (ms). */ IDLE_MS?: string; /** Test override for the pause between bot moves (ms). */ BOT_STEP_MS?: string;
   /** Daily limit on finished online games (see docs/limits.md). The limit is on only when all three SUPABASE_ values are set. */ SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; /** A secret: `wrangler secret put SUPABASE_SERVICE_KEY`. */ SUPABASE_SERVICE_KEY?: string; FREE_ONLINE_GAMES?: string;
   /** "1": online play needs a signed-in account. Only applies when the SUPABASE_ values are set. */ REQUIRE_SIGN_IN?: string;
-  /** "test": the stand-in ad button grants a bonus game. Anything else: no bonus until a real rewarded ad is wired in. */ AD_REWARD?: string;
+  /** "web": a signed-in player on the website gets a bonus game after a web rewarded ad, up to ADMOB_MAX_PER_DAY (shared with the app). "test": free bonus games. Anything else: none from /bonus. */ AD_REWARD?: string;
   /** Rewarded ads (AdMob SSV, see docs/ads.md): the most bonus games one player can earn in a day (default 3), and a comma separated list of the ad unit ids that count (empty: any). */ ADMOB_MAX_PER_DAY?: string; ADMOB_AD_UNITS?: string;
   /** Anonymous usage events from the web app (docs/analytics.md). Left unbound, /events accepts and discards them. */ USAGE?: AnalyticsEngineDataset;
   /** The server's own health numbers: rooms started, errors sent, requests refused. Left unbound, nothing is counted. */ SERVER?: AnalyticsEngineDataset }
@@ -104,8 +104,12 @@ async function accountsReply(req: Request, env: Env, path: string, headers: Reco
     }
     if (path === '/bonus' && req.method === 'POST') {
       if (!user) return json({ error: 'sign_in' }, 401);
-      if (env.AD_REWARD !== 'test') return json({ error: 'ads_unavailable' }, 501);
-      await accounts.grantBonus(user);
+      if (env.AD_REWARD === 'web') {
+        // Web ads come with no proof from Google, so the browser is believed, within the daily cap.
+        const max = Number(env.ADMOB_MAX_PER_DAY ?? 3);
+        if (!(await accounts.grantAdBonus(user, `web:${crypto.randomUUID()}`, Number.isFinite(max) ? max : 3))) return json({ error: 'daily_cap' }, 429);
+      } else if (env.AD_REWARD === 'test') await accounts.grantBonus(user);
+      else return json({ error: 'ads_unavailable' }, 501);
       return json({ ok: true, ...(await accounts.limitFor(user)) });
     }
     return json({ error: 'method' }, 405);

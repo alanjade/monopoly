@@ -36,6 +36,17 @@ A banner on the game picker and on the Play online screen, never during a game.
 - Not shown in the Android app (AdSense is for websites) or in a copy hosted over Wi-Fi.
 - **Consent.** Ads are requested as non-personalised, because the app has no consent banner. If you want personalised ads, or serve players in the EEA, UK or Switzerland, add a consent tool (Google's Funding Choices is free in AdSense) and the privacy policy page AdSense asks for.
 
+## 3. Rewarded ad on the website (H5 Games Ads)
+
+The same "Watch an ad" button, in a browser. Off until all of this is done:
+
+1. Get the site approved for AdSense, then apply for H5 Games Ads (https://developers.google.com/ad-placement/docs/beta). Approval is not guaranteed.
+2. Run the `ad_rewards` / `grant_ad_bonus` part of `docs/supabase.sql` in Supabase (the same as for the app).
+3. Web build (Vercel): `NEXT_PUBLIC_ADSENSE_CLIENT` and `NEXT_PUBLIC_WEB_REWARDED=1`. While testing add `NEXT_PUBLIC_ADSENSE_TEST=1`, and remove it before players see it.
+4. Deploy variable `AD_REWARD=web`.
+
+**Weaker than the app.** Google sends the server nothing for a web ad, so the server believes the browser. A technical player could claim bonus games without watching. The most they can get is `ADMOB_MAX_PER_DAY` a day, shared with app ads.
+
 ## Checking it
 
 - `npm test`: the signature check (with generated keys), the grant, the limit screen with a fake ad plugin, and the banner's on/off rules.

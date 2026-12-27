@@ -75,6 +75,8 @@ jobs:
           # Rewarded ads (docs/ads.md): the most bonus games a player can earn a day, and the numeric id of your rewarded ad unit so rewards from any other unit are refused. Both optional.
           if [ -n "${{ vars.ADMOB_MAX_PER_DAY }}" ]; then ARGS+=(--var "ADMOB_MAX_PER_DAY:${{ vars.ADMOB_MAX_PER_DAY }}"); fi
           if [ -n "${{ vars.ADMOB_AD_UNITS }}" ]; then ARGS+=(--var "ADMOB_AD_UNITS:${{ vars.ADMOB_AD_UNITS }}"); fi
+          # "web" turns on bonus games for website ads (docs/ads.md). Unset: wrangler.toml's "off".
+          if [ -n "${{ vars.AD_REWARD }}" ]; then ARGS+=(--var "AD_REWARD:${{ vars.AD_REWARD }}"); fi
           npx wrangler deploy --name "$NAME" "${ARGS[@]}"
           if [ -n "$SUPABASE_SERVICE_KEY" ]; then printf %s "$SUPABASE_SERVICE_KEY" | npx wrangler secret put SUPABASE_SERVICE_KEY --name "$NAME"; fi
       - name: Smoke test
