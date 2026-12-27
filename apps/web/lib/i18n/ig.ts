@@ -42,7 +42,7 @@ export const ig: Dict = {
   'profile.byGame': 'Site na egwuregwu', 'profile.gameLine': '{wins} meriri n’ime {games}',
   'profile.token': 'Agba', 'profile.tokenAria': 'Agba gị', 'profile.tokenNote': 'A ga-eji ya maka gị n’egwuregwu ọhụrụ, na ekwentị a na n’ịntanetị.',
   'profile.savedHere': 'Echekwara ndekọ gị na ekwentị a.',
-  'profile.signedInAs': 'Ị banyela dị ka', 'profile.keptOnline': 'A na-edebe ndekọ gị maka gị n’ịntanetị.', 'profile.signOut': 'Pụọ',
+  'profile.signedInAs': 'Ị banyela dị ka', 'profile.keptOnline': 'A na-edebe ndekọ gị maka gị n’ịntanetị.', 'profile.signOut': 'Pụọ', 'profile.delete': 'Hichapụ akaụntụ', 'profile.deleteWarn': 'Nke a ga-ehichapụ akaụntụ gị na ndekọ a na-edebe gị n’ịntanetị. Egwuregwu gị dị na ekwentị a ga-anọgide. Enweghị ike ịmegharị ya.', 'profile.deleteConfirm': 'Ee, hichapụ akaụntụ m',
   'profile.saveProgress': 'Chekwaa ọganihu gị', 'profile.editName': 'Gbanwee aha', 'profile.yourName': 'Aha gị',
   'color.#0B6B3A': 'Akwụkwọ ndụ', 'color.#D4468B': 'Pink', 'color.#F28C28': 'Oroma', 'color.#7EC8E3': 'Ndụ-ojii ikuku', 'color.#2D4F9E': 'Ndụ-ojii', 'color.#D9342B': 'Uhie',
 

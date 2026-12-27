@@ -42,7 +42,7 @@ export const ha: Dict = {
   'profile.byGame': 'Ta wasa', 'profile.gameLine': '{wins} nasara cikin {games}',
   'profile.token': 'Launi', 'profile.tokenAria': 'Launin ka', 'profile.tokenNote': 'Za a yi amfani da shi a wasanni sababbi, a wannan wayar da kuma ta intanet.',
   'profile.savedHere': 'An ajiye bayanan wasanka a wannan wayar.',
-  'profile.signedInAs': 'Ka shiga a matsayin', 'profile.keptOnline': 'Ana adana maka bayanan wasanka ta intanet.', 'profile.signOut': 'Fita',
+  'profile.signedInAs': 'Ka shiga a matsayin', 'profile.keptOnline': 'Ana adana maka bayanan wasanka ta intanet.', 'profile.signOut': 'Fita', 'profile.delete': 'Share asusu', 'profile.deleteWarn': 'Wannan zai share asusunka da bayanan da ake adana maka ta intanet. Wasanninka da ke wannan wayar za su tsaya. Ba za a iya mayar da shi ba.', 'profile.deleteConfirm': 'Eh, share asusuna',
   'profile.saveProgress': 'Ajiye ci gabanka', 'profile.editName': 'Canja suna', 'profile.yourName': 'Sunanka',
   'color.#0B6B3A': 'Kore', 'color.#D4468B': 'Ruwan hoda', 'color.#F28C28': 'Lemu', 'color.#7EC8E3': 'Shuɗin sama', 'color.#2D4F9E': 'Shuɗi', 'color.#D9342B': 'Ja',
 

@@ -42,7 +42,7 @@ export const pcm: Dict = {
   'profile.byGame': 'By game', 'profile.gameLine': '{wins} win for {games}',
   'profile.token': 'Colour', 'profile.tokenAria': 'Your colour', 'profile.tokenNote': 'Dem go use am for you for new games, for dis phone and online.',
   'profile.savedHere': 'Dem save your record for dis phone.',
-  'profile.signedInAs': 'You don sign in as', 'profile.keptOnline': 'Dem dey keep your record for you online.', 'profile.signOut': 'Sign out',
+  'profile.signedInAs': 'You don sign in as', 'profile.keptOnline': 'Dem dey keep your record for you online.', 'profile.signOut': 'Sign out', 'profile.delete': 'Delete account', 'profile.deleteWarn': 'E go delete your account and the record wey dem dey keep for you online. Your games for this phone go still dey. You no fit undo am.', 'profile.deleteConfirm': 'Yes, delete my account',
   'profile.saveProgress': 'Save your progress', 'profile.editName': 'Change name', 'profile.yourName': 'Your name',
   'color.#0B6B3A': 'Green', 'color.#D4468B': 'Pink', 'color.#F28C28': 'Orange', 'color.#7EC8E3': 'Sky blue', 'color.#2D4F9E': 'Blue', 'color.#D9342B': 'Red',
 

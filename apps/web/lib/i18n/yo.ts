@@ -42,7 +42,7 @@ export const yo: Dict = {
   'profile.byGame': 'Ní ìṣeré kọ̀ọ̀kan', 'profile.gameLine': '{wins} ìṣẹ́gun nínú {games}',
   'profile.token': 'Àwọ̀', 'profile.tokenAria': 'Àwọ̀ rẹ', 'profile.tokenNote': 'A máa lò ó fún ọ nínú ìṣeré tuntun, lórí fóònù yìí àti lórí íńtánẹ́ẹ̀tì.',
   'profile.savedHere': 'A fi ìkọsílẹ̀ rẹ pamọ́ sórí fóònù yìí.',
-  'profile.signedInAs': 'O ti wọlé gẹ́gẹ́ bí', 'profile.keptOnline': 'A ń pa ìkọsílẹ̀ rẹ mọ́ fún ọ lórí íńtánẹ́ẹ̀tì.', 'profile.signOut': 'Jáde',
+  'profile.signedInAs': 'O ti wọlé gẹ́gẹ́ bí', 'profile.keptOnline': 'A ń pa ìkọsílẹ̀ rẹ mọ́ fún ọ lórí íńtánẹ́ẹ̀tì.', 'profile.signOut': 'Jáde', 'profile.delete': 'Pa àkántì rẹ rẹ́', 'profile.deleteWarn': 'Èyí máa pa àkántì rẹ rẹ́ àti ìkọsílẹ̀ rẹ tí a ń pa mọ́ lórí íńtánẹ́ẹ̀tì. Àwọn eré rẹ lórí fóònù yìí kò ní lọ. A kò lè dá a padà.', 'profile.deleteConfirm': 'Bẹ́ẹ̀ ni, pa àkántì mi rẹ́',
   'profile.saveProgress': 'Fi ìtẹ̀síwájú rẹ pamọ́', 'profile.editName': 'Yí orúkọ padà', 'profile.yourName': 'Orúkọ rẹ',
   'color.#0B6B3A': 'Àwọ̀ ewé', 'color.#D4468B': 'Pọ́ńkì', 'color.#F28C28': 'Ọsàn', 'color.#7EC8E3': 'Búlúù ojú ọ̀run', 'color.#2D4F9E': 'Búlúù', 'color.#D9342B': 'Pupa',
 

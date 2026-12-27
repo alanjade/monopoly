@@ -99,6 +99,26 @@ export async function freshAuth(): Promise<AuthSession | null> {
 
 function signOutLocal(): void { try { window.localStorage.removeItem(KEY); } catch { /* ignore */ } }
 
+/**
+ * Delete the signed-in player's account and everything kept for it online (profile, daily counts, ad rewards) through the
+ * `delete_my_account` SQL function (docs/supabase.sql). The record on this phone stays. Throws an AuthError when it did not happen.
+ */
+export async function deleteAccount(): Promise<void> {
+  const c = config();
+  const s = await freshAuth();
+  if (!c || !s) throw new AuthError('You are not signed in.', 'auth.failed');
+  let res: Response;
+  try {
+    res = await fetch(`${c.url}/rest/v1/rpc/delete_my_account`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: c.key, authorization: `Bearer ${s.accessToken}` },
+      body: '{}',
+    });
+  } catch { throw new AuthError('Could not reach the server. Check your data and try again.', 'auth.network'); }
+  if (!res.ok) throw res.status >= 500 ? new AuthError('The server had a problem. Try again in a moment.', 'auth.server') : new AuthError('That did not work. Check it and try again.', 'auth.failed');
+  signOutLocal();
+}
+
 export async function signOut(): Promise<void> {
   const s = loadAuth();
   signOutLocal();

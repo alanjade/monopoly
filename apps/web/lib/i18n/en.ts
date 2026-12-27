@@ -40,7 +40,7 @@ export const en = {
   'profile.byGame': 'By game', 'profile.gameLine': '{wins} won of {games}',
   'profile.token': 'Colour', 'profile.tokenAria': 'Your colour', 'profile.tokenNote': 'Used for you in new games, on this phone and online.',
   'profile.savedHere': 'Your record is saved on this phone.',
-  'profile.signedInAs': 'Signed in as', 'profile.keptOnline': 'Your record is kept for you online.', 'profile.signOut': 'Sign out',
+  'profile.signedInAs': 'Signed in as', 'profile.keptOnline': 'Your record is kept for you online.', 'profile.signOut': 'Sign out', 'profile.delete': 'Delete account', 'profile.deleteWarn': 'This deletes your account and the record kept for you online. Your games on this phone stay. It cannot be undone.', 'profile.deleteConfirm': 'Yes, delete my account',
   'profile.saveProgress': 'Save your progress', 'profile.editName': 'Edit name', 'profile.yourName': 'Your name',
   'color.#0B6B3A': 'Green', 'color.#D4468B': 'Pink', 'color.#F28C28': 'Orange', 'color.#7EC8E3': 'Sky blue', 'color.#2D4F9E': 'Blue', 'color.#D9342B': 'Red',
 

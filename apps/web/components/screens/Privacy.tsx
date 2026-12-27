@@ -59,7 +59,7 @@ export function PrivacyPage() {
           <li>your profile: name, token colour, number of games and wins, and your record in each game;</li>
           <li>how many online games you have finished each day, and any bonus games you earned by watching an ad.</li>
         </UL>
-        <P>We use this to keep your profile when you change phone, and to apply the daily limit on online games. Signing out does not delete it; see “Your choices” below.</P>
+        <P>We use this to keep your profile when you change phone, and to apply the daily limit on online games. Signing out does not delete it; you can delete the account from your Profile, see “Your choices and rights” below.</P>
       </Section>
 
       <Section title="Anonymous usage statistics (optional)">
@@ -107,7 +107,7 @@ export function PrivacyPage() {
 
       <Section title="Your choices and rights">
         <P>You can use the app without an account, switch usage sharing off in Settings, skip the rewarded ads, and clear the data on your phone at any time.</P>
-        <P>Under the Nigeria Data Protection Act 2023 (and similar laws where you live) you can ask to see the personal data we hold about you, have it corrected or deleted, withdraw your consent, or object to how it is used. To delete your account and its profile, write to us from the email address you signed in with; deleting the account also deletes its games, daily counts and ad-reward records. You can also complain to the Nigeria Data Protection Commission.</P>
+        <P>Under the Nigeria Data Protection Act 2023 (and similar laws where you live) you can ask to see the personal data we hold about you, have it corrected or deleted, withdraw your consent, or object to how it is used. To delete your account and its profile, open Profile in the app and tap “Delete account” (or write to us from the email address you signed in with). Deleting the account also deletes its profile, daily counts and ad-reward records, and does not touch what is saved on your phone. You can also complain to the Nigeria Data Protection Commission.</P>
       </Section>
 
       <Section title="Children">

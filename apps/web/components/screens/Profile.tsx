@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PLAYER_COLORS } from '@lagos/engine';
-import { authConfigured, loadAuth, signOut } from '@/lib/auth';
+import { AuthError, authConfigured, deleteAccount, loadAuth, signOut } from '@/lib/auth';
 import type { Key } from '@/lib/i18n';
 import type { AuthSession } from '@/lib/auth';
 import { pushSoon, syncProfile } from '@/lib/cloud';
@@ -55,6 +55,8 @@ export function ProfileScreen() {
   const [editing, setEditing] = useState<string | null>(null); // the draft while the name is being edited
   const [auth, setAuth] = useState<AuthSession | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [deleting, setDeleting] = useState<'ask' | 'busy' | null>(null); // Delete account: asked to confirm, or waiting for the server
+  const [deleteError, setDeleteError] = useState<Key | null>(null);
   useEffect(() => {
     setName(loadName()); setP(loadProfile()); setAuth(loadAuth()); setStats(statsOf(loadHistory()));
     // Signed in: bring the record up to date with the cloud (a bigger record on another phone shows up here).
@@ -124,6 +126,22 @@ export function ProfileScreen() {
           </div>
         )
         : <Link href="/signin" className="btn ghost">{t('profile.saveProgress')}</Link>)}
+      {authConfigured() && auth && (deleting === null
+        ? <button className="link" style={{ alignSelf: 'center', background: 'none', border: 0, color: '#D9342B', fontSize: 13, padding: 8, cursor: 'pointer' }} onClick={() => { setDeleteError(null); setDeleting('ask'); }}>{t('profile.delete')}</button>
+        : (
+          <div className="card" role="alertdialog" aria-label={t('profile.delete')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span style={{ fontSize: 13 }}>{t('profile.deleteWarn')}</span>
+            {deleteError && <span role="alert" style={{ fontSize: 13, color: '#D9342B' }}>{t(deleteError)}</span>}
+            <div className="btns">
+              <button className="btn ghost" disabled={deleting === 'busy'} onClick={() => setDeleting(null)}>{t('common.cancel')}</button>
+              <button className="btn" disabled={deleting === 'busy'} style={{ background: '#D9342B', color: '#fff' }}
+                onClick={() => {
+                  setDeleting('busy'); setDeleteError(null);
+                  deleteAccount().then(() => { setAuth(null); setDeleting(null); }, (e: unknown) => { setDeleteError(e instanceof AuthError ? e.key : 'auth.failed'); setDeleting('ask'); });
+                }}>{t('profile.deleteConfirm')}</button>
+            </div>
+          </div>
+        ))}
 
       {editing === null ? (
         <div className="btns spacer">

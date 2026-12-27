@@ -102,3 +102,17 @@ grant execute on function public.games_status(uuid, date) to service_role;
 grant execute on function public.bump_finished(uuid, date) to service_role;
 grant execute on function public.grant_bonus(uuid, date) to service_role;
 grant execute on function public.grant_ad_bonus(uuid, date, text, integer) to service_role;
+
+-- ---------------------------------------------------------------------------------------------------
+-- Delete my account (Profile > Delete account). A signed-in player deletes their own sign-in; the profile, daily counts and ad
+-- rewards go with it (on delete cascade above). Only `authenticated` may call it, and it can only ever remove the caller.
+-- ---------------------------------------------------------------------------------------------------
+
+create or replace function public.delete_my_account()
+returns void
+language sql security definer set search_path = ''
+as $$
+  delete from auth.users where id = (select auth.uid());
+$$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
