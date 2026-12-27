@@ -18,6 +18,8 @@ describe('Android app download link', () => {
     expect(canOfferApk({ navigator: { userAgent: ANDROID }, Capacitor: { isNativePlatform: () => true } })).toBe(false);
     expect(canOfferApk({ navigator: { userAgent: ANDROID }, matchMedia: () => ({ matches: true }) })).toBe(false);
     expect(canOfferApk({ navigator: { userAgent: IPHONE } })).toBe(false);
+    // The app's own pages from the phone's server: no Capacitor bridge, only the user agent says so.
+    expect(canOfferApk({ navigator: { userAgent: `${ANDROID} DiceNCardsApp` } })).toBe(false);
   });
   it('points at the android-latest release unless NEXT_PUBLIC_APK_URL says otherwise', () => {
     expect(apkUrl()).toMatch(/\/releases\/download\/android-latest\/dicencards\.apk$/);

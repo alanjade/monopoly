@@ -94,6 +94,7 @@
 - [ ] Ads: a way for the Android app to reach the online rooms (today its limit screen never shows), a device test of the AdMob plugin calls, and a consent banner for personalised AdSense
 - [ ] Limit: a paid no-limits option (Paystack or Flutterwave). Until then the ad button says ads are not available
 - [ ] Limit: sponsored squares and branded cards for Lagos brands (the idea with the most upside)
+- [x] Android app no longer shows "Get the Android app": the app adds `DiceNCardsApp` to its user agent (`appendUserAgent`), so pages from the phone's server know they are inside it even without the Capacitor bridge. Needs a new APK; check on a phone
 
 ## Ludo
 - [x] UI first: `/ludo` screen (SVG board, dice, four player pills, glowing movable pieces, win overlay), Home button, strings in all five languages. The yo/ig/ha/pcm strings are my drafts: have a native speaker check them.

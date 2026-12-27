@@ -17,7 +17,9 @@ const cap = (): CapacitorGlobal | undefined => (typeof window === 'undefined' ? 
 /** Google's own test rewarded unit: safe to ship by mistake (it shows test ads and pays nothing). Set the real one in NEXT_PUBLIC_ADMOB_REWARDED_ID. */
 const TEST_REWARDED_UNIT = 'ca-app-pub-3940256099942544/5224354917';
 
-export const isNativeApp = (): boolean => !!cap()?.isNativePlatform?.();
+/** The app adds this to its user agent (android-app/capacitor.config.json). Pages served by the phone's own server may get no Capacitor bridge, but keep the user agent. */
+export const APP_UA = 'DiceNCardsApp';
+export const isNativeApp = (): boolean => !!cap()?.isNativePlatform?.() || (typeof navigator !== 'undefined' && navigator.userAgent.includes(APP_UA));
 export const rewardedAdAvailable = (): boolean => isNativeApp() && !!cap()?.Plugins?.AdMob;
 
 /** Show one rewarded ad. 'earned' means the player watched it to the end; the server still has to confirm it. */
