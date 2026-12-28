@@ -5,7 +5,7 @@ import { canAct, clone, createGame, reduce, resign } from './engine';
 import type { GameOptions } from './engine';
 import { botAction, playBots, waitingFor } from './bots';
 import type { BotLevel } from './bots';
-import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setDraughtsMode, cleanDraughtsMode, setDraughtsRules, cleanDraughtsRules, setWhotRules, takeBack, takeover, toPublic } from './lobby';
+import { IDLE_MS, LobbyError, MISSED_TURNS_LIMIT, maxOf, assertCanStart, botSeats, disconnect, earliest, emptyLobby, expire, holdLeft, join, listing, nextDeadline, recordActivity, recordMiss, setReady, setSetup, setDraughtsMode, setTicTacToeMode, cleanDraughtsMode, setDraughtsRules, cleanDraughtsRules, setWhotRules, takeBack, takeover, toPublic } from './lobby';
 import type { GameKind, LobbyData, Member, RegistryEntry } from './lobby';
 import type { ClientMsg, RoomSeat, ServerMsg } from './protocol';
 import { slimState } from './saver';
@@ -16,6 +16,7 @@ import * as ludo from './ludo';
 import * as draughts from './draughts';
 import * as whot from './whot';
 import * as ayo from './ayo';
+import * as tictactoe from './tictactoe';
 import * as snakes from './snakes';
 
 /** Where a room keeps things. A Durable Object's storage fits this as it is; a phone or laptop host can use memory or a file. */
@@ -57,6 +58,7 @@ export interface RoomIO {
   whotRoundMs?: number;
   /** Test override: how long a person has for each Ayò move (ms). */
   ayoMoveMs?: number;
+  tttMoveMs?: number;
   /** Test override: how long a person has for each Snakes and Ladders roll (ms). */
   snakesMoveMs?: number;
   /** The daily limit on finished online games. Left out, the room has no limit and counts nothing. */
@@ -107,6 +109,9 @@ const WHOT_BOT_PAUSE = 1.5;
 
 /** Ayò: how long a person has for each move. */
 const AYO_MOVE_MS = 60_000;
+const TTT_MOVE_MS = 30_000;
+const TTT_BOT_PAUSE = 2;
+const TTT_LEVEL: Record<BotLevel, tictactoe.Level> = { cautious: 'easy', balanced: 'medium', aggressive: 'hard' };
 /** Bot steps an Ayò bot waits, so the other phone can finish dropping the seeds of the last move. */
 const AYO_BOT_PAUSE = 4;
 /** The Ayò level a seat's bot plays at. */
@@ -523,6 +528,106 @@ export class RoomCore {
     await this.broadcast(l);
   }
 
+  /* ---------- Tic-tac-toe ---------- */
+
+  private tttMember(l: LobbyData, seatIds: number[], g: tictactoe.TicTacToe): Member | undefined {
+    return l.members.find((m) => m.id === seatIds[g.turn]);
+  }
+
+  private async tttTurnNo(): Promise<number> { return (await this.io.storage.get<number>('xturnNo')) ?? 0; }
+
+  /** What the Tic-tac-toe game is waiting for next: a bot's move, or a person's clock. */
+  private tttDue(l: LobbyData, g: tictactoe.TicTacToe, seatIds: number[], turnNo: number): { key: string; ms: number; kind: 'bot' | 'turn' } | null {
+    if (g.winner !== null || g.draw) return null;
+    const key = `${turnNo}`;
+    const who = this.tttMember(l, seatIds, g);
+    if (who?.bot) return { key, ms: this.botStepMs() * TTT_BOT_PAUSE, kind: 'bot' };
+    if (who && !who.connected) return null; // away: the 5 minute seat hold applies instead
+    return { key, ms: this.io.tttMoveMs ?? TTT_MOVE_MS, kind: 'turn' };
+  }
+
+  private async tttDeadline(l: LobbyData): Promise<number | null> {
+    const g = await this.io.storage.get<tictactoe.TicTacToe>('xstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const due = g ? this.tttDue(l, g, seatIds, await this.tttTurnNo()) : null;
+    if (!due) { await this.io.storage.delete('xoAt'); return null; }
+    const cur = await this.io.storage.get<{ key: string; at: number }>('xoAt');
+    if (cur?.key === due.key) return cur.at;
+    const at = Date.now() + due.ms;
+    await this.io.storage.put('xoAt', { key: due.key, at });
+    return at;
+  }
+
+  private async putTtt(next: tictactoe.TicTacToe): Promise<void> {
+    await this.io.storage.put({ xstate: next, xturnNo: (await this.tttTurnNo()) + 1 });
+  }
+
+  /** The Tic-tac-toe clock ran out: play a bot's move, or a move for a person who was too slow. */
+  private async playTttDue(l: LobbyData): Promise<void> {
+    const at = await this.io.storage.get<{ key: string; at: number }>('xoAt');
+    if (!at || at.at > Date.now()) return;
+    const g = await this.io.storage.get<tictactoe.TicTacToe>('xstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    const turnNo = await this.tttTurnNo();
+    const due = g ? this.tttDue(l, g, seatIds, turnNo) : null;
+    if (g && due && due.key === at.key) {
+      const who = this.tttMember(l, seatIds, g);
+      const next = tictactoe.play(g, tictactoe.botMove(g, who?.bot ? TTT_LEVEL[who.bot] : 'medium'));
+      // A person who let the clock run out: two turns in a row and a bot takes the seat.
+      if (due.kind === 'turn' && who) { recordMiss(l, who.id, `${turnNo}`); await this.io.storage.put('lobby', l); }
+      await this.putTtt(next);
+    }
+    await this.io.storage.delete('xoAt');
+  }
+
+  /** A move from a player. Anything out of turn or against the rules is refused. */
+  private async tttAct(ws: RoomSocket, l: LobbyData, id: number, msg: Extract<ClientMsg, { t: 'xmove' }>): Promise<void> {
+    const g = await this.io.storage.get<tictactoe.TicTacToe>('xstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g) throw new LobbyError('started', 'The game has not started.');
+    const seat = seatIds.indexOf(id);
+    if (seat < 0 || g.winner !== null || g.draw || g.turn !== seat) { this.send(ws, { t: 'error', code: 'not_your_turn', message: 'Not your turn' }); return; }
+    const next = tictactoe.play(g, msg.cell);
+    if (next === g) { this.send(ws, { t: 'error', code: 'bad_request', message: 'That move is not allowed.' }); return; }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.putTtt(next);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
+  /** Once every person at the table has asked (bots always agree) a new game starts, sides swapped. */
+  private async tttRematch(ws: RoomSocket, l: LobbyData, id: number): Promise<void> {
+    const g = await this.io.storage.get<tictactoe.TicTacToe>('xstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g || (g.winner === null && !g.draw) || !seatIds.includes(id)) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is no finished game to play again.' }); return; }
+    const gate = this.io.gate;
+    const userId = l.members.find((m) => m.id === id)?.userId;
+    if (gate && userId) {
+      try {
+        const v = await gate.check(userId);
+        if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit, game: l.game ?? 'monopoly' }); return; }
+      } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
+    }
+    const asked = (await this.io.storage.get<number[]>('xrematch')) ?? [];
+    if (!asked.includes(id)) asked.push(id);
+    if (seatIds.every((sid) => asked.includes(sid) || l.members.find((m) => m.id === sid)?.bot)) {
+      this.metric('room_rematch', { game: 'tictactoe', players: seatIds.length });
+      await this.settle(); // the game that just ended is counted before the next begins
+      const users: Record<number, string> = {};
+      for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+      await this.io.storage.put({ xstate: tictactoe.newGame(g.mode), seatIds: [...seatIds].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.delete('xrematch');
+      await this.io.storage.delete('xoAt');
+    } else {
+      await this.io.storage.put('xrematch', asked);
+    }
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
   /* ---------- Snakes and Ladders ---------- */
 
   private snakesMember(l: LobbyData, seatIds: number[], g: snakes.Snakes): Member | undefined {
@@ -747,7 +852,7 @@ export class RoomCore {
   private async schedule(l: LobbyData, closing?: RoomSocket): Promise<void> {
     const open = this.io.sockets().filter((s) => s !== closing).length;
     const last = (await this.io.storage.get<number>('lastActive')) ?? Date.now();
-    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l), await this.whotDeadline(l), await this.ayoDeadline(l), await this.snakesDeadline(l), (await this.io.storage.get<number>('matchAt')) ?? null);
+    const d = earliest(nextDeadline(l), open === 0 ? last + this.idleMs() : null, await this.gameDeadline(), await this.botDeadline(l), await this.ludoDeadline(l), await this.draughtsDeadline(l), await this.whotDeadline(l), await this.ayoDeadline(l), await this.tttDeadline(l), await this.snakesDeadline(l), (await this.io.storage.get<number>('matchAt')) ?? null);
     if (d === null) await this.io.storage.deleteAlarm(); else await this.io.storage.setAlarm(Math.max(d, Date.now() + 1));
   }
 
@@ -767,6 +872,7 @@ export class RoomCore {
     await this.playDraughtsDue(l);
     await this.playWhotDue(l);
     await this.playAyoDue(l);
+    await this.playTttDue(l);
     await this.playSnakesDue(l);
     await this.playMatchDue(l);
     await this.schedule(l);
@@ -841,6 +947,14 @@ export class RoomCore {
       if (g.winner !== null || g.draw) await this.settle();
       return;
     }
+    if (l.game === 'tictactoe') {
+      const g = await this.io.storage.get<tictactoe.TicTacToe>('xstate');
+      if (!g) return;
+      const asked = (await this.io.storage.get<number[]>('xrematch')) ?? [];
+      this.everyone({ t: 'xstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
+      if (g.winner !== null || g.draw) await this.settle();
+      return;
+    }
     if (l.game === 'whot') {
       const g = await this.io.storage.get<whot.Whot>('wstate');
       if (!g) return;
@@ -878,7 +992,7 @@ export class RoomCore {
       if (id === null) { this.send(ws, { t: 'error', code: 'bad_request', message: 'Say hello first.' }); return; }
       const l = await this.lobby();
       // The tournament decides what is played and when.
-      if (['start', 'setup', 'dmode', 'drules', 'wrules', 'rematch'].includes(msg.t) && (await this.match())) return;
+      if (['start', 'setup', 'xmode', 'dmode', 'drules', 'wrules', 'rematch'].includes(msg.t) && (await this.match())) return;
 
       if (msg.t === 'leave') {
         if (l.started) return;
@@ -889,6 +1003,10 @@ export class RoomCore {
         await this.broadcast(l);
       } else if (msg.t === 'setup') {
         setSetup(l, id, msg.setup);
+        await this.io.storage.put('lobby', l);
+        await this.broadcast(l);
+      } else if (msg.t === 'xmode') {
+        setTicTacToeMode(l, id, msg.mode);
         await this.io.storage.put('lobby', l);
         await this.broadcast(l);
       } else if (msg.t === 'dmode') {
@@ -950,6 +1068,17 @@ export class RoomCore {
           // The server's seed decides who moves first, so it is not always the host.
           const ids = l.members.map((m) => m.id);
           await this.io.storage.put({ lobby: l, astate: ayo.newGame(), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+          await this.schedule(l);
+          await this.broadcast(l);
+          return;
+        }
+        if (l.game === 'tictactoe') {
+          l.started = true;
+          const users: Record<number, string> = {};
+          for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+          // The server's seed decides who moves first, so it is not always the host.
+          const ids = l.members.map((m) => m.id);
+          await this.io.storage.put({ lobby: l, xstate: tictactoe.newGame(tictactoe.cleanMode(l.tictactoe)), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: { users, counted: [] } satisfies Ledger });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -1020,6 +1149,20 @@ export class RoomCore {
         const seat = seatIds.indexOf(id);
         if (!g || seat < 0) throw new LobbyError('started', 'The game has not started.');
         await this.io.storage.put('astate', ayo.resign(g, seat as ayo.Side));
+        await this.settle([id]);
+        await this.schedule(l);
+        await this.broadcast(l);
+      } else if (msg.t === 'xmove') {
+        if (l.game !== 'tictactoe') throw new Error('This is not a Tic-tac-toe room.');
+        await this.tttAct(ws, l, id, msg);
+      } else if (msg.t === 'rematch' && l.game === 'tictactoe') {
+        await this.tttRematch(ws, l, id);
+      } else if (msg.t === 'resign' && l.game === 'tictactoe') {
+        const g = await this.io.storage.get<tictactoe.TicTacToe>('xstate');
+        const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+        const seat = seatIds.indexOf(id);
+        if (!g || seat < 0) throw new LobbyError('started', 'The game has not started.');
+        await this.io.storage.put('xstate', tictactoe.resign(g, seat as tictactoe.Side));
         await this.settle([id]);
         await this.schedule(l);
         await this.broadcast(l);
@@ -1199,7 +1342,7 @@ export class RoomCore {
       throw e;
     }
     if (joined && userId) member.userId = userId;
-    if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : msg.game === 'draughts' ? 'draughts' : msg.game === 'whot' ? 'whot' : msg.game === 'ayo' ? 'ayo' : msg.game === 'snakes' ? 'snakes' : 'monopoly'; } // the room maker decides
+    if (l.members.length === 1 && msg.create === true) { l.public = msg.public === true; l.game = msg.game === 'ludo' ? 'ludo' : msg.game === 'draughts' ? 'draughts' : msg.game === 'whot' ? 'whot' : msg.game === 'ayo' ? 'ayo' : msg.game === 'snakes' ? 'snakes' : msg.game === 'tictactoe' ? 'tictactoe' : 'monopoly'; } // the room maker decides
     ws.attach({ id: member.id, saver: msg.saver === true });
     await this.io.storage.put('lobby', l);
     if (match && !l.started && member.userId) {
@@ -1243,6 +1386,7 @@ export class RoomCore {
     if (l.game === 'draughts') { const g = await this.io.storage.get<draughts.Draughts>('dstate'); return !!g && (g.winner !== null || g.draw); }
     if (l.game === 'snakes') { const g = await this.io.storage.get<snakes.Snakes>('sstate'); return !!g && g.winner !== null; }
     if (l.game === 'ayo') { const g = await this.io.storage.get<ayo.Ayo>('astate'); return !!g && (g.winner !== null || g.draw); }
+    if (l.game === 'tictactoe') { const g = await this.io.storage.get<tictactoe.TicTacToe>('xstate'); return !!g && (g.winner !== null || g.draw); }
     if (l.game === 'whot') { const g = await this.io.storage.get<whot.Whot>('wstate'); return !!g && g.winner !== null; }
     return (await this.io.storage.get<GameState>('state'))?.phase === 'over';
   }
@@ -1254,7 +1398,7 @@ export class RoomCore {
     if (!l.members.some((m) => m.id === l.hostId)) l.hostId = l.members[0]?.id ?? null;
     for (const m of l.members) { m.bot = null; m.missed = 0; m.missedTurn = undefined; m.offlineSince = null; m.ready = m.id === l.hostId; }
     l.started = false;
-    for (const key of ['state', 'lstate', 'lturnNo', 'dstate', 'wstate', 'seatIds', 'ledger', 'chat', 'due', 'botAt', 'ludoAt', 'draughtsAt', 'whotAt', 'drematch', 'wrematch', 'astate', 'aturnNo', 'ayoAt', 'arematch', 'sstate', 'sturnNo', 'snakesAt', 'srematch']) await this.io.storage.delete(key);
+    for (const key of ['state', 'lstate', 'lturnNo', 'dstate', 'wstate', 'seatIds', 'ledger', 'chat', 'due', 'botAt', 'ludoAt', 'draughtsAt', 'whotAt', 'drematch', 'wrematch', 'astate', 'aturnNo', 'ayoAt', 'arematch', 'sstate', 'sturnNo', 'snakesAt', 'srematch', 'xstate', 'xturnNo', 'xoAt', 'xrematch']) await this.io.storage.delete(key);
     await this.io.storage.put('lobby', l);
   }
 

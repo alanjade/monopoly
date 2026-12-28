@@ -12,7 +12,7 @@ function Inner() {
   const raw = params.get('code') ?? '';
   const code = raw.toUpperCase();
   const g = params.get('game');
-  const game = g === 'ludo' ? 'ludo' : g === 'draughts' ? 'draughts' : g === 'whot' ? 'whot' : g === 'ayo' ? 'ayo' : g === 'snakes' ? 'snakes' : 'monopoly';
+  const game = g === 'ludo' ? 'ludo' : g === 'draughts' ? 'draughts' : g === 'whot' ? 'whot' : g === 'ayo' ? 'ayo' : g === 'snakes' ? 'snakes' : g === 'tictactoe' ? 'tictactoe' : 'monopoly';
   if (!isCode(code)) return <RoomProblem error={{ t: 'error', code: 'not_found', message: 'Not found' }} code={raw.slice(0, 6)} game={game} />;
   const isNew = params.get('new') === '1';
   return <RoomView code={code} create={isNew} listed={isNew && params.get('public') === '1'} game={game} />;

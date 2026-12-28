@@ -722,6 +722,7 @@ export const en = {
   "snakes.ev.ladder": "{name} rolled {die} and climbed to {to}.",
   "snakes.ev.snake": "{name} rolled {die} and slid down to {to}.",
   "snakes.ev.stay": "{name} rolled {die}, too high to move.",
+  "online.gameTictactoe": "Tic-tac-toe",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Get three in a row",
   "ttt.mode": "Game mode",

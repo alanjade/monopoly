@@ -1,10 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { tictactoe as ttt } from '@lagos/engine';
 import { NAME_MAX, loadName } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
+import { trackStart } from '@/lib/analytics';
+import { recordGame } from '@/lib/profile';
+import { pushSoon } from '@/lib/cloud';
+import { TicTacToeBoard } from './TicTacToeBoard';
 
 const BOT_MS = 600;
 const LEVELS = ['easy', 'medium', 'hard'] as const;
@@ -33,9 +37,15 @@ export default function TicTacToeGame() {
     return () => clearTimeout(id);
   }, [g, playing, over, mine, level]);
 
-  const start = () => { setG(ttt.newGame(mode)); setPlaying(true); };
-  const size = ttt.sizeOf(g.mode);
-  const gone = ttt.fading(g);
+  // A finished game against the bot goes on the profile once.
+  const gameKey = useRef('');
+  useEffect(() => {
+    if (!playing || !over || vs !== 'bot') return;
+    gameKey.current ||= `tictactoe:${Date.now()}`;
+    if (recordGame(gameKey.current, g.winner === 0, 'tictactoe')) pushSoon();
+  }, [playing, over]);
+
+  const start = () => { gameKey.current = ''; if (vs === 'bot') trackStart('tictactoe', { vs: 'bot', players: 2 }); setG(ttt.newGame(mode)); setPlaying(true); };
   const name = (side: ttt.Side) => names[side].trim() || MARKS[side];
 
   if (!playing) {
@@ -66,6 +76,8 @@ export default function TicTacToeGame() {
         )}
         <div className="btns spacer" style={{ flexDirection: 'column' }}>
           <button className="btn orange" onClick={start}>{t('draughts.start')}</button>
+          <Link href="/online#tictactoe" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
+          <Link href="/host?game=tictactoe" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
           <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
         </div>
       </main>
@@ -81,14 +93,7 @@ export default function TicTacToeGame() {
         <h1>{t('ttt.title')}</h1>
         <button className="btn ghost small" onClick={start}>{t('draughts.new')}</button>
       </header>
-      <div className={size === 5 ? 'ttt-board big' : 'ttt-board'}>
-        {g.cells.map((c, i) => (
-          <button key={i} className={`ttt-cell${g.line?.includes(i) ? ' win' : ''}${gone === i ? ' fading' : ''}`} disabled={!mine || c !== null}
-            aria-label={`${i + 1}${c === null ? '' : ` ${MARKS[c]}`}`} onClick={() => setG(ttt.play(g, i))}>
-            {c === null ? '' : MARKS[c]}
-          </button>
-        ))}
-      </div>
+      <TicTacToeBoard g={g} enabled={mine} onPick={(i) => setG(ttt.play(g, i))} />
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
       {over && <button className="btn orange" onClick={start}>{t('draughts.again')}</button>}
     </main>

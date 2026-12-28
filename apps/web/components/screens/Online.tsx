@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MODES } from '@/lib/draughts';
 import type { Mode as DraughtsMode } from '@/lib/draughts';
 import { ruleLines } from '../DraughtsGame';
+import { tictactoe } from '@lagos/engine';
 import type { GameOptions, LobbySetup, PublicLobby, PublicRoom } from '@lagos/engine';
 import { naira } from '@/lib/geo';
 import { loadSettings } from '@/lib/settings';
@@ -64,7 +65,7 @@ export function OnlineScreen() {
   const [name, setName] = useName();
   const [listed, setListed] = useState(false);
   const [game, setGame] = useState<GameKind>('monopoly');
-  useEffect(() => { if (window.location.hash === '#ludo') setGame('ludo'); else if (window.location.hash === '#draughts') setGame('draughts'); else if (window.location.hash === '#whot') setGame('whot'); else if (window.location.hash === '#ayo') setGame('ayo'); else if (window.location.hash === '#snakes') setGame('snakes'); }, []);
+  useEffect(() => { if (window.location.hash === '#ludo') setGame('ludo'); else if (window.location.hash === '#draughts') setGame('draughts'); else if (window.location.hash === '#whot') setGame('whot'); else if (window.location.hash === '#ayo') setGame('ayo'); else if (window.location.hash === '#snakes') setGame('snakes'); else if (window.location.hash === '#tictactoe') setGame('tictactoe'); }, []);
   // Reached from the Wi-Fi host screen, the same screen makes a local room, so it must not call itself "online".
   const [wifi, setWifi] = useState(false);
   useEffect(() => { setWifi(onWifi()); }, []);
@@ -87,6 +88,7 @@ export function OnlineScreen() {
         <button className="chip" aria-pressed={game === 'whot'} onClick={() => setGame('whot')}>{t('online.gameWhot')}</button>
         <button className="chip" aria-pressed={game === 'ayo'} onClick={() => setGame('ayo')}>{t('online.gameAyo')}</button>
         <button className="chip" aria-pressed={game === 'snakes'} onClick={() => setGame('snakes')}>{t('online.gameSnakes')}</button>
+        <button className="chip" aria-pressed={game === 'tictactoe'} onClick={() => setGame('tictactoe')}>{t('online.gameTictactoe')}</button>
       </div>
       <div className="card">
         <div className="row" style={{ borderBottom: 0, paddingBottom: 0 }}>
@@ -202,7 +204,7 @@ export function PublicRooms({ onJoin }: { onJoin: (code: string) => void }) {
       <div className="card">
         {rooms.map((r) => (
           <div className="row" key={r.code}>
-            <span style={{ flex: 1, fontSize: 15 }}>{r.game === 'ludo' ? `${t('online.gameLudo')} · ` : r.game === 'draughts' ? `${t('online.gameDraughts')} · ` : r.game === 'whot' ? `${t('online.gameWhot')} · ` : r.game === 'ayo' ? `${t('online.gameAyo')} · ` : r.game === 'snakes' ? `${t('online.gameSnakes')} · ` : ''}{t('rooms.of', { host: r.host })}<span className="sub">{t('rooms.count', { players: r.players, max: r.max })}</span></span>
+            <span style={{ flex: 1, fontSize: 15 }}>{r.game === 'ludo' ? `${t('online.gameLudo')} · ` : r.game === 'draughts' ? `${t('online.gameDraughts')} · ` : r.game === 'whot' ? `${t('online.gameWhot')} · ` : r.game === 'ayo' ? `${t('online.gameAyo')} · ` : r.game === 'snakes' ? `${t('online.gameSnakes')} · ` : r.game === 'tictactoe' ? `${t('online.gameTictactoe')} · ` : ''}{t('rooms.of', { host: r.host })}<span className="sub">{t('rooms.count', { players: r.players, max: r.max })}</span></span>
             <button className="btn orange small" onClick={() => onJoin(r.code)}>{t('rooms.join')}</button>
           </div>
         ))}
@@ -240,9 +242,9 @@ export function JoinScreen({ initialCode = '', game = null, from = null }: { ini
   );
 }
 
-export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onWhotRules, onDraughtsMode, onDraughtsRules, onSetup, onLeave }: {
+export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart, onWhotRules, onDraughtsMode, onDraughtsRules, onTicTacToeMode, onSetup, onLeave }: {
   lobby: PublicLobby; me: number; reconnecting: boolean; problem: string | null;
-  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode) => void; onWhotRules?: (r: WhotRules) => void; onSetup?: (s: LobbySetup) => void; onDraughtsMode?: (m: DraughtsMode) => void; onDraughtsRules?: (r: NonNullable<PublicLobby['draughtsRules']>) => void; onLeave: () => void;
+  onReady: (ready: boolean) => void; onStart: (o?: GameOptions, mode?: Mode) => void; onWhotRules?: (r: WhotRules) => void; onSetup?: (s: LobbySetup) => void; onDraughtsMode?: (m: DraughtsMode) => void; onTicTacToeMode?: (m: tictactoe.Mode) => void; onDraughtsRules?: (r: NonNullable<PublicLobby['draughtsRules']>) => void; onLeave: () => void;
 }) {
   const t = useT();
   const mine = lobby.members.find((m) => m.id === me);
@@ -275,7 +277,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
-      <p>{lobby.game === 'ludo' ? t('ludo.title') : lobby.game === 'draughts' ? t('draughts.title') : lobby.game === 'whot' ? t('whot.title') : lobby.game === 'ayo' ? t('ayo.title') : lobby.game === 'snakes' ? t('snakes.title') : 'Lagos Tycoon'}</p>
+      <p>{lobby.game === 'ludo' ? t('ludo.title') : lobby.game === 'draughts' ? t('draughts.title') : lobby.game === 'whot' ? t('whot.title') : lobby.game === 'ayo' ? t('ayo.title') : lobby.game === 'snakes' ? t('snakes.title') : lobby.game === 'tictactoe' ? t('ttt.title') : 'Lagos Tycoon'}</p>
       <h1>{isHost ? t('lobby.host') : t('lobby.wait')}</h1>
       <p>{t('lobby.friends', { n: lobby.members.length, max: lobby.max })}</p>
 
@@ -321,6 +323,18 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
 
       {lobby.game === 'ayo' && (
         <div className="card"><ul className="lg-rules">{RULES.map((k) => <li key={k}>{t(k)}</li>)}</ul></div>
+      )}
+
+      {lobby.game === 'tictactoe' && (
+        <div className="card">
+          <b style={{ fontSize: 13 }}>{t('ttt.mode')}</b>
+          {isHost ? (
+            <div className="ttt-modes" role="group" aria-label={t('ttt.mode')} style={{ marginTop: 8 }}>
+              {tictactoe.MODES.map((m) => <button key={m} className="chip" aria-pressed={(lobby.tictactoe ?? 'classic') === m} onClick={() => onTicTacToeMode?.(m)}>{t(`ttt.${m}` as const)}</button>)}
+            </div>
+          ) : <p>{t(`ttt.${lobby.tictactoe ?? 'classic'}` as const)}</p>}
+          <p>{t(`ttt.r.${lobby.tictactoe ?? 'classic'}` as const)}</p>
+        </div>
       )}
 
       {lobby.game === 'whot' && (
@@ -393,7 +407,7 @@ export function LobbyScreen({ lobby, me, reconnecting, problem, onReady, onStart
       {isHost
         ? <>
             <p style={{ textAlign: 'center' }}>{lobby.members.length < 2 ? t('lobby.needOne') : modeNeedsMore ? t('whot.mode.needs3') : waiting ? t('lobby.waitingFor', { name: waiting.name }) : t('lobby.everyone')}</p>
-            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => (lobby.game === 'draughts' ? onStart() : lobby.game === 'whot' || lobby.game === 'ayo' || lobby.game === 'snakes' ? onStart() : lobby.game === 'ludo' ? onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }, ludoMode) : onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }))}>{t('setup.start')}</button>
+            <button className="btn orange spacer" disabled={!canStart || reconnecting} onClick={() => (lobby.game === 'draughts' ? onStart() : lobby.game === 'whot' || lobby.game === 'ayo' || lobby.game === 'snakes' || lobby.game === 'tictactoe' ? onStart() : lobby.game === 'ludo' ? onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }, ludoMode) : onStart({ startCash: cash, jackpot, auctionOnDecline, buildEvenly, turnSeconds }))}>{t('setup.start')}</button>
           </>
         : <button className="btn orange spacer" aria-pressed={!!mine?.ready} disabled={reconnecting} onClick={() => onReady(!mine?.ready)}>{mine?.ready ? t('lobby.notReady') : t('lobby.imReady')}</button>}
       <button className="link" onClick={onLeave}>{t('lobby.leave')}</button>

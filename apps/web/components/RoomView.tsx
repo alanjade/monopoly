@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Game from './Game';
 import AyoOnline from './AyoOnline';
+import TicTacToeOnline from './TicTacToeOnline';
 import SnakesOnline from './SnakesOnline';
 import DraughtsOnline from './DraughtsOnline';
 import WhotOnline from './WhotOnline';
@@ -85,6 +86,14 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
     const iWon = a.g.winner !== null && a.seats[a.g.winner]?.id === me;
     return <AyoOnline room={a} me={me} problem={room.problem} onMove={room.ayoMove} onRematch={room.ayoRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
+  if (room.tictactoe && me !== null && room.tictactoe.seats.some((s) => s.id === me)) {
+    const a = room.tictactoe;
+    const finished = a.g.winner !== null || a.g.draw;
+    // A finished game counts for whoever won it; giving one up counts as a loss.
+    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'tictactoe')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('tictactoe')); };
+    const iWon = a.g.winner !== null && a.seats[a.g.winner]?.id === me;
+    return <TicTacToeOnline room={a} me={me} problem={room.problem} onMove={room.tictactoeMove} onRematch={room.tictactoeRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
+  }
   if (room.snakes && me !== null && room.snakes.seats.some((s) => s.id === me)) {
     const sn = room.snakes;
     const finished = sn.g.winner !== null;
@@ -109,7 +118,7 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
   }
   if (lobby && me !== null) {
     return <LobbyScreen lobby={lobby} me={me} reconnecting={room.link === 'reconnecting'} problem={room.problem}
-      onReady={room.setReady} onStart={room.start} onWhotRules={room.setWhotRules} onDraughtsMode={room.setDraughtsMode} onDraughtsRules={room.setDraughtsRules} onSetup={room.setSetup}
+      onReady={room.setReady} onStart={room.start} onWhotRules={room.setWhotRules} onDraughtsMode={room.setDraughtsMode} onDraughtsRules={room.setDraughtsRules} onTicTacToeMode={room.setTicTacToeMode} onSetup={room.setSetup}
       onLeave={() => { room.leave(); forgetRoom(code); router.push(onlineHome(room.lobby?.game ?? kind)); }} />;
   }
   return <Connecting code={code} />;

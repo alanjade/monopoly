@@ -26,7 +26,7 @@ beforeEach(() => {
   window.localStorage.setItem('lagos-tycoon:player-name', 'Tunde');
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 204 }));
   setConsent('yes');
-  fake = { me: null, lobby: null, game: null, ludo: null, draughts: null, ayo: null, snakes: null, whot: null, fatal: null, hostNotice: null, limitHit: null, problem: null, reconnecting: false };
+  fake = { me: null, lobby: null, game: null, ludo: null, draughts: null, ayo: null, tictactoe: null, snakes: null, whot: null, fatal: null, hostNotice: null, limitHit: null, problem: null, reconnecting: false };
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); delete process.env.NEXT_PUBLIC_ROOMS_URL; });
 

@@ -5,8 +5,8 @@ import { stopClock } from './play-clock';
 
 /** The player's profile, kept on this phone: name, token colour and their record. Sign-in (saving it across devices) comes later. */
 /** The games that count towards a record. */
-export type GameId = 'tycoon' | 'ludo' | 'whot' | 'draughts' | 'ayo' | 'snakes';
-export const GAME_IDS: readonly GameId[] = ['tycoon', 'ludo', 'whot', 'draughts', 'ayo', 'snakes'];
+export type GameId = 'tycoon' | 'ludo' | 'whot' | 'draughts' | 'ayo' | 'snakes' | 'tictactoe';
+export const GAME_IDS: readonly GameId[] = ['tycoon', 'ludo', 'whot', 'draughts', 'ayo', 'snakes', 'tictactoe'];
 export interface Tally { games: number; wins: number }
 
 export interface Profile {

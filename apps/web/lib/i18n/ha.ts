@@ -724,6 +724,7 @@ export const ha: Dict = {
   "snakes.ev.ladder": "{name} ya jefa {die} ya hau tsani zuwa {to}.",
   "snakes.ev.snake": "{name} ya jefa {die}, maciji ya saukar da shi zuwa {to}.",
   "snakes.ev.stay": "{name} ya jefa {die}, ya yi yawa da zai motsa.",
+  "online.gameTictactoe": "Tic-tac-toe",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Jera uku a layi ɗaya",
   "ttt.mode": "Nau’in wasa",

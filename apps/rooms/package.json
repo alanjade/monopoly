@@ -18,6 +18,7 @@
     "e2e:draughts": "node scripts/draughts.mjs",
     "e2e:whot": "node scripts/whot.mjs",
     "e2e:ayo": "node scripts/ayo.mjs",
+    "e2e:tictactoe": "node scripts/tictactoe.mjs",
     "e2e:tournament": "node scripts/tournament.mjs",
     "e2e:tournament-table": "node scripts/tournament-table.mjs",
     "e2e:tournament-resume": "node scripts/tournament-resume.mjs",

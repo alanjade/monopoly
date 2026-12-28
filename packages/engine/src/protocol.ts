@@ -1,5 +1,6 @@
 import type { Action, GameState } from './types';
 import type { Ayo } from './ayo';
+import type { Mode as TicTacToeMode, TicTacToe } from './tictactoe';
 import type { Snakes } from './snakes';
 import type { Ludo } from './ludo';
 import type { Draughts, Mode } from './draughts';
@@ -12,12 +13,14 @@ import type { LimitInfo } from './gate';
 
 /** Messages a browser sends to a room. */
 export type ClientMsg =
-  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
+  | { t: 'hello'; name: string; color?: string; token?: string; create?: boolean; /** With create: which game the room plays (default Monopoly). */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes' | 'tictactoe'; /** With create: list the room in the public room list. */ public?: boolean; /** Data saver: send me only the newest log lines with each state (see `slimState`). */ saver?: boolean; /** The player's sign-in token (Supabase access token), so the room can count their finished games. Guests send none. */ auth?: string }
   | { t: 'ready'; ready: boolean }
   /** Host only, Whot! rooms: set the house rules before the game starts; everyone in the lobby sees them. */
   | { t: 'wrules'; rules: WhotRules }
   /** Host only, Draughts rooms: pick the mode before the start. */
   | { t: 'dmode'; mode: Mode }
+  | { t: 'xmode'; mode: TicTacToeMode }
+  | { t: 'xmove'; cell: number }
   /** Host only, Draughts rooms: switch the local rules (classic mode) before the start. */
   | { t: 'drules'; rules: DraughtsRules }
   /** Host only, Monopoly and Ludo: set the game settings before the start; everyone in the lobby sees them. */
@@ -69,6 +72,7 @@ export type ServerMsg =
   /** Snakes and Ladders rooms send this instead of `state`. `seats[i]` plays counter `i`. */
   | { t: 'sstate'; g: Snakes; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   /** Ayò rooms send this instead of `state`. `seats[0]` plays side 0 (moves first), `seats[1]` side 1. */
+  | { t: 'xstate'; g: TicTacToe; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   | { t: 'astate'; g: Ayo; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   /** Whot! rooms send this: the game as this player may see it (their own cards, counts for the rest), never the full game. */
   | { t: 'wstate'; v: WhotView; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
@@ -79,4 +83,4 @@ export type ServerMsg =
   /** `limit` comes with code `limit`: the player has used the day's free online games. */
   /** Sent to a signed-in player right after their finished game was counted, when that was the last free one today. The game on their screen is not interrupted. */
   | { t: 'limit'; limit: LimitInfo }
-  | { t: 'error'; code: LobbyErrorCode | 'bad_request' | 'not_your_turn' | 'no_game' | 'not_found' | 'limit' | 'sign_in'; message: string; limit?: LimitInfo; /** With `limit`: the room's game, which a player who joined by code alone does not know. */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes' };
+  | { t: 'error'; code: LobbyErrorCode | 'bad_request' | 'not_your_turn' | 'no_game' | 'not_found' | 'limit' | 'sign_in'; message: string; limit?: LimitInfo; /** With `limit`: the room's game, which a player who joined by code alone does not know. */ game?: 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes' | 'tictactoe' };

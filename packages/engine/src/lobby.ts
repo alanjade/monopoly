@@ -1,3 +1,5 @@
+import { cleanMode } from './tictactoe';
+import type { Mode as TicTacToeMode } from './tictactoe';
 /**
  * Room lobby rules, kept pure so the Durable Object stays thin and these can be unit tested.
  * Members have a stable `id` (never reused in a room). Seats are assigned from the member order when the game starts.
@@ -28,9 +30,9 @@ export interface Member { id: number; name: string; color: string; token: string
   missed?: number; missedTurn?: string;
   /** Who the player is when they joined signed in (Supabase user id). Only the room sees it; `toPublic` leaves it out. */
   userId?: string }
-export type GameKind = 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes';
+export type GameKind = 'monopoly' | 'ludo' | 'draughts' | 'whot' | 'ayo' | 'snakes' | 'tictactoe';
 /** Most players a room of this game seats. */
-export const MAX_BY_GAME: Record<GameKind, number> = { monopoly: MAX_PLAYERS, ludo: 4, draughts: 2, whot: 8, ayo: 2, snakes: 4 };
+export const MAX_BY_GAME: Record<GameKind, number> = { monopoly: MAX_PLAYERS, ludo: 4, draughts: 2, whot: 8, ayo: 2, snakes: 4, tictactoe: 2 };
 export const maxOf = (l: LobbyData): number => MAX_BY_GAME[l.game ?? 'monopoly'];
 
 /** The settings the host picks in a Monopoly or Ludo lobby, shown to everyone in it. */
@@ -48,11 +50,11 @@ export function cleanSetup(raw: unknown): LobbySetup {
   };
 }
 
-export interface LobbyData { /** Absent until the host changes a setting. */ setup?: LobbySetup; /** Whot! rooms: the house rules the host has chosen so far (the classic game when absent). */ whot?: WhotRules; /** Draughts rooms: the mode the host picked (classic when absent). */ draughts?: DraughtsMode; /** Draughts rooms: the local rules the host has switched on. They count in classic mode only. */ draughtsRules?: DraughtsRules; /** Which game this room plays; rooms from before Ludo have none and are Monopoly. */ game?: GameKind; members: Member[]; hostId: number | null; nextId: number; started: boolean; /** Shown in the public room list while it waits for players (chosen by whoever made the room). */ public?: boolean }
+export interface LobbyData { /** Tic-tac-toe rooms: the mode the host picked (classic when absent). */ tictactoe?: TicTacToeMode; /** Absent until the host changes a setting. */ setup?: LobbySetup; /** Whot! rooms: the house rules the host has chosen so far (the classic game when absent). */ whot?: WhotRules; /** Draughts rooms: the mode the host picked (classic when absent). */ draughts?: DraughtsMode; /** Draughts rooms: the local rules the host has switched on. They count in classic mode only. */ draughtsRules?: DraughtsRules; /** Which game this room plays; rooms from before Ludo have none and are Monopoly. */ game?: GameKind; members: Member[]; hostId: number | null; nextId: number; started: boolean; /** Shown in the public room list while it waits for players (chosen by whoever made the room). */ public?: boolean }
 
 /** What clients see. Never includes tokens. */
 export interface PublicMember { id: number; name: string; color: string; ready: boolean; connected: boolean; host: boolean }
-export interface PublicLobby { code: string; /** Monopoly and Ludo. Absent from older servers. */ setup?: LobbySetup; /** Whot! rooms: the house rules for the game, as the host has set them. Absent from older servers: the classic game. */ whot?: WhotRules; /** Draughts rooms: the mode the host picked. Absent from older servers: classic. */ draughts?: DraughtsMode; /** Draughts rooms in classic mode: the local rules. Absent from older servers: none. */ draughtsRules?: DraughtsRules; /** Absent from older servers: Monopoly. */ game?: GameKind; max: number; started: boolean; members: PublicMember[] }
+export interface PublicLobby { code: string; /** Tic-tac-toe rooms only. */ tictactoe?: TicTacToeMode; /** Monopoly and Ludo. Absent from older servers. */ setup?: LobbySetup; /** Whot! rooms: the house rules for the game, as the host has set them. Absent from older servers: the classic game. */ whot?: WhotRules; /** Draughts rooms: the mode the host picked. Absent from older servers: classic. */ draughts?: DraughtsMode; /** Draughts rooms in classic mode: the local rules. Absent from older servers: none. */ draughtsRules?: DraughtsRules; /** Absent from older servers: Monopoly. */ game?: GameKind; max: number; started: boolean; members: PublicMember[] }
 
 export type LobbyErrorCode = 'full' | 'started' | 'not_host' | 'need_players' | 'not_ready' | 'unknown_member';
 export class LobbyError extends Error {
@@ -138,6 +140,13 @@ export function setDraughtsMode(l: LobbyData, byId: number, mode: unknown): void
   l.draughts = cleanDraughtsMode(mode);
 }
 
+/** The host picks the mode of a Tic-tac-toe room, any time before the game starts. */
+export function setTicTacToeMode(l: LobbyData, byId: number, mode: unknown): void {
+  if (byId !== l.hostId) throw new LobbyError('not_host', 'Only the host can do that.');
+  if (l.game !== 'tictactoe' || l.started) return;
+  l.tictactoe = cleanMode(mode);
+}
+
 export interface DraughtsRules { backward: boolean; majority: boolean }
 export const cleanDraughtsRules = (raw: unknown): DraughtsRules => {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<Record<keyof DraughtsRules, unknown>>;
@@ -193,6 +202,7 @@ export function assertCanStart(l: LobbyData, id: number): void {
 
 export const toPublic = (l: LobbyData, code: string): PublicLobby => ({
   code, game: l.game ?? 'monopoly', max: maxOf(l), started: l.started, ...((l.game ?? 'monopoly') === 'monopoly' || l.game === 'ludo' ? { setup: cleanSetup(l.setup) } : {}), ...(l.game === 'whot' ? { whot: cleanRules(l.whot) } : {}), ...(l.game === 'draughts' ? { draughts: cleanDraughtsMode(l.draughts), draughtsRules: cleanDraughtsRules(l.draughtsRules) } : {}),
+  ...(l.game === 'tictactoe' ? { tictactoe: cleanMode(l.tictactoe) } : {}),
   members: l.members.map((m) => ({ id: m.id, name: m.name, color: m.color, ready: m.ready, connected: m.connected, host: m.id === l.hostId })),
 });
 

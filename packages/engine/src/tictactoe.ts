@@ -11,6 +11,10 @@ export interface TicTacToe {
   mode: Mode; cells: (Side | null)[]; turn: Side; winner: Side | null; draw: boolean; line: number[] | null;
   /** Each side's marks, oldest first. */
   marks: [number[], number[]];
+  /** The last cell taken. */
+  last: number | null;
+  /** Set when the game ended because a player gave it up. */
+  resigned?: boolean;
 }
 
 export const sizeOf = (mode: Mode): number => (mode === 'big' ? 5 : 3);
@@ -30,7 +34,7 @@ const BIG = linesFor(5, 4);
 const lines = (mode: Mode) => (mode === 'big' ? BIG : SMALL);
 
 export const newGame = (mode: Mode = 'classic'): TicTacToe => ({
-  mode, cells: Array<Side | null>(sizeOf(mode) ** 2).fill(null), turn: 0, winner: null, draw: false, line: null, marks: [[], []],
+  mode, cells: Array<Side | null>(sizeOf(mode) ** 2).fill(null), turn: 0, winner: null, draw: false, line: null, marks: [[], []], last: null,
 });
 
 export const legalMoves = (g: TicTacToe): number[] =>
@@ -51,13 +55,19 @@ export function play(g: TicTacToe, cell: number): TicTacToe {
   cells[cell] = side;
   const line = lines(g.mode).find((l) => l.every((i) => cells[i] === side)) ?? null;
   return {
-    mode: g.mode, cells, turn: other,
+    mode: g.mode, cells, turn: other, last: cell,
     marks: side === 0 ? [own, g.marks[1]] : [g.marks[0], own],
     winner: line ? (g.mode === 'misere' ? other : side) : null,
     draw: !line && cells.every((c) => c !== null),
     line: line ? [...line] : null,
   };
 }
+
+/** `side` gives the game up. A finished game is returned unchanged. */
+export const resign = (g: TicTacToe, side: Side): TicTacToe =>
+  g.winner !== null || g.draw ? g : { ...g, winner: (1 - side) as Side, resigned: true };
+
+export const cleanMode = (raw: unknown): Mode => MODES.find((m) => m === raw) ?? 'classic';
 
 const WIN = 100_000;
 /** How far ahead hard looks. 9 is the whole of a 3x3 game. */

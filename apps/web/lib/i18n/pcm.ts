@@ -724,6 +724,7 @@ export const pcm: Dict = {
   "snakes.ev.ladder": "{name} throw {die} and climb ladder go {to}.",
   "snakes.ev.snake": "{name} throw {die} and snake carry am come down to {to}.",
   "snakes.ev.stay": "{name} throw {die}, e too much to move.",
+  "online.gameTictactoe": "Tic-tac-toe",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Put three for one line",
   "ttt.mode": "Game type",

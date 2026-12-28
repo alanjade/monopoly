@@ -13,7 +13,7 @@
 export const USAGE_EVENTS = ['app_open', 'screen', 'game_start', 'game_finish', 'room_create', 'room_join', 'invite_share', 'error'] as const;
 export type UsageEventName = (typeof USAGE_EVENTS)[number];
 
-export const USAGE_GAMES = ['tycoon', 'ludo', 'whot', 'draughts', 'ayo', 'snakes'] as const;
+export const USAGE_GAMES = ['tycoon', 'ludo', 'whot', 'draughts', 'ayo', 'snakes', 'tictactoe'] as const;
 export type UsageGame = (typeof USAGE_GAMES)[number];
 
 /** Who the player was playing: a bot, other people on this phone, or other people online. */
@@ -25,7 +25,7 @@ export const USAGE_LANGS = ['en', 'pcm', 'yo', 'ig', 'ha'] as const;
 
 /** The screens an event may name. Anything else (a tournament's name, a room code in a path) is reported as `/other`. */
 export const USAGE_SCREENS = [
-  '/', '/tycoon', '/setup', '/play', '/ludo', '/draughts', '/whot', '/ayo', '/snakes', '/online', '/join', '/room', '/host', '/profile',
+  '/', '/tycoon', '/setup', '/play', '/ludo', '/draughts', '/whot', '/ayo', '/snakes', '/tictactoe', '/online', '/join', '/room', '/host', '/profile',
   '/settings', '/language', '/access', '/rules', '/tutorial', '/signin', '/tournament', '/other',
 ] as const;
 

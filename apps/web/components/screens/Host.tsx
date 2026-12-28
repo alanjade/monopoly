@@ -12,7 +12,7 @@ import { WIFI_KEY } from '@/lib/rooms-url';
 import { joinPath } from '@/lib/paths';
 import { gameFromParam } from '@/lib/online';
 
-const GAMES = ['whot', 'ludo', 'draughts', 'snakes', 'ayo'] as const;
+const GAMES = ['whot', 'ludo', 'draughts', 'snakes', 'ayo', 'tictactoe'] as const;
 
 const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
   <div className="row"><span className="badge">{n}</span><span style={{ flex: 1 }}>{children}</span></div>
