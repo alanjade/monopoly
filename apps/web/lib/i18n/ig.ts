@@ -724,6 +724,8 @@ export const ig: Dict = {
   "snakes.ev.ladder": "{name} tụrụ {die} wee rịgoro ihe nrịgo gaa {to}.",
   "snakes.ev.snake": "{name} tụrụ {die}, agwọ wee mee ka o daa gaa {to}.",
   "snakes.ev.stay": "{name} tụrụ {die}, ọ dị oke ukwuu ka o gaa.",
+  "ttt.title": "Tic-tac-toe",
+  "ttt.note": "Debe atọ n'otu ahịrị",
   "ayo.title": "Ayò",
   "home.ayoNote": "Kụọ mkpụrụ, rie karịa",
   "ayo.player": "Onye egwuregwu",

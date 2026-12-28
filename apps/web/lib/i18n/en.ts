@@ -722,6 +722,8 @@ export const en = {
   "snakes.ev.ladder": "{name} rolled {die} and climbed to {to}.",
   "snakes.ev.snake": "{name} rolled {die} and slid down to {to}.",
   "snakes.ev.stay": "{name} rolled {die}, too high to move.",
+  "ttt.title": "Tic-tac-toe",
+  "ttt.note": "Get three in a row",
   "ayo.title": "Ayò",
   "home.ayoNote": "Sow the seeds and capture more",
   "ayo.player": "Player",

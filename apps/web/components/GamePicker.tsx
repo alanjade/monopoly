@@ -71,6 +71,10 @@ export default function GamePicker() {
         <span>{t('snakes.note')}</span>
         {saved.snakes && <em>{t('picker.saved')}</em>}
       </Link>
+      <Link href="/tictactoe" className="game-tile draughts">
+        <b>{t('ttt.title')}</b>
+        <span>{t('ttt.note')}</span>
+      </Link>
       <AnalyticsPrompt />
       <AdSlot placement="home" />
       <AppDownload />

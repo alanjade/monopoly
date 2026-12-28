@@ -658,3 +658,9 @@ html[data-reduce-motion='on'] .build { animation: none; }
 .wland { position: relative; z-index: 1; }
 .wcard { box-shadow: 0 2px 0 #CFC3A4, 0 4px 8px #0006; }
 button.wcard.can { box-shadow: 0 0 0 3px var(--orange), 0 8px 10px #0007; }
+
+/* Tic-tac-toe. Rows are sized from the cells' padding, so it does not rely on aspect-ratio (missing on older phones). */
+.ttt-board { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 8px; width: 100%; max-width: 360px; margin: 16px auto; }
+.ttt-cell { height: 96px; border: 0; border-radius: 12px; font-size: 48px; font-weight: 700; background: var(--cream); color: var(--ink); }
+.ttt-cell:disabled { opacity: 1; }
+.ttt-cell.win { background: #F4A62A; }

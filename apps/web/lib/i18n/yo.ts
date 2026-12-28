@@ -724,6 +724,8 @@ export const yo: Dict = {
   "snakes.ev.ladder": "{name} ju {die}, ó sì gun àkàbà lọ sí {to}.",
   "snakes.ev.snake": "{name} ju {die}, ejò sì mú un yọ̀ sí {to}.",
   "snakes.ev.stay": "{name} ju {die}, ó pọ̀ jù láti rìn.",
+  "ttt.title": "Tic-tac-toe",
+  "ttt.note": "Fi mẹ́ta sí ìlà kan",
   "ayo.title": "Ayò",
   "home.ayoNote": "Ta ayò, kí o jẹ púpọ̀ jù",
   "ayo.player": "Olùṣeré",

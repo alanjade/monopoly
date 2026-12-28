@@ -21,6 +21,7 @@ export * as draughts from './draughts';
 export * as whot from './whot';
 export * as ayo from './ayo';
 export * as snakes from './snakes';
+export * as tictactoe from './tictactoe';
 export * as tournament from './tournament';
 export * as tournamentService from './tournament-service';
 export * from './tournament-core';
