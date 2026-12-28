@@ -13,9 +13,14 @@ export interface TicTacToe {
   marks: [number[], number[]];
   /** The last cell taken. */
   last: number | null;
+  /** Marks placed so far. */
+  moves: number;
   /** Set when the game ended because a player gave it up. */
   resigned?: boolean;
 }
+
+/** A vanishing board never fills, so the game is drawn after this many placements. */
+export const VANISHING_LIMIT = 30;
 
 export const sizeOf = (mode: Mode): number => (mode === 'big' ? 5 : 3);
 
@@ -34,7 +39,7 @@ const BIG = linesFor(5, 4);
 const lines = (mode: Mode) => (mode === 'big' ? BIG : SMALL);
 
 export const newGame = (mode: Mode = 'classic'): TicTacToe => ({
-  mode, cells: Array<Side | null>(sizeOf(mode) ** 2).fill(null), turn: 0, winner: null, draw: false, line: null, marks: [[], []], last: null,
+  mode, cells: Array<Side | null>(sizeOf(mode) ** 2).fill(null), turn: 0, winner: null, draw: false, line: null, marks: [[], []], last: null, moves: 0,
 });
 
 export const legalMoves = (g: TicTacToe): number[] =>
@@ -53,12 +58,13 @@ export function play(g: TicTacToe, cell: number): TicTacToe {
   const gone = fading(g);
   if (gone !== null) { cells[gone] = null; own = own.slice(1); }
   cells[cell] = side;
+  const moves = (g.moves ?? 0) + 1;
   const line = lines(g.mode).find((l) => l.every((i) => cells[i] === side)) ?? null;
   return {
-    mode: g.mode, cells, turn: other, last: cell,
+    mode: g.mode, cells, turn: other, last: cell, moves,
     marks: side === 0 ? [own, g.marks[1]] : [g.marks[0], own],
     winner: line ? (g.mode === 'misere' ? other : side) : null,
-    draw: !line && cells.every((c) => c !== null),
+    draw: !line && (cells.every((c) => c !== null) || (g.mode === 'vanishing' && moves >= VANISHING_LIMIT)),
     line: line ? [...line] : null,
   };
 }

@@ -41,6 +41,15 @@ export default function TicTacToeOnline({ room, me, problem, onMove, onRematch, 
   const mine = !over && g.turn === mySide && !botMe;
   const name = (side: tictactoe.Side) => seats[side]?.name || (side === 0 ? 'X' : 'O');
   const [resigning, setResigning] = useState(false);
+  // Wins by player id (sides swap on a rematch) and draws, counted while this screen stays open.
+  const [score, setScore] = useState<{ wins: Record<number, number>; draws: number }>({ wins: {}, draws: 0 });
+  useEffect(() => {
+    if (!over) return;
+    const id = g.winner === null ? undefined : seats[g.winner]?.id;
+    setScore((s) => (id === undefined ? { ...s, draws: s.draws + 1 } : { ...s, wins: { ...s.wins, [id]: (s.wins[id] ?? 0) + 1 } }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over]);
+  const won = (side: tictactoe.Side) => score.wins[seats[side]?.id ?? -1] ?? 0;
 
   const onClock = !over && !seats[g.turn]?.bot && seats[g.turn]?.connected !== false;
   const left = useCountdown(MOVE_SECONDS, `${g.turn}:${g.last}:${g.cells.join()}`, onClock, () => {});
@@ -67,7 +76,7 @@ export default function TicTacToeOnline({ room, me, problem, onMove, onRematch, 
         <button className="chip lg-sound" aria-pressed={prefs.sound} onClick={() => setPrefs({ sound: !prefs.sound })}>{t('settings.sound')}</button>
       </div>
 
-      <p style={{ textAlign: 'center', color: 'var(--cream)' }}>{t(`ttt.${g.mode}` as const)} · X {name(0)} · O {name(1)}</p>
+      <p style={{ textAlign: 'center', color: 'var(--cream)' }}>{t(`ttt.${g.mode}` as const)} · X {name(0)}: {won(0)} · O {name(1)}: {won(1)} · {t('ttt.draws')}: {score.draws}</p>
       <TicTacToeBoard g={g} enabled={mine} onPick={onMove} />
 
       <p className="lg-status" role="status" aria-live="polite">{status}</p>

@@ -44,6 +44,10 @@ describe('tic-tac-toe', () => {
       expect(ttt.newGame(mode).cells[ttt.botMove(ttt.newGame(mode), level)]).toBeNull();
     }
   }, 60_000);
+  it('draws a vanishing game at the move limit', () => {
+    const g = { ...ttt.newGame('vanishing'), moves: ttt.VANISHING_LIMIT - 1 };
+    expect(ttt.play(g, 0).draw).toBe(true);
+  });
   it('hard never loses, whatever is played against it', () => {
     const walk = (g: ttt.TicTacToe, bot: ttt.Side) => {
       if (g.winner !== null || g.draw) { expect(g.winner).not.toBe(1 - bot); return; }
