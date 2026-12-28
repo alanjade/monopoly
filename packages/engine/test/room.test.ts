@@ -29,6 +29,25 @@ function harness(idleMs?: number, extra: Partial<RoomIO> = {}) {
 }
 
 describe('RoomCore', () => {
+  it('plays a finished online Ludo game again once both ask, with the seats rotated', async () => {
+    const h = harness(); await h.core.setCode('ABC234');
+    const a = h.connect(); await a.say({ t: 'hello', name: 'Tunde', create: true, game: 'ludo' });
+    const b = h.connect(); await b.say({ t: 'hello', name: 'Amaka' });
+    await b.say({ t: 'ready', ready: true });
+    await a.say({ t: 'start' });
+    const first = a.last('lstate')!.seats.map((s) => s.id);
+    h.data.set('lstate', { ...(h.data.get('lstate') as ludo.Ludo), winner: 0 });
+    await a.say({ t: 'rematch' });
+    expect(b.last('lstate')!.rematch).toEqual([first[0]]);
+    await b.say({ t: 'rematch' });
+    const next = a.last('lstate')!;
+    expect(next.g.winner).toBeNull();
+    expect(next.seats.map((s) => s.id)).toEqual([first[1], first[0]]);
+    expect(next.rematch).toBeUndefined();
+    const ids = a.got.flatMap((m) => (m.t === 'gid' ? [m.id] : []));
+    expect(new Set(ids).size).toBe(2);
+  });
+
   it('refuses an unknown room, then lets someone create it and a friend join', async () => {
     const h = harness(); await h.core.setCode('ABC234');
     const stray = h.connect(); await stray.say({ t: 'hello', name: 'X' });

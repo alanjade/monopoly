@@ -19,7 +19,7 @@ const seats: RoomSeat[] = [
 ];
 const noop = () => {};
 const status = () => document.querySelector('.lg-status')!.textContent;
-const props = { problem: null, onRoll: noop, onMove: noop, onSum: noop, onLeave: noop };
+const props = { problem: null, onRoll: noop, onMove: noop, onSum: noop, onLeave: noop, onRematch: noop };
 /** A one-die game where green has pieces at 5 and 10 and the die shows 3, so there is a real choice. */
 const choice = () => {
   const g = ludo.newGame(2, 5, 'flex');
@@ -31,20 +31,20 @@ describe('online Ludo', () => {
   it('on your turn you can roll; the other player sees whose turn it is', () => {
     const g = ludo.newGame(2, 5);
     const onRoll = vi.fn();
-    render(<LudoOnline {...props} room={{ g, seats, hostId: 1 }} me={1} onRoll={onRoll} />);
+    render(<LudoOnline {...props} room={{ g, seats, hostId: 1, rematch: [] }} me={1} onRoll={onRoll} />);
     const roll = screen.getByRole('button', { name: 'Roll' }) as HTMLButtonElement;
     expect(roll.disabled).toBe(false);
     fireEvent.click(roll);
     expect(onRoll).toHaveBeenCalledTimes(1);
     cleanup();
-    render(<LudoOnline {...props} room={{ g, seats, hostId: 1 }} me={2} />);
+    render(<LudoOnline {...props} room={{ g, seats, hostId: 1, rematch: [] }} me={2} />);
     expect((screen.getByRole('button', { name: 'Roll' }) as HTMLButtonElement).disabled).toBe(true);
     expect(status()).toBe('Tunde is thinking…');
   });
 
   it('with a real choice, tapping a glowing piece sends the die and the piece', () => {
     const onMove = vi.fn();
-    render(<LudoOnline {...props} room={{ g: choice(), seats, hostId: 1 }} me={1} onMove={onMove} />);
+    render(<LudoOnline {...props} room={{ g: choice(), seats, hostId: 1, rematch: [] }} me={1} onMove={onMove} />);
     expect(status()).toBe('Tap a die, then a glowing piece');
     const pieces = screen.getAllByRole('button', { name: /piece/ });
     expect(pieces).toHaveLength(2);
@@ -54,7 +54,7 @@ describe('online Ludo', () => {
 
   it('you cannot move on the other player’s turn', () => {
     const onMove = vi.fn();
-    render(<LudoOnline {...props} room={{ g: choice(), seats, hostId: 1 }} me={2} onMove={onMove} />);
+    render(<LudoOnline {...props} room={{ g: choice(), seats, hostId: 1, rematch: [] }} me={2} onMove={onMove} />);
     expect(screen.queryAllByRole('button', { name: /piece/ })).toHaveLength(0);
     expect(onMove).not.toHaveBeenCalled();
   });
@@ -63,20 +63,20 @@ describe('online Ludo', () => {
     const g = ludo.newGame(2, 5, 'flex');
     g.pieces[0] = [10, 56, 56, 56];
     const onMove = vi.fn();
-    render(<LudoOnline {...props} room={{ g: ludo.roll(g, 4, 4), seats, hostId: 1 }} me={1} onMove={onMove} />);
+    render(<LudoOnline {...props} room={{ g: ludo.roll(g, 4, 4), seats, hostId: 1, rematch: [] }} me={1} onMove={onMove} />);
     act(() => { vi.advanceTimersByTime(700); });
     expect(onMove).toHaveBeenCalledWith({ seat: 0, piece: 0, die: 4 });
   });
 
   it('Naija: the second player in the room holds the second pair of colours, and a winner gets the result screen', () => {
     const g = { ...ludo.newGame(2, 5), winner: 1, turn: 1 };
-    render(<LudoOnline {...props} room={{ g, seats, hostId: 1 }} me={2} />);
+    render(<LudoOnline {...props} room={{ g, seats, hostId: 1, rematch: [] }} me={2} />);
     expect(screen.getByRole('dialog').textContent).toContain('Amaka wins!');
   });
 
   it('shows a player who is away dimmed', () => {
     const away = seats.map((s, i) => (i === 1 ? { ...s, connected: false } : s));
-    render(<LudoOnline {...props} room={{ g: ludo.newGame(2, 5), seats: away, hostId: 1 }} me={1} />);
+    render(<LudoOnline {...props} room={{ g: ludo.newGame(2, 5), seats: away, hostId: 1, rematch: [] }} me={1} />);
     expect(document.querySelectorAll('.lg-away')).toHaveLength(1);
   });
 });

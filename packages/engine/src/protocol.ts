@@ -66,7 +66,9 @@ export type ServerMsg =
   /** With `logFrom` (Data saver) `state.log` holds only the newest lines; that many came before. */
   | { t: 'state'; state: GameState; seats: RoomSeat[]; hostId: number | null; logFrom?: number }
   /** Ludo rooms send this instead of `state`. */
-  | { t: 'lstate'; g: Ludo; seats: RoomSeat[]; hostId: number | null }
+  /** Names the game now on the table; a rematch gets a new one. */
+  | { t: 'gid'; id: string }
+  | { t: 'lstate'; g: Ludo; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   /** Draughts rooms send this instead of `state`. `seats[0]` plays side 0 (Green, moves first), `seats[1]` side 1. */
   | { t: 'dstate'; g: Draughts; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked for a rematch of a finished game. */ rematch?: number[] }
   /** Snakes and Ladders rooms send this instead of `state`. `seats[i]` plays counter `i`. */

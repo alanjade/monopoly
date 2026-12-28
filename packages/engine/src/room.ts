@@ -68,7 +68,8 @@ export interface RoomIO {
 }
 
 /** Who counts a finished game in this room, and who has been counted already (member ids). */
-interface Ledger { users: Record<number, string>; counted: number[] }
+interface Ledger { users: Record<number, string>; counted: number[]; /** Names this one game, so that a client records each rematch once. */ gid?: string }
+const newLedger = (users: Record<number, string>): Ledger => ({ users, counted: [], gid: crypto.randomUUID() });
 
 /** A tournament match this room is for. Set by the tournament, never by a player. */
 export interface MatchConfig { tournament: string; key: string; game: 'draughts' | 'whot'; mode: draughts.Mode; /** `table`: one Whot! game for 2 to 4 players, ranked at the end. Otherwise a two-player match. */ format?: 'table'; players: { userId: string; name: string }[] }
@@ -273,6 +274,47 @@ export class RoomCore {
     await this.io.storage.put('lstate', next);
   }
 
+  private async ludoRematch(ws: RoomSocket, l: LobbyData, id: number): Promise<void> {
+    const g = await this.io.storage.get<ludo.Ludo>('lstate');
+    const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
+    if (!g || g.winner === null || !seatIds.includes(id)) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is no finished game to play again.' }); return; }
+    const gate = this.io.gate;
+    const userId = l.members.find((m) => m.id === id)?.userId;
+    if (gate && userId) {
+      try {
+        const v = await gate.check(userId);
+        if (!v.ok) { this.send(ws, { t: 'error', code: 'limit', message: 'You have finished your free online games for today.', limit: v.limit, game: 'ludo' }); return; }
+      } catch { /* the limit is a convenience: if the account service is down, play goes on */ }
+    }
+    if (seatIds.length < 2) { this.send(ws, { t: 'error', code: 'bad_request', message: 'There is nobody left to play against.' }); return; }
+    const asked = (await this.io.storage.get<number[]>('lrematch')) ?? [];
+    if (!asked.includes(id)) asked.push(id);
+    await this.io.storage.put('lrematch', asked);
+    await this.startLudoRematch(l, seatIds);
+    recordActivity(l, id);
+    await this.io.storage.put('lobby', l);
+    await this.schedule(l);
+    await this.broadcast(l);
+  }
+
+  /** Starts when every person at the table has asked. As in Whot!, an offline player's seat goes to a bot for the new game. */
+  private async startLudoRematch(l: LobbyData, seatIds: number[]): Promise<void> {
+    const before = await this.io.storage.get<ludo.Ludo>('lstate');
+    const asked = (await this.io.storage.get<number[]>('lrematch')) ?? [];
+    const member = (sid: number) => l.members.find((m) => m.id === sid);
+    if (!before || asked.length === 0 || seatIds.length < 2 || !seatIds.every((sid) => asked.includes(sid) || member(sid)?.bot || !member(sid)?.connected)) return;
+    this.metric('room_rematch', { game: 'ludo', players: seatIds.length });
+    await this.settle(); // the game that just ended is counted before the next begins
+    const users: Record<number, string> = {};
+    for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
+    for (const sid of seatIds) { const m = member(sid); if (m && !m.bot && !m.connected) m.bot = 'balanced'; }
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    // Seats rotate, so someone else starts.
+    await this.io.storage.put({ lstate: ludo.newGame(seatIds.length, seed, before.mode), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: newLedger(users) });
+    await this.io.storage.delete('lrematch');
+    await this.io.storage.delete('ludoAt');
+  }
+
   private async ludoDeadline(l: LobbyData): Promise<number | null> {
     const g = await this.io.storage.get<ludo.Ludo>('lstate');
     const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
@@ -416,7 +458,7 @@ export class RoomCore {
       await this.settle(); // the game that just ended is counted before the next begins
       const users: Record<number, string> = {};
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-      await this.io.storage.put({ dstate: draughtsStart(l), seatIds: [...seatIds].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.put({ dstate: draughtsStart(l), seatIds: [...seatIds].reverse(), ledger: newLedger(users) });
       await this.io.storage.delete('drematch');
       await this.io.storage.delete('draughtsAt');
     } else {
@@ -516,7 +558,7 @@ export class RoomCore {
       await this.settle(); // the game that just ended is counted before the next begins
       const users: Record<number, string> = {};
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-      await this.io.storage.put({ astate: ayo.newGame(), seatIds: [...seatIds].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.put({ astate: ayo.newGame(), seatIds: [...seatIds].reverse(), ledger: newLedger(users) });
       await this.io.storage.delete('arematch');
       await this.io.storage.delete('ayoAt');
     } else {
@@ -616,7 +658,7 @@ export class RoomCore {
       await this.settle(); // the game that just ended is counted before the next begins
       const users: Record<number, string> = {};
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-      await this.io.storage.put({ xstate: tictactoe.newGame(g.mode), seatIds: [...seatIds].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.put({ xstate: tictactoe.newGame(g.mode), seatIds: [...seatIds].reverse(), ledger: newLedger(users) });
       await this.io.storage.delete('xrematch');
       await this.io.storage.delete('xoAt');
     } else {
@@ -716,7 +758,7 @@ export class RoomCore {
       for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
       const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
       // Whoever left is not at the next table: it is played by the people who stayed, in the same order.
-      await this.io.storage.put({ sstate: snakes.newGame(stay.length, seed), seatIds: stay, ledger: { users, counted: [] } satisfies Ledger });
+      await this.io.storage.put({ sstate: snakes.newGame(stay.length, seed), seatIds: stay, ledger: newLedger(users) });
       await this.io.storage.delete('srematch');
       await this.io.storage.delete('snakesAt');
     } else {
@@ -843,7 +885,7 @@ export class RoomCore {
     for (const sid of seatIds) { const m = member(sid); if (m && !m.bot && !m.connected) m.bot = 'balanced'; }
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const before = await this.io.storage.get<whot.Whot>('wstate');
-    await this.io.storage.put({ wstate: whot.newGame(seatIds.length, seed, whot.cleanRules(before?.rules)), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: { users, counted: [] } satisfies Ledger });
+    await this.io.storage.put({ wstate: whot.newGame(seatIds.length, seed, whot.cleanRules(before?.rules)), seatIds: [...seatIds.slice(1), seatIds[0]!], ledger: newLedger(users) });
     await this.io.storage.delete('wrematch');
     await this.io.storage.delete('whotAt');
   }
@@ -913,13 +955,21 @@ export class RoomCore {
   }
 
   private async broadcast(l: LobbyData): Promise<void> {
+    await this.broadcastState(l);
+    // After the state, never before: a client must not pair a new game's id with the last game's result.
+    const gid = l.started ? (await this.io.storage.get<Ledger>('ledger'))?.gid : undefined;
+    if (gid) this.everyone({ t: 'gid', id: gid });
+  }
+
+  private async broadcastState(l: LobbyData): Promise<void> {
     await this.syncRegistry(l);
     if (!l.started) { this.everyone({ t: 'lobby', lobby: toPublic(l, this.code) }); return; }
     const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
     if (l.game === 'ludo') {
       const g = await this.io.storage.get<ludo.Ludo>('lstate');
       if (!g) return;
-      this.everyone({ t: 'lstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId });
+      const asked = (await this.io.storage.get<number[]>('lrematch')) ?? [];
+      this.everyone({ t: 'lstate', g, seats: this.seatsOf(l, seatIds), hostId: l.hostId, ...(asked.length ? { rematch: asked } : {}) });
       if (g.winner !== null) await this.settle();
       return;
     }
@@ -1036,7 +1086,7 @@ export class RoomCore {
           l.started = true;
           const users: Record<number, string> = {};
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-          await this.io.storage.put({ lobby: l, lstate: ludo.newGame(l.members.length, seed, l.setup?.mode ?? (msg.mode && ludo.MODES.includes(msg.mode) ? msg.mode : 'naija')), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, lstate: ludo.newGame(l.members.length, seed, l.setup?.mode ?? (msg.mode && ludo.MODES.includes(msg.mode) ? msg.mode : 'naija')), seatIds: l.members.map((m) => m.id), ledger: newLedger(users) });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -1047,7 +1097,7 @@ export class RoomCore {
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
           // The server's seed also decides who plays Green and moves first, so it is not always the host.
           const ids = l.members.map((m) => m.id);
-          await this.io.storage.put({ lobby: l, dstate: draughtsStart(l), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, dstate: draughtsStart(l), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: newLedger(users) });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -1056,7 +1106,7 @@ export class RoomCore {
           l.started = true;
           const users: Record<number, string> = {};
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-          await this.io.storage.put({ lobby: l, sstate: snakes.newGame(l.members.length, seed), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, sstate: snakes.newGame(l.members.length, seed), seatIds: l.members.map((m) => m.id), ledger: newLedger(users) });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -1067,7 +1117,7 @@ export class RoomCore {
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
           // The server's seed decides who moves first, so it is not always the host.
           const ids = l.members.map((m) => m.id);
-          await this.io.storage.put({ lobby: l, astate: ayo.newGame(), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, astate: ayo.newGame(), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: newLedger(users) });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -1078,7 +1128,7 @@ export class RoomCore {
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
           // The server's seed decides who moves first, so it is not always the host.
           const ids = l.members.map((m) => m.id);
-          await this.io.storage.put({ lobby: l, xstate: tictactoe.newGame(tictactoe.cleanMode(l.tictactoe)), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, xstate: tictactoe.newGame(tictactoe.cleanMode(l.tictactoe)), seatIds: seed % 2 === 0 ? ids : [...ids].reverse(), ledger: newLedger(users) });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -1087,7 +1137,7 @@ export class RoomCore {
           l.started = true;
           const users: Record<number, string> = {};
           for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-          await this.io.storage.put({ lobby: l, wstate: whot.newGame(l.members.length, seed, whot.cleanRules(l.whot ?? msg.whot)), seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+          await this.io.storage.put({ lobby: l, wstate: whot.newGame(l.members.length, seed, whot.cleanRules(l.whot ?? msg.whot)), seatIds: l.members.map((m) => m.id), ledger: newLedger(users) });
           await this.schedule(l);
           await this.broadcast(l);
           return;
@@ -1097,7 +1147,7 @@ export class RoomCore {
         // Who counts a finished game: the signed-in people at the table now (bots that take over later are not on this list).
         const users: Record<number, string> = {};
         for (const m of l.members) if (m.userId && !m.bot) users[m.id] = m.userId;
-        await this.io.storage.put({ lobby: l, state, seatIds: l.members.map((m) => m.id), ledger: { users, counted: [] } satisfies Ledger });
+        await this.io.storage.put({ lobby: l, state, seatIds: l.members.map((m) => m.id), ledger: newLedger(users) });
         await this.schedule(l);
         await this.broadcast(l);
       } else if (msg.t === 'act') {
@@ -1166,6 +1216,8 @@ export class RoomCore {
         await this.settle([id]);
         await this.schedule(l);
         await this.broadcast(l);
+      } else if (msg.t === 'rematch' && l.game === 'ludo') {
+        await this.ludoRematch(ws, l, id);
       } else if (msg.t === 'rematch' && l.game === 'whot') {
         await this.whotRematch(ws, l, id);
       } else if (msg.t === 'resign' && l.game === 'whot') {
@@ -1193,8 +1245,11 @@ export class RoomCore {
         const seatIds = (await this.io.storage.get<number[]>('seatIds')) ?? [];
         const hand = this.ludoHandOf(seatIds, id);
         if (!g || hand < 0) throw new LobbyError('started', 'The game has not started.');
-        await this.putLudo(g, ludo.resignPlayer(g, hand));
+        const next = ludo.resignPlayer(g, hand);
+        await this.putLudo(g, next);
         await this.settle([id]);
+        // The i-th seat holds the i-th hand, so the seat of whoever gave up goes with their hand.
+        if (next !== g) await this.io.storage.put('seatIds', seatIds.filter((_, i) => i !== hand));
         await this.schedule(l);
         await this.broadcast(l);
       } else if (msg.t === 'resign') {
@@ -1261,7 +1316,7 @@ export class RoomCore {
       : games % 2 === 0 ? ids : [...ids].reverse();
     l.started = true;
     // Tournament games do not count against the daily limit, so the ledger stays empty.
-    await this.io.storage.put({ lobby: l, seatIds, ledger: { users: {}, counted: [] } satisfies Ledger, games: games + 1, sent: false,
+    await this.io.storage.put({ lobby: l, seatIds, ledger: newLedger({}), games: games + 1, sent: false,
       ...(match.game === 'whot' ? { wstate: whot.newGame(match.players.length, seed, whot.cleanRules(undefined)) } : { dstate: draughtsStart(l) }) });
   }
 
@@ -1398,7 +1453,7 @@ export class RoomCore {
     if (!l.members.some((m) => m.id === l.hostId)) l.hostId = l.members[0]?.id ?? null;
     for (const m of l.members) { m.bot = null; m.missed = 0; m.missedTurn = undefined; m.offlineSince = null; m.ready = m.id === l.hostId; }
     l.started = false;
-    for (const key of ['state', 'lstate', 'lturnNo', 'dstate', 'wstate', 'seatIds', 'ledger', 'chat', 'due', 'botAt', 'ludoAt', 'draughtsAt', 'whotAt', 'drematch', 'wrematch', 'astate', 'aturnNo', 'ayoAt', 'arematch', 'sstate', 'sturnNo', 'snakesAt', 'srematch', 'xstate', 'xturnNo', 'xoAt', 'xrematch']) await this.io.storage.delete(key);
+    for (const key of ['state', 'lstate', 'lturnNo', 'dstate', 'wstate', 'seatIds', 'ledger', 'chat', 'due', 'botAt', 'ludoAt', 'draughtsAt', 'whotAt', 'drematch', 'wrematch', 'lrematch', 'astate', 'aturnNo', 'ayoAt', 'arematch', 'sstate', 'sturnNo', 'snakesAt', 'srematch', 'xstate', 'xturnNo', 'xoAt', 'xrematch']) await this.io.storage.delete(key);
     await this.io.storage.put('lobby', l);
   }
 
@@ -1439,6 +1494,10 @@ export class RoomCore {
     if (this.io.sockets().some((s) => s !== ws && this.idOf(s) === id)) return;
     const l = await this.lobby();
     const newHost = disconnect(l, id);
+    if (l.game === 'ludo' && l.started && ((await this.io.storage.get<number[]>('lrematch')) ?? []).length > 0) {
+      const g = await this.io.storage.get<ludo.Ludo>('lstate');
+      if (g && g.winner !== null) await this.startLudoRematch(l, (await this.io.storage.get<number[]>('seatIds')) ?? []);
+    }
     if (l.game === 'whot' && l.started && ((await this.io.storage.get<number[]>('wrematch')) ?? []).length > 0) {
       // Someone left while the others were waiting to play again: they no longer hold it up.
       const g = await this.io.storage.get<whot.Whot>('wstate');

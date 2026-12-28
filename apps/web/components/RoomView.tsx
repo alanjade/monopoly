@@ -1,6 +1,7 @@
 'use client';
 
 import { loadProfile, recordGame } from '@/lib/profile';
+import type { GameId } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
 import { trackOnce, trackStart, usageGame } from '@/lib/analytics';
 import { useRouter } from 'next/navigation';
@@ -47,6 +48,18 @@ function Connected({ code, name, create, listed, game: kind }: { code: string; n
   );
 }
 
+/** How the game on the table ended for this player: null while it is being played, or if they have no seat in it. */
+function onlineResult(room: ReturnType<typeof useRoom>, me: number | null): { game: GameId; won: boolean } | null {
+  const seatOf = (seats: { id: number }[]) => seats.findIndex((s) => s.id === me);
+  const two = (game: GameId, r: { g: { winner: number | null; draw: boolean }; seats: { id: number }[] } | null) =>
+    r && seatOf(r.seats) >= 0 && (r.g.winner !== null || r.g.draw) ? { game, won: r.g.winner === seatOf(r.seats) } : null;
+  const { ludo: lu, snakes: sn, whot: wh } = room;
+  if (lu && seatOf(lu.seats) >= 0) return lu.g.winner === null ? null : { game: 'ludo', won: lu.g.hands.findIndex((h) => h.includes(lu.g.winner!)) === seatOf(lu.seats) };
+  if (sn && seatOf(sn.seats) >= 0) return sn.g.winner === null ? null : { game: 'snakes', won: sn.g.winner === seatOf(sn.seats) };
+  if (wh && seatOf(wh.seats) >= 0) return wh.v.winner === null ? null : { game: 'whot', won: wh.v.winner === seatOf(wh.seats) };
+  return two('draughts', room.draughts) ?? two('ayo', room.ayo) ?? two('tictactoe', room.tictactoe);
+}
+
 function Played({ code, kind, room }: { code: string; kind: GameKind; room: ReturnType<typeof useRoom> }) {
   const router = useRouter();
   const { game, me, lobby } = room;
@@ -63,18 +76,26 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
   const usage = usageGame(kind);
   useEffect(() => { if (joined && started && usage) trackStart(usage, { vs: 'online', players: lobby?.members.length }); }, [started, joined]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Each game is recorded as it ends, under its own id, so that rematches count too. Leaving uses the same id: no double count.
+  const recordKey = room.gameId ? `room:${code}:${room.gameId}` : `room:${code}`;
+  const result = onlineResult(room, me);
+  useEffect(() => {
+    if (!room.gameId || !result) return;
+    if (recordGame(recordKey, result.won, result.game)) { pushSoon(); noteOnlineFinish(); }
+  }, [room.gameId, result?.game, result?.won]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (room.fatal) return <RoomProblem error={room.fatal} code={code} game={kind} />;
   if (room.hostNotice !== null) return <NewHostScreen onClose={room.dismissHost} />;
 
   if (room.ludo && me !== null && room.ludo.seats.some((s) => s.id === me)) {
-    const leave = () => { if (recordGame(`room:${code}`, room.ludo!.g.winner !== null && room.ludo!.g.hands.indexOf(ludo.handOf(room.ludo!.g, room.ludo!.g.winner!)) === room.ludo!.seats.findIndex((s) => s.id === me), 'ludo')) { pushSoon(); noteOnlineFinish(); } if (room.ludo!.g.winner === null) room.resign(); forgetRoom(code); router.push(onlineHome('ludo')); };
-    return <LudoOnline room={room.ludo} me={me} problem={room.problem} onRoll={room.ludoRoll} onMove={room.ludoMove} onSum={room.ludoSum} onLeave={leave} />;
+    const leave = () => { if (recordGame(recordKey, room.ludo!.g.winner !== null && room.ludo!.g.hands.indexOf(ludo.handOf(room.ludo!.g, room.ludo!.g.winner!)) === room.ludo!.seats.findIndex((s) => s.id === me), 'ludo')) { pushSoon(); noteOnlineFinish(); } if (room.ludo!.g.winner === null) room.resign(); forgetRoom(code); router.push(onlineHome('ludo')); };
+    return <LudoOnline room={room.ludo} me={me} problem={room.problem} onRoll={room.ludoRoll} onMove={room.ludoMove} onSum={room.ludoSum} onRematch={room.ludoRematch} onLeave={leave} />;
   }
   if (room.draughts && me !== null && room.draughts.seats.some((s) => s.id === me)) {
     const d = room.draughts;
     const finished = d.g.winner !== null || d.g.draw;
     // A finished game counts for whoever won it; giving one up counts as a loss.
-    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'draughts')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('draughts')); };
+    const leave = (won: boolean) => { if (recordGame(recordKey, won, 'draughts')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('draughts')); };
     const iWon = d.g.winner !== null && d.seats[d.g.winner]?.id === me;
     return <DraughtsOnline room={d} me={me} problem={room.problem} onMove={room.draughtsMove} onRematch={room.draughtsRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
@@ -82,7 +103,7 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
     const a = room.ayo;
     const finished = a.g.winner !== null || a.g.draw;
     // A finished game counts for whoever won it; giving one up counts as a loss.
-    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'ayo')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('ayo')); };
+    const leave = (won: boolean) => { if (recordGame(recordKey, won, 'ayo')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('ayo')); };
     const iWon = a.g.winner !== null && a.seats[a.g.winner]?.id === me;
     return <AyoOnline room={a} me={me} problem={room.problem} onMove={room.ayoMove} onRematch={room.ayoRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
@@ -90,7 +111,7 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
     const a = room.tictactoe;
     const finished = a.g.winner !== null || a.g.draw;
     // A finished game counts for whoever won it; giving one up counts as a loss.
-    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'tictactoe')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('tictactoe')); };
+    const leave = (won: boolean) => { if (recordGame(recordKey, won, 'tictactoe')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('tictactoe')); };
     const iWon = a.g.winner !== null && a.seats[a.g.winner]?.id === me;
     return <TicTacToeOnline room={a} me={me} problem={room.problem} onMove={room.tictactoeMove} onRematch={room.tictactoeRematch} onTakeBack={room.takeBack} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
@@ -98,7 +119,7 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
     const sn = room.snakes;
     const finished = sn.g.winner !== null;
     // A finished game counts for whoever won it; giving one up counts as a loss.
-    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'snakes')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('snakes')); };
+    const leave = (won: boolean) => { if (recordGame(recordKey, won, 'snakes')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('snakes')); };
     const iWon = sn.g.winner !== null && sn.seats[sn.g.winner]?.id === me;
     return <SnakesOnline room={sn} me={me} problem={room.problem} onRoll={room.snakesRoll} onRematch={room.snakesRematch} onBot={room.letBot} onResign={() => leave(false)} onLeave={() => leave(iWon)} />;
   }
@@ -106,7 +127,7 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
     const w = room.whot;
     const finished = w.v.winner !== null;
     // A finished game counts for whoever won it; giving one up counts as a loss.
-    const leave = (won: boolean) => { if (recordGame(`room:${code}`, won, 'whot')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('whot')); };
+    const leave = (won: boolean) => { if (recordGame(recordKey, won, 'whot')) { pushSoon(); noteOnlineFinish(); } if (!finished) room.resign(); forgetRoom(code); router.push(onlineHome('whot')); };
     // In Finish order the first player to go out has won, even while the others play on.
     const winSeat = w.v.winner ?? w.v.placed?.[0] ?? null;
     const iWon = winSeat !== null && w.seats[winSeat]?.id === me;
@@ -114,7 +135,7 @@ function Played({ code, kind, room }: { code: string; kind: GameKind; room: Retu
   }
   const viewer = game ? game.seats.findIndex((s) => s.id === me) : -1;
   if (game && seats && viewer >= 0) {
-    return <Game remote={{ state: game.state, seats, viewer, send: room.act, connected, problem: room.problem, holdUntil, isHost: game.seats[viewer]!.id === game.hostId, onBot: (seat) => room.letBot(game.seats[seat]!.id), onBack: room.takeBack, chat: room.chat, me: room.me, onChat: room.sendChat, gameId: `room:${code}`, onResign: () => { if (recordGame(`room:${code}`, false)) { pushSoon(); noteOnlineFinish(); } room.resign(); forgetRoom(code); router.push('/online'); } }} />;
+    return <Game remote={{ state: game.state, seats, viewer, send: room.act, connected, problem: room.problem, holdUntil, isHost: game.seats[viewer]!.id === game.hostId, onBot: (seat) => room.letBot(game.seats[seat]!.id), onBack: room.takeBack, chat: room.chat, me: room.me, onChat: room.sendChat, gameId: recordKey, onResign: () => { if (recordGame(recordKey, false)) { pushSoon(); noteOnlineFinish(); } room.resign(); forgetRoom(code); router.push('/online'); } }} />;
   }
   if (lobby && me !== null) {
     return <LobbyScreen lobby={lobby} me={me} reconnecting={room.link === 'reconnecting'} problem={room.problem}

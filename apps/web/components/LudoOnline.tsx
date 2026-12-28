@@ -7,6 +7,7 @@ import type { RoomLudo } from '@/lib/online';
 import { useLudoWalk } from '@/lib/ludo-walk';
 import { playCue } from '@/lib/sound';
 import { useT } from '@/lib/use-t';
+import { ScoreLine, useMatchScore } from './MatchScore';
 import { Die } from './Dice';
 import { LudoBoard } from './LudoBoard';
 import type { Pick } from './LudoBoard';
@@ -19,9 +20,9 @@ const AUTO_MS = 600;
  * An online Ludo game. The room server owns the rules and the dice; this shows what it sends and sends back
  * "roll", "use die d on piece p" and "use both dice on piece p" on your turn.
  */
-export default function LudoOnline({ room, me, problem, onRoll, onMove, onSum, onLeave }: {
+export default function LudoOnline({ room, me, problem, onRoll, onMove, onSum, onRematch, onLeave }: {
   room: RoomLudo; me: number; problem: string | null; onRoll: () => void;
-  onMove: (step: { seat: number; piece: number; die: number }) => void; onSum: (p: { seat: number; piece: number }) => void; onLeave: () => void;
+  onMove: (step: { seat: number; piece: number; die: number }) => void; onSum: (p: { seat: number; piece: number }) => void; onLeave: () => void; onRematch: () => void;
 }) {
   const t = useT();
   const { g, seats } = room;
@@ -33,6 +34,12 @@ export default function LudoOnline({ room, me, problem, onRoll, onMove, onSum, o
   const name = (seat: number) => nameOfHand(g.hands.findIndex((h) => h.includes(seat)));
   const nameOnBoard = (s: number) => (g.hands.some((h) => h.length > 1) ? `${name(s)} ${SEATS[s]!.name}` : name(s));
 
+  // Kept by player id, because seats rotate on a rematch.
+  const winnerId = g.winner === null ? null : seats[g.hands.findIndex((h) => h.includes(g.winner!))]?.id ?? null;
+  const score = useMatchScore(true, g.winner !== null, winnerId);
+  const asked = room.rematch.includes(me);
+  const wanting = seats.filter((s) => s.id !== me && room.rematch.includes(s.id)).map((s) => s.name);
+  const waitingOn = seats.filter((s) => s.id !== me && !s.bot && s.connected && !room.rematch.includes(s.id)).map((s) => s.name);
   const [rollKey, setRollKey] = useState(0);
   const [shown, setShown] = useState<number[]>(g.dice ?? [1, 1]);
   const [picked, setPicked] = useState<number | 'sum' | null>(null);
@@ -138,7 +145,12 @@ export default function LudoOnline({ room, me, problem, onRoll, onMove, onSum, o
         <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
-            <button className="btn orange" onClick={onLeave}>{t('common.back')}</button>
+            <ScoreLine score={score} players={seats.map((s) => ({ id: s.id, name: s.name }))} />
+            {wanting.length > 0 && !asked && <p className="rematch-note" role="status">{t(wanting.length > 1 ? 'draughts.rematchAskedMany' : 'draughts.rematchAsked', { name: wanting.join(', ') })}</p>}
+            {index >= 0 && seats.length > 1 && (asked
+              ? <button className="btn orange" disabled>{t('draughts.rematchWait', { name: waitingOn.join(', ') })}</button>
+              : <button className="btn orange" onClick={onRematch}>{t('draughts.rematch')}</button>)}
+            <button className="btn ghost" onClick={onLeave}>{t('common.back')}</button>
           </div>
         </div>
       )}

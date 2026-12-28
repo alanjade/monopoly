@@ -65,7 +65,7 @@ export const forgetRoom = (code: string): void => { try { window.localStorage.re
 
 export type RoomError = Extract<ServerMsg, { t: 'error' }>;
 export interface RoomGame { state: GameState; seats: RoomSeat[]; hostId: number | null }
-export interface RoomLudo { g: ludo.Ludo; seats: RoomSeat[]; hostId: number | null }
+export interface RoomLudo { g: ludo.Ludo; seats: RoomSeat[]; hostId: number | null; rematch: number[] }
 /** `seats[0]` plays Green (side 0, moves first) and `seats[1]` Gold. */
 export interface RoomDraughts { g: draughts.Draughts; seats: RoomSeat[]; hostId: number | null; /** Ids of the players who have asked to play again. */ rematch: number[] }
 /** `seats[0]` plays side 0 (moves first) and `seats[1]` side 1. */
@@ -87,6 +87,9 @@ export interface RoomApi {
   /** The Ludo game, in a Ludo room (otherwise null). */
   ludo: RoomLudo | null;
   ludoRoll: () => void;
+  ludoRematch: () => void;
+  /** Names the game now on the table; null until the room says. */
+  gameId: string | null;
   /** Ludo: use one die on one piece. */
   ludoMove: (step: { seat: number; piece: number; die: number }) => void;
   /** Ludo (Naija): move a piece by both dice at once. */
@@ -164,6 +167,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
   const [draughtsGame, setDraughtsGame] = useState<RoomDraughts | null>(null);
   const [whotGame, setWhotGame] = useState<RoomWhot | null>(null);
   const [ayoGame, setAyoGame] = useState<RoomAyo | null>(null);
+  const [gameId, setGameId] = useState<string | null>(null);
   const [tttGame, setTttGame] = useState<RoomTicTacToe | null>(null);
   const [snakesGame, setSnakesGame] = useState<RoomSnakes | null>(null);
   const [hostNotice, setHostNotice] = useState<string | null>(null);
@@ -210,16 +214,17 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
           case 'lobby':
             setLobby(m.lobby); setProblem(null);
             // The room was reopened after a finished game: leave the result screen for the lobby.
-            if (!m.lobby.started) { setGame(null); setLudoGame(null); setDraughtsGame(null); setWhotGame(null); setAyoGame(null); setTttGame(null); setSnakesGame(null); setChat([]); }
+            if (!m.lobby.started) { setGame(null); setLudoGame(null); setDraughtsGame(null); setWhotGame(null); setAyoGame(null); setTttGame(null); setGameId(null); setSnakesGame(null); setChat([]); }
             break;
           case 'state':
             // Data saver: the room sent only the newest log lines, so the older ones come from what this phone already has.
             setGame((g) => ({ state: m.logFrom === undefined ? m.state : { ...m.state, log: restoreLog(g?.state.log, m.state.log, m.logFrom) }, seats: m.seats, hostId: m.hostId }));
             setProblem(null); break;
-          case 'lstate': setLudoGame({ g: m.g, seats: m.seats, hostId: m.hostId }); setProblem(null); break;
+          case 'lstate': setLudoGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'dstate': setDraughtsGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'wstate': setWhotGame({ v: m.v, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'sstate': setSnakesGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
+          case 'gid': setGameId(m.id); break;
           case 'xstate': setTttGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'astate': setAyoGame({ g: m.g, seats: m.seats, hostId: m.hostId, rematch: m.rematch ?? [] }); setProblem(null); break;
           case 'chats': setChat(m.list); break;
@@ -247,7 +252,7 @@ export function useRoom(code: string, name: string, opts: { create?: boolean; li
 
   const send = useCallback((m: ClientMsg) => { const ws = wsRef.current; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); }, []);
   return {
-    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), snakes: snakesGame, snakesRoll: () => send({ t: 'sroll' }), snakesRematch: () => send({ t: 'rematch' }), ayo: ayoGame, ayoMove: (pit) => send({ t: 'amove', pit }), ayoRematch: () => send({ t: 'rematch' }), tictactoe: tttGame, tictactoeMove: (cell) => send({ t: 'xmove', cell }), tictactoeRematch: () => send({ t: 'rematch' }), setTicTacToeMode: (mode) => send({ t: 'xmode', mode }), whot: whotGame, whotPlay: (card, want) => send({ t: 'wplay', card, ...(want ? { want } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, limitHit, fatal, problem,
+    link, me, lobby, game, ludo: ludoGame, ludoRoll: () => send({ t: 'lroll' }), ludoMove: (step) => send({ t: 'lmove', ...step }), ludoSum: (p) => send({ t: 'lsum', ...p }), draughts: draughtsGame, draughtsMove: (step) => send({ t: 'dmove', ...step }), draughtsRematch: () => send({ t: 'rematch' }), snakes: snakesGame, snakesRoll: () => send({ t: 'sroll' }), snakesRematch: () => send({ t: 'rematch' }), ayo: ayoGame, ayoMove: (pit) => send({ t: 'amove', pit }), ayoRematch: () => send({ t: 'rematch' }), ludoRematch: () => send({ t: 'rematch' }), gameId, tictactoe: tttGame, tictactoeMove: (cell) => send({ t: 'xmove', cell }), tictactoeRematch: () => send({ t: 'rematch' }), setTicTacToeMode: (mode) => send({ t: 'xmode', mode }), whot: whotGame, whotPlay: (card, want) => send({ t: 'wplay', card, ...(want ? { want } : {}) }), whotDraw: () => send({ t: 'wdraw' }), whotRematch: () => send({ t: 'rematch' }), hostNotice, limitHit, fatal, problem,
     setReady: (ready) => send({ t: 'ready', ready }),
     start: (options, mode) => send({ t: 'start', options, ...(mode ? { mode } : {}) }),
     setWhotRules: (rules) => send({ t: 'wrules', rules }),
