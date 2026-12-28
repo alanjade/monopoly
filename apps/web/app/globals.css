@@ -664,3 +664,7 @@ button.wcard.can { box-shadow: 0 0 0 3px var(--orange), 0 8px 10px #0007; }
 .ttt-cell { height: 96px; border: 0; border-radius: 12px; font-size: 48px; font-weight: 700; background: var(--cream); color: var(--ink); }
 .ttt-cell:disabled { opacity: 1; }
 .ttt-cell.win { background: #F4A62A; }
+.ttt-cell.fading { color: rgba(0, 0, 0, .3); }
+.ttt-board.big { grid-template-columns: repeat(5, 1fr); grid-gap: 6px; }
+.ttt-board.big .ttt-cell { height: 58px; padding: 0; font-size: 30px; }
+.ttt-modes { display: grid; grid-template-columns: repeat(2, 1fr); grid-gap: 8px; }

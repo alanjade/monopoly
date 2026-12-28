@@ -13,7 +13,8 @@ const MARKS = ['X', 'O'] as const;
 /** The person is X against the bot; with two people on one phone they take turns. */
 export default function TicTacToeGame() {
   const t = useT();
-  const [g, setG] = useState(ttt.newGame);
+  const [g, setG] = useState(() => ttt.newGame());
+  const [mode, setMode] = useState<ttt.Mode>('classic');
   const [vs, setVs] = useState<'bot' | 'two'>('bot');
   const [level, setLevel] = useState<ttt.Level>('medium');
   const [names, setNames] = useState<[string, string]>(['You', 'Bisi']);
@@ -32,13 +33,19 @@ export default function TicTacToeGame() {
     return () => clearTimeout(id);
   }, [g, playing, over, mine, level]);
 
-  const start = () => { setG(ttt.newGame()); setPlaying(true); };
+  const start = () => { setG(ttt.newGame(mode)); setPlaying(true); };
+  const size = ttt.sizeOf(g.mode);
+  const gone = ttt.fading(g);
   const name = (side: ttt.Side) => names[side].trim() || MARKS[side];
 
   if (!playing) {
     return (
       <main className="screen light draughts-theme" style={{ paddingTop: 28 }} aria-label={t('ttt.title')}>
         <h1>{t('ttt.title')}</h1>
+        <div className="ttt-modes" role="group" aria-label={t('ttt.mode')}>
+          {ttt.MODES.map((m) => <button key={m} className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(`ttt.${m}` as const)}</button>)}
+        </div>
+        <p className="card">{t(`ttt.r.${mode}` as const)}</p>
         <div className="btns" role="group" aria-label={t('draughts.opponent')}>
           <button className="chip" aria-pressed={vs === 'bot'} onClick={() => setVs('bot')}>{t('draughts.vsBot')}</button>
           <button className="chip" aria-pressed={vs === 'two'} onClick={() => setVs('two')}>{t('draughts.vsTwo')}</button>
@@ -74,9 +81,9 @@ export default function TicTacToeGame() {
         <h1>{t('ttt.title')}</h1>
         <button className="btn ghost small" onClick={start}>{t('draughts.new')}</button>
       </header>
-      <div className="ttt-board">
+      <div className={size === 5 ? 'ttt-board big' : 'ttt-board'}>
         {g.cells.map((c, i) => (
-          <button key={i} className={g.line?.includes(i) ? 'ttt-cell win' : 'ttt-cell'} disabled={!mine || c !== null}
+          <button key={i} className={`ttt-cell${g.line?.includes(i) ? ' win' : ''}${gone === i ? ' fading' : ''}`} disabled={!mine || c !== null}
             aria-label={`${i + 1}${c === null ? '' : ` ${MARKS[c]}`}`} onClick={() => setG(ttt.play(g, i))}>
             {c === null ? '' : MARKS[c]}
           </button>
