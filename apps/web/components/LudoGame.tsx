@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
@@ -191,6 +192,8 @@ export default function LudoGame() {
   }, []);
 
   const human = (seat: number) => !cfg[seat]!.bot;
+  // By hand, so that in 2 v 1 the player with two colours has one score.
+  const score = useMatchScore(screen === 'play', g.winner !== null, g.winner === null ? null : g.hands.find((h) => h.includes(g.winner!))?.[0] ?? g.winner);
   const mine = screen === 'play' && !walking && g.winner === null && human(g.turn);
   const choices = useMemo(() => options(g), [g]);
   // Fall back to the first die that can be used, so one tap on a piece is enough most of the time.
@@ -413,6 +416,7 @@ export default function LudoGame() {
         <div className="overlay ludo-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
+            <ScoreLine score={score} players={g.hands.map((h) => ({ id: h[0]!, name: name(h[0]!) }))} />
             <button className="btn orange" onClick={() => start(g.hands.length)}>{t('ludo.again')}</button>
             {/* Back goes to Ludo's own start screen (to change mode or players); the games list is one more Back from there. */}
             <button className="btn ghost" onClick={() => { clearLudo(); setScreen('setup'); }}>{t('common.back')}</button>

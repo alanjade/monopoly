@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { tictactoe as ttt } from '@lagos/engine';
@@ -28,9 +29,8 @@ export default function TicTacToeGame() {
   const [playing, setPlaying] = useState(false);
   const [resume, setResume] = useState<TicTacToeSession | null>(null);
   const [learning, setLearning] = useState(false);
-  // Wins for X, wins for O and draws since Start game was pressed.
-  const [score, setScore] = useState<[number, number, number]>([0, 0, 0]);
   const over = g.winner !== null || g.draw;
+  const score = useMatchScore(playing, over, g.winner);
   const mine = playing && !over && (vs === 'two' || g.turn === 0);
 
   useEffect(() => {
@@ -47,12 +47,6 @@ export default function TicTacToeGame() {
 
   useEffect(() => { if (playing) saveTicTacToe({ g, vs, level, names }); }, [g, playing, vs, level, names]);
 
-  useEffect(() => {
-    if (!playing || !over) return;
-    const k = g.winner ?? 2;
-    setScore((s) => s.map((n, i) => (i === k ? n + 1 : n)) as [number, number, number]);
-  }, [playing, over]);
-
   // A finished game against the bot goes on the profile once.
   const gameKey = useRef('');
   useEffect(() => {
@@ -62,7 +56,7 @@ export default function TicTacToeGame() {
   }, [playing, over]);
 
   const start = () => { gameKey.current = ''; if (vs === 'bot') trackStart('tictactoe', { vs: 'bot', players: 2 }); setG(ttt.newGame(mode)); setPlaying(true); };
-  const carryOn = (s: TicTacToeSession) => { gameKey.current = ''; setScore([0, 0, 0]); setG(s.g); setMode(s.g.mode); setVs(s.vs); setLevel(s.level); setNames(s.names); setPlaying(true); };
+  const carryOn = (s: TicTacToeSession) => { gameKey.current = ''; setG(s.g); setMode(s.g.mode); setVs(s.vs); setLevel(s.level); setNames(s.names); setPlaying(true); };
   const name = (side: ttt.Side) => names[side].trim() || MARKS[side];
 
   if (learning) return <TicTacToeTutorial onDone={() => setLearning(false)} />;
@@ -95,7 +89,7 @@ export default function TicTacToeGame() {
           </div>
         )}
         <div className="btns spacer" style={{ flexDirection: 'column' }}>
-          <button className="btn orange" onClick={() => { setScore([0, 0, 0]); start(); }}>{t('draughts.start')}</button>
+          <button className="btn orange" onClick={start}>{t('draughts.start')}</button>
           <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setLearning(true)}>{t('ludo.learn')}</button>
           <Link href="/online#tictactoe" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
           <Link href="/host?game=tictactoe" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
@@ -114,7 +108,7 @@ export default function TicTacToeGame() {
         <h1>{t('ttt.title')}</h1>
         <button className="btn ghost small" onClick={start}>{t('draughts.new')}</button>
       </header>
-      <p style={{ textAlign: 'center', color: 'var(--cream)' }}>X {name(0)}: {score[0]} · O {name(1)}: {score[1]} · {t('ttt.draws')}: {score[2]}</p>
+      <ScoreLine score={score} players={([0, 1] as const).map((i) => ({ id: i, name: `${MARKS[i]} ${name(i)}` }))} />
       <TicTacToeBoard g={g} enabled={mine} onPick={(i) => setG(ttt.play(g, i))} />
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
       {over && <button className="btn orange" onClick={start}>{t('draughts.again')}</button>}

@@ -731,7 +731,7 @@ export const yo: Dict = {
   "ttt.l.misere": "Misère: mẹ́ta ní ìlà kan jẹ́ ìpàdánù. Mú àpótí tí kò ní parí ìlà rẹ.",
   "ttt.l.big": "Lórí pátákó 5 × 5, o nílò mẹ́rin ní ìlà kan. Parí ìlà rẹ.",
   "ttt.l.done": "Ó parí. Yan irú eré kan kí o sì ṣeré.",
-  "ttt.draws": "Ọ̀mì",
+  "score.draws": "Ọ̀mì",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Fi mẹ́ta sí ìlà kan",
   "ttt.mode": "Irú eré",

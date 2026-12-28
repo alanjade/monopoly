@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BotLevel } from '@lagos/engine';
@@ -121,6 +122,7 @@ export default function WhotGame() {
     return shared ? t('whot.playerN', { n: s + 1 }) : s === 0 && !bot(0) ? t('ludo.you') : defaultConfig()[s]!.name;
   };
   const mine = screen === 'play' && g.winner === null && !g.roundEnd && !bot(g.turn) && !curtain && g.turn === seatView;
+  const score = useMatchScore(screen === 'play', g.winner !== null, g.winner);
   const botMove = (cur: Whot, lvl: BotLevel): Whot => { const a = botPick(cur, lvl); return a.type === 'play' ? play(cur, a.card, a.want) : draw(cur); };
   /** Knockout: a person at the phone is still in the game (otherwise the rounds are dealt without waiting for a tap). */
   const peopleIn = active(g).some((p) => !bot(p));
@@ -265,6 +267,7 @@ export default function WhotGame() {
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
+            <ScoreLine score={score} players={g.hands.map((_, i) => ({ id: i, name: name(i) }))} />
             {closed && <p>{t('whot.closed')}</p>}
             <Standings v={v} names={names} t={t} />
             <button className="btn orange" onClick={start}>{t('ludo.again')}</button>

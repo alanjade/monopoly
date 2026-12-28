@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import { useEffect, useMemo, useState } from 'react';
 import { isGone } from '@/lib/whot';
 import type { Shape } from '@/lib/whot';
@@ -39,6 +40,7 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
   const { v, seats } = room;
   const names = seats.map((s) => s.name);
   const over = v.winner !== null;
+  const score = useMatchScore(true, over, v.winner === null ? null : seats[v.winner]?.id ?? null);
   /** Knockout: a round has ended and the room is about to deal the next one. */
   const between = !over && !!v.roundEnd;
   const botMe = !!seats[v.seat]?.bot;
@@ -117,6 +119,7 @@ export default function WhotOnline({ room, me, problem, onPlay, onDraw, onRematc
         <div className="overlay whot-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
+            <ScoreLine score={score} players={seats.map((p) => ({ id: p.id, name: p.name }))} />
             {closed && <p>{t('whot.closed')}</p>}
             <Standings v={v} names={names} t={t} />
             {wanting.length > 0 && <p className="rematch-note" role="status">{t(wanting.length > 1 ? 'draughts.rematchAskedMany' : 'draughts.rematchAsked', { name: wanting.join(', ') })}</p>}

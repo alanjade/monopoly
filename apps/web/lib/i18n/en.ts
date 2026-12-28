@@ -729,7 +729,7 @@ export const en = {
   "ttt.l.misere": "Misère: three in a row loses. Take a cell that does not finish your line.",
   "ttt.l.big": "On the 5 × 5 board you need four in a row. Finish your line.",
   "ttt.l.done": "That is it. Pick a mode and play.",
-  "ttt.draws": "Draws",
+  "score.draws": "Draws",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Get three in a row",
   "ttt.mode": "Game mode",

@@ -731,7 +731,7 @@ export const ig: Dict = {
   "ttt.l.misere": "Misère: atọ n'otu ahịrị bụ mmeri efu. Họrọ igbe na-agaghị emecha ahịrị gị.",
   "ttt.l.big": "Na bọọdụ 5 × 5 ịchọrọ anọ n'otu ahịrị. Mechaa ahịrị gị.",
   "ttt.l.done": "Ọ gwụla. Họrọ ụdị egwuregwu ma gwuo.",
-  "ttt.draws": "Nhata",
+  "score.draws": "Nhata",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Debe atọ n'otu ahịrị",
   "ttt.mode": "Ụdị egwuregwu",

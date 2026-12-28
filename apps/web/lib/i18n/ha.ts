@@ -731,7 +731,7 @@ export const ha: Dict = {
   "ttt.l.misere": "Misère: jera uku faɗuwa ce. Zaɓi akwatin da ba zai cika layinka ba.",
   "ttt.l.big": "A allon 5 × 5 kana buƙatar huɗu a layi ɗaya. Cika layinka.",
   "ttt.l.done": "Shi ke nan. Zaɓi nau’in wasa ka buga.",
-  "ttt.draws": "Canjaras",
+  "score.draws": "Canjaras",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Jera uku a layi ɗaya",
   "ttt.mode": "Nau’in wasa",

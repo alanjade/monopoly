@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ayo } from '@lagos/engine';
@@ -54,6 +55,7 @@ export default function AyoGame() {
   const busy = frame !== undefined;
   const { g, vs, level, names } = s;
   const over = g.winner !== null || g.draw;
+  const score = useMatchScore(playing, over, g.winner);
   const mine = playing && !over && !busy && (vs === 'two' || g.turn === 0);
 
   useEffect(() => {
@@ -142,6 +144,7 @@ export default function AyoGame() {
       </header>
       {menu && <PauseMenu onResume={() => setMenu(false)} onNew={() => { setMenu(false); start(); }} newLabel={t('draughts.new')} />}
       <AyoBoard g={g} frame={frame} legal={legal} onPick={move} names={[name(0), name(1)]} active={busy || !over ? mover : null} />
+      <ScoreLine score={score} players={([0, 1] as const).map((s) => ({ id: s, name: name(s) }))} />
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
       {over && !busy && <button className="btn orange" onClick={start}>{t('draughts.again')}</button>}
       <details className="card" style={{ color: '#2A1A0E' }}><summary>{t('draughts.rules')}</summary>{rules}</details>

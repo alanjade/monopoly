@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import { useEffect, useMemo, useState } from 'react';
 import { ayo } from '@lagos/engine';
 import { clockText, useCountdown } from '@/lib/countdown';
@@ -63,6 +64,7 @@ export default function AyoOnline({ room, me, problem, onMove, onRematch, onTake
   useFrames(g, frames, setFrames);
   const busy = frames.length > 0;
   const over = g.winner !== null || g.draw;
+  const score = useMatchScore(true, over, g.winner === null ? null : seats[g.winner]?.id ?? null);
   const botMe = !!seats[mySide]?.bot;
   const mine = !over && !busy && g.turn === mySide && !botMe;
   const name = (side: ayo.Side) => seats[side]?.name || `${t('ayo.player')} ${side + 1}`;
@@ -102,6 +104,7 @@ export default function AyoOnline({ room, me, problem, onMove, onRematch, onTake
 
       <AyoBoard g={g} frame={frames[0]} legal={mine ? ayo.legalMoves(g) : []} onPick={onMove} names={[name(0), name(1)]} active={busy || !over ? mover : null} bottom={mySide} />
 
+      <ScoreLine score={score} players={([0, 1] as const).map((s) => ({ id: seats[s]?.id ?? s, name: name(s) }))} />
       <p className="lg-status" role="status" aria-live="polite">{status}</p>
       {onClock && !busy && <p className="lg-label" style={{ textAlign: 'center' }}>{t('draughts.clock', { name: name(g.turn), time: clockText(left) })}</p>}
       {botMe && !over && <button className="btn orange" onClick={onTakeBack}>{t('draughts.takeBack')}</button>}

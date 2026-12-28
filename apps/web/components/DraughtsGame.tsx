@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { LEVELS, MODES, botStep, sizeOf, count, legalSteps, movablePieces, mustCapture, newGame, play, resign, squareName } from '@/lib/draughts';
@@ -170,6 +171,7 @@ export default function DraughtsGame() {
   useEffect(() => { if (screen === 'play') saveDraughts({ g, setup, undo }); }, [g, setup, undo, screen]);
 
   const over = g.winner !== null || g.draw;
+  const score = useMatchScore(screen === 'play', over, g.winner);
   // A finished game against the bot goes on the profile once (a draw counts as no win). Two people sharing a phone: nobody's record.
   const gameKey = useRef('');
   useEffect(() => {
@@ -307,6 +309,7 @@ export default function DraughtsGame() {
         <div className="overlay draughts-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
+            <ScoreLine score={score} players={([0, 1] as const).map((s) => ({ id: s, name: name(s) }))} />
             {g.end !== 'none' && <p>{t(`draughts.end.${g.end}` as `draughts.end.${'wiped' | 'blocked' | 'resigned' | 'quiet'}`)}</p>}
             <button className="btn orange" onClick={() => { clearDraughts(); start(); }}>{t('draughts.again')}</button>
             {/* Back goes to Draughts' own start screen; the games list is one more Back from there. */}

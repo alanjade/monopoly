@@ -1,5 +1,6 @@
 'use client';
 
+import { ScoreLine, useMatchScore } from './MatchScore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { legalSteps, movablePieces, mustCapture, squareName } from '@/lib/draughts';
 import type { Side } from '@/lib/draughts';
@@ -43,6 +44,7 @@ export default function DraughtsOnline({ room, me, problem, onMove, onRematch, o
   const mySide = (index === 1 ? 1 : 0) as Side;
   const other = (1 - mySide) as Side;
   const over = g.winner !== null || g.draw;
+  const score = useMatchScore(true, over, g.winner === null ? null : seats[g.winner]?.id ?? null);
   const botMe = !!seats[mySide]?.bot;
   const mine = !over && g.turn === mySide && !botMe;
   const name = (side: Side) => seats[side]?.name || t(colourKey(side));
@@ -147,6 +149,7 @@ export default function DraughtsOnline({ room, me, problem, onMove, onRematch, o
         <div className="overlay draughts-theme" role="dialog" aria-modal="true" aria-label={status}>
           <div className="inner">
             <h1>{status}</h1>
+            <ScoreLine score={score} players={([0, 1] as const).map((s) => ({ id: seats[s]?.id ?? s, name: name(s) }))} />
             {g.end !== 'none' && <p>{t(`draughts.end.${g.end}` as `draughts.end.${'wiped' | 'blocked' | 'resigned' | 'quiet'}`)}</p>}
             {onRematch && seats[other] && room.rematch.includes(seats[other]!.id) && <p className="rematch-note" role="status">{t('draughts.rematchAsked', { name: name(other) })}</p>}
             {onRematch && (room.rematch.includes(me)

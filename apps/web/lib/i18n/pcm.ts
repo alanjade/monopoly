@@ -731,7 +731,7 @@ export const pcm: Dict = {
   "ttt.l.misere": "Misère: three for one line na loss. Pick box wey no go complete your line.",
   "ttt.l.big": "For 5 × 5 board you need four for one line. Complete your line.",
   "ttt.l.done": "E don finish. Pick game type make you play.",
-  "ttt.draws": "Draw",
+  "score.draws": "Draw",
   "ttt.title": "Tic-tac-toe",
   "ttt.note": "Put three for one line",
   "ttt.mode": "Game type",
