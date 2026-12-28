@@ -135,6 +135,13 @@
 - [x] Online rooms: two players, 60 second move clock, bot for away players, resign, rematch, daily limit. Server in `room.ts`, screen `AyoOnline`, `npm run e2e:ayo -w @lagos/rooms`
 - [ ] Native-speaker check of `ayo.l.*` and `online.gameAyo` in Pidgin, Yorùbá, Igbo and Hausa
 
+## Tic-tac-toe
+- [x] Against a bot or two players on one phone, four modes (classic, vanishing, misère, 5×5), save and resume, profile record (`/tictactoe`)
+- [x] How to play practice from the setup screen. Tested in `test/tictactoe-screen.test.tsx`
+- [x] Online and Wi-Fi rooms: two players, host picks the mode, 30 second move clock, resign, rematch, `npm run e2e:tictactoe -w @lagos/rooms`
+- [ ] Native-speaker check of `ttt.*` and `online.gameTictactoe` in Pidgin, Yorùbá, Igbo and Hausa
+- [ ] Try it on real phones (5×5 on a small screen, one online game, one hotspot game)
+
 ## Snakes and Ladders
 - [x] Pass and play with bots, 2 to 4 players, save and resume, profile record (`/snakes`)
 - [x] Online rooms (with a Play online button on the start screen): 2 to 4 players, the room rolls the die (30s turn clock, a bot takes over after two missed turns), resign skips your counter, rematch with whoever stayed (`e2e:snakes`)

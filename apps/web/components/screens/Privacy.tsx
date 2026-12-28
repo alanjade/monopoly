@@ -32,7 +32,7 @@ export function PrivacyPage() {
   return (
     <main className="screen light" style={{ paddingTop: 44 }}>
       <h1>Privacy policy</h1>
-      <P>DiceN’Cards (also shown as Lagos Tycoon) is a set of board and card games: Lagos Tycoon, Whot!, Ludo, Draughts, Ayo and Snakes. This policy covers the website and the Android app. Last updated: {PRIVACY_UPDATED}.</P>
+      <P>DiceN’Cards (also shown as Lagos Tycoon) is a set of board and card games: Lagos Tycoon, Whot!, Ludo, Draughts, Ayo, Snakes and Tic-tac-toe. This policy covers the website and the Android app. Last updated: {PRIVACY_UPDATED}.</P>
       <P>The short version: you can play without an account, offline play sends nothing anywhere, and we do not sell your data.</P>
 
       <Section title="What stays on your phone">

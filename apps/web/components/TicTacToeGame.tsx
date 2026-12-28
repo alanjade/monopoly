@@ -9,6 +9,9 @@ import { trackStart } from '@/lib/analytics';
 import { recordGame } from '@/lib/profile';
 import { pushSoon } from '@/lib/cloud';
 import { TicTacToeBoard } from './TicTacToeBoard';
+import { TicTacToeTutorial } from './TicTacToeTutorial';
+import { loadTicTacToe, saveTicTacToe } from '@/lib/tictactoe-session';
+import type { TicTacToeSession } from '@/lib/tictactoe-session';
 
 const BOT_MS = 600;
 const LEVELS = ['easy', 'medium', 'hard'] as const;
@@ -23,10 +26,13 @@ export default function TicTacToeGame() {
   const [level, setLevel] = useState<ttt.Level>('medium');
   const [names, setNames] = useState<[string, string]>(['You', 'Bisi']);
   const [playing, setPlaying] = useState(false);
+  const [resume, setResume] = useState<TicTacToeSession | null>(null);
+  const [learning, setLearning] = useState(false);
   const over = g.winner !== null || g.draw;
   const mine = playing && !over && (vs === 'two' || g.turn === 0);
 
   useEffect(() => {
+    setResume(loadTicTacToe());
     const me = loadName();
     if (me) setNames((n) => [me, n[1]]);
   }, []);
@@ -37,6 +43,8 @@ export default function TicTacToeGame() {
     return () => clearTimeout(id);
   }, [g, playing, over, mine, level]);
 
+  useEffect(() => { if (playing) saveTicTacToe({ g, vs, level, names }); }, [g, playing, vs, level, names]);
+
   // A finished game against the bot goes on the profile once.
   const gameKey = useRef('');
   useEffect(() => {
@@ -46,12 +54,16 @@ export default function TicTacToeGame() {
   }, [playing, over]);
 
   const start = () => { gameKey.current = ''; if (vs === 'bot') trackStart('tictactoe', { vs: 'bot', players: 2 }); setG(ttt.newGame(mode)); setPlaying(true); };
+  const carryOn = (s: TicTacToeSession) => { gameKey.current = ''; setG(s.g); setMode(s.g.mode); setVs(s.vs); setLevel(s.level); setNames(s.names); setPlaying(true); };
   const name = (side: ttt.Side) => names[side].trim() || MARKS[side];
+
+  if (learning) return <TicTacToeTutorial onDone={() => setLearning(false)} />;
 
   if (!playing) {
     return (
       <main className="screen light draughts-theme" style={{ paddingTop: 28 }} aria-label={t('ttt.title')}>
         <h1>{t('ttt.title')}</h1>
+        {resume && <button className="btn orange" onClick={() => carryOn(resume)}>{t('draughts.continue')}</button>}
         <div className="ttt-modes" role="group" aria-label={t('ttt.mode')}>
           {ttt.MODES.map((m) => <button key={m} className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(`ttt.${m}` as const)}</button>)}
         </div>
@@ -76,6 +88,7 @@ export default function TicTacToeGame() {
         )}
         <div className="btns spacer" style={{ flexDirection: 'column' }}>
           <button className="btn orange" onClick={start}>{t('draughts.start')}</button>
+          <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setLearning(true)}>{t('ludo.learn')}</button>
           <Link href="/online#tictactoe" className="btn ghost" style={{ minHeight: 46 }}>{t('draughts.online')}</Link>
           <Link href="/host?game=tictactoe" className="btn ghost" style={{ minHeight: 46 }}>{t('home.wifi')}</Link>
           <Link href="/" className="btn ghost" style={{ minHeight: 46 }}>{t('common.back')}</Link>
@@ -89,7 +102,7 @@ export default function TicTacToeGame() {
   return (
     <main className="screen dark draughts-theme" aria-label={t('ttt.title')}>
       <header className="lg-top">
-        <button className="btn ghost small" onClick={() => setPlaying(false)}>{t('common.back')}</button>
+        <button className="btn ghost small" onClick={() => { setResume(loadTicTacToe()); setPlaying(false); }}>{t('common.back')}</button>
         <h1>{t('ttt.title')}</h1>
         <button className="btn ghost small" onClick={start}>{t('draughts.new')}</button>
       </header>

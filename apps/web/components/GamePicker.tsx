@@ -14,6 +14,7 @@ import { AdSlot } from './AdSlot';
 import { loadSnakes } from '@/lib/snakes-session';
 import { useT } from '@/lib/use-t';
 import { loadAyo } from './AyoGame';
+import { loadTicTacToe } from '@/lib/tictactoe-session';
 import { DraughtsBoard } from './DraughtsBoard';
 import { AnalyticsPrompt } from './AnalyticsPrompt';
 import { LudoBoard } from './LudoBoard';
@@ -21,11 +22,11 @@ import { LudoBoard } from './LudoBoard';
 /** The front door: one tile per game, each in that game's own colours. */
 export default function GamePicker() {
   const t = useT();
-  const [saved, setSaved] = useState({ tycoon: false, ludo: false, draughts: false, whot: false, ayo: false, snakes: false });
+  const [saved, setSaved] = useState({ tycoon: false, ludo: false, draughts: false, whot: false, ayo: false, snakes: false, tictactoe: false });
 
   useEffect(() => {
     const s = loadSession();
-    setSaved({ tycoon: !!s && s.state.phase !== 'over', ludo: !!loadLudo(), draughts: !!loadDraughts(), whot: !!loadWhot(), ayo: !!loadAyo(), snakes: !!loadSnakes() });
+    setSaved({ tycoon: !!s && s.state.phase !== 'over', ludo: !!loadLudo(), draughts: !!loadDraughts(), whot: !!loadWhot(), ayo: !!loadAyo(), snakes: !!loadSnakes(), tictactoe: !!loadTicTacToe() });
   }, []);
 
   return (
@@ -74,6 +75,7 @@ export default function GamePicker() {
       <Link href="/tictactoe" className="game-tile draughts">
         <b>{t('ttt.title')}</b>
         <span>{t('ttt.note')}</span>
+        {saved.tictactoe && <em>{t('picker.saved')}</em>}
       </Link>
       <AnalyticsPrompt />
       <AdSlot placement="home" />
