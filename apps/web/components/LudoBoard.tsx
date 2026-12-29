@@ -19,11 +19,6 @@ function star(cx: number, cy: number, r: number): string {
 
 const PAPER = '#FFFBF0';
 
-/** The pawn's body: a cone with a rounded foot, for a token of radius r centred on (0, 0). */
-function pawn(r: number): string {
-  const n = (k: number) => (k * r).toFixed(3);
-  return `M ${n(-0.78)} ${n(0.62)} C ${n(-0.72)} ${n(0.2)} ${n(-0.26)} ${n(0.02)} ${n(-0.24)} ${n(-0.42)} L ${n(0.24)} ${n(-0.42)} C ${n(0.26)} ${n(0.02)} ${n(0.72)} ${n(0.2)} ${n(0.78)} ${n(0.62)} C ${n(0.6)} ${n(1.02)} ${n(-0.6)} ${n(1.02)} ${n(-0.78)} ${n(0.62)} Z`;
-}
 
 const isStart = (idx: number) => SEATS.findIndex((s) => s.start === idx);
 
@@ -62,7 +57,7 @@ export function stackTokens(pieces: number[][], seats: number[]): Token[] {
     const n = found.filter((o) => o.key === tk.key).length;
     const idx = perCell.get(tk.key) ?? 0; perCell.set(tk.key, idx + 1);
     const pos = pieces[tk.seat]![tk.pieces[0]!]!;
-    const radius = n > 1 ? 0.29 : pos === HOME ? 0.24 : pos === YARD ? 0.46 : 0.4;
+    const radius = n > 1 ? 0.29 : pos === HOME ? 0.24 : pos === YARD ? 0.62 : 0.4;
     return { ...tk, slot: n > 1 ? FAN[idx % 4]! : [0, 0] as const, radius, can: (isMovable) => tk.pieces.some((i) => isMovable({ seat: tk.seat, piece: i })) };
   });
 }
@@ -134,8 +129,8 @@ export function LudoBoard({ pieces, seats, locked = [], quick = false, movable =
             <rect x={x + 0.8} y={y + 0.8} width="4.4" height="4.4" rx="1" fill={PAPER} stroke="#D9B45B" strokeWidth="0.1" />
             {YARD_SLOTS.map(([dx, dy]) => (
               <g key={`${dx}${dy}`}>
-                <circle cx={x + dx} cy={y + dy} r="0.7" fill={colorOf(i)} opacity="0.18" />
-                <circle cx={x + dx} cy={y + dy} r="0.56" fill="none" stroke={colorOf(i)} strokeWidth="0.12" />
+                <circle cx={x + dx} cy={y + dy} r="0.8" fill={colorOf(i)} opacity="0.18" />
+                <circle cx={x + dx} cy={y + dy} r="0.72" fill="none" stroke={colorOf(i)} strokeWidth="0.12" />
               </g>
             ))}
           </g>
@@ -227,12 +222,15 @@ export function LudoBoard({ pieces, seats, locked = [], quick = false, movable =
           >
             {can && <circle className="lg-hit" r={Math.max(r + 0.14, 0.5)} fill="none" pointerEvents="all" />}
             {can && <circle className="lg-ring" r={r + 0.18} fill="none" stroke="#FFFBF0" strokeWidth="0.1" />}
-            {tk.pieces.length > 1 && <path d={pawn(r)} transform={`translate(${r * 0.3} ${-r * 0.12})`} fill={colorOf(tk.seat)} stroke={PAPER} strokeWidth="0.07" />}
-            <ellipse rx={r * 1.0} ry={r * 0.42} cx={r * 0.12} cy={r * 0.82} fill="#000" opacity="0.3" />
-            <path d={pawn(r)} fill={colorOf(tk.seat)} stroke={PAPER} strokeWidth="0.08" strokeLinejoin="round" />
-            <path d={pawn(r)} fill={shade} />
-            <circle cy={-r * 0.5} r={r * 0.52} fill={colorOf(tk.seat)} stroke={PAPER} strokeWidth="0.08" />
-            <circle cy={-r * 0.5} r={r * 0.52} fill={gloss} />
+            {tk.pieces.length > 1 && <circle cx={r * 0.35} cy={-r * 0.25} r={r * 1.1} fill={colorOf(tk.seat)} stroke={PAPER} strokeWidth="0.07" />}
+            <circle cy={r * 0.22} r={r * 1.15} fill="#000" opacity="0.3" />
+            <circle r={r * 1.15} fill={colorOf(tk.seat)} stroke="#F3D27A" strokeWidth="0.08" />
+            <circle r={r * 1.15} fill={gloss} />
+            <circle r={r * 0.82} fill={colorOf(tk.seat)} stroke="#fff" strokeOpacity="0.55" strokeWidth="0.06" />
+            <g fill="#FFF6E6" opacity="0.92">
+              <circle cy={-r * 0.27} r={r * 0.27} />
+              <path d={`M ${-r * 0.5} ${r * 0.48} C ${-r * 0.5} ${-r * 0.05} ${r * 0.5} ${-r * 0.05} ${r * 0.5} ${r * 0.48} Z`} />
+            </g>
             {tk.pieces.length > 1 && (
               <g className="lg-count" aria-hidden="true">
                 <circle cx={r * 0.8} cy={r * 0.8} r={0.2} fill="#15183A" stroke="#FFFBF0" strokeWidth="0.05" />
