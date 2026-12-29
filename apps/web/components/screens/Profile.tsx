@@ -10,7 +10,7 @@ import { pushSoon, syncProfile } from '@/lib/cloud';
 import { duration, loadHistory, statsOf } from '@/lib/history';
 import type { Stats } from '@/lib/history';
 import { GAME_IDS, NAME_MAX, loadName, loadProfile, saveColor, saveName, sinceLabel, winRate } from '@/lib/profile';
-import type { Profile } from '@/lib/profile';
+import type { GameId, Profile } from '@/lib/profile';
 import { useT } from '@/lib/use-t';
 import { BackLink } from '@/components/BackLink';
 
@@ -23,11 +23,15 @@ function Stat({ figure, label }: { figure: string; label: string }) {
   );
 }
 
+/** Tic-tac-toe's strings are under `ttt`; Lagos Tycoon's name is the app's. */
+const gameTitle = (id: GameId, t: ReturnType<typeof useT>): string =>
+  id === 'tycoon' ? 'Lagos Tycoon' : t((id === 'tictactoe' ? 'ttt.title' : `${id}.title`) as Key);
+
 /** Your recent form, streak and time played, from the games finished on this phone (see lib/history.ts). Nothing here leaves the phone. */
 export function StatsCard({ stats }: { stats: Stats }) {
   const t = useT();
   if (stats.total === 0) return null;
-  const name = (id: Stats['favourite']): string => (id === null ? '' : id === 'tycoon' ? 'Lagos Tycoon' : t(`${id}.title` as Key));
+  const name = (id: Stats['favourite']): string => (id === null ? '' : gameTitle(id, t));
   return (
     <div className="card" aria-label={t('stats.title')}>
       <b style={{ fontSize: 13 }}>{t('stats.title')}</b>
@@ -97,7 +101,7 @@ export function ProfileScreen() {
           <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
             {GAME_IDS.filter((id) => p.by[id]).map((id) => (
               <li key={id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14 }}>
-                <span>{id === 'tycoon' ? 'Lagos Tycoon' : t(`${id}.title` as Key)}</span>
+                <span>{gameTitle(id, t)}</span>
                 <span>{t('profile.gameLine', { wins: p.by[id]!.wins, games: p.by[id]!.games })}</span>
               </li>
             ))}
