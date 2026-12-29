@@ -91,14 +91,14 @@ export default function SnakesGame() {
   const status = g.winner !== null ? t('whot.won', { name: name(g.winner) }) : t('snakes.turn', { name: name(g.turn) });
 
   return (
-    <main className="screen light" aria-label={t('snakes.title')}>
+    <main className="screen light snakes-screen" aria-label={t('snakes.title')}>
       <header className="lg-top">
         <BackLink fallback="/" className="btn ghost small">{t('common.back')}</BackLink>
         <h1>{t('snakes.title')}</h1>
         <button className="btn ghost small" onClick={() => setMenu(true)}>{t('pause.button')}</button>
       </header>
       {menu && <PauseMenu onResume={() => setMenu(false)} onNew={() => { setMenu(false); setSaved(g.winner === null ? { ...game, seats } : null); setGame(null); }} newLabel={t('ludo.new')} />}
-      <ul className="btns" style={{ listStyle: 'none', padding: 0, flexWrap: 'wrap' }}>
+      <ul className="btns sn-score" style={{ listStyle: 'none', padding: 0, flexWrap: 'wrap' }}>
         {g.pos.map((p, i) => <li key={i} style={{ fontWeight: g.turn === i ? 700 : 400 }}><span aria-hidden="true" style={{ color: SEAT_COLORS[i] }}>● </span>{name(i)}: {p}</li>)}
       </ul>
       <SnakesBoard pos={g.pos} label={g.pos.map((p, i) => `${name(i)}: ${p}`).join(', ')} />

@@ -136,7 +136,7 @@ export default function AyoGame() {
   const status = busy ? t(vs === 'bot' && mover === 1 ? 'draughts.thinking' : 'draughts.turnOf', { name: name(mover) }) : g.winner !== null ? t('draughts.wins', { name: name(g.winner) }) : g.draw ? t('draughts.draw')
     : mine ? t('draughts.turnOf', { name: name(g.turn) }) : t('draughts.thinking', { name: name(g.turn) });
   return (
-    <main className="screen dark draughts-theme" aria-label={t('ayo.title')}>
+    <main className="screen dark draughts-theme ayo-screen" aria-label={t('ayo.title')}>
       <header className="lg-top">
         <button className="btn ghost small" onClick={() => { setResume(loadAyo()); setFrames([]); setPlaying(false); }}>{t('common.back')}</button>
         <h1>{t('ayo.title')}</h1>

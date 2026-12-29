@@ -39,7 +39,7 @@ export function DraughtsBoard({ g, perspective = 0, selected = null, movable = [
         const edgeFile = y === n - 1, edgeRank = x === 0;
         return (
           <g key={i} onClick={dark && onSquare ? () => onSquare(i) : undefined}>
-            <rect x={x} y={y} width="1" height="1" fill={dark ? '#6B3F1D' : '#F0D9B5'} />
+            <rect x={x} y={y} width="1" height="1" fill={dark ? '#80502F' : '#F1DCB8'} />
             {dark && lastSquares.has(i) && <rect x={x} y={y} width="1" height="1" fill={dark ? "#9D6B28" : "#F0B23A"} />}
             {dark && selected === i && <rect x={x + 0.04} y={y + 0.04} width="0.92" height="0.92" fill="none" stroke="#FFD23F" strokeWidth="0.08" />}
             {dark && edgeRank && <text x={x + 0.06} y={y + 0.24} fontSize="0.22" fill="#F0D9B5" opacity="0.7" aria-hidden="true">{n - rowOf(i, n)}</text>}

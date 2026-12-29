@@ -11,13 +11,13 @@ export function centre(n: number): [number, number] {
 
 export function SnakesBoard({ pos, label }: { pos: readonly number[]; label: string }) {
   return (
-    <svg viewBox="0 0 100 110" role="img" aria-label={label} style={{ width: '100%', display: 'block' }}>
+    <svg viewBox="0 0 100 110" className="sn-board" role="img" aria-label={label} style={{ width: '100%', display: 'block' }}>
       {Array.from({ length: snakes.LAST }, (_, i) => {
         const [x, y] = centre(i + 1);
         return (
           <g key={i}>
-            <rect x={x - 5} y={y - 5} width="10" height="10" fill={(x + y) % 20 === 0 ? '#F6EBD0' : '#E3D2A8'} />
-            <text x={x - 4.3} y={y - 2} fontSize="2.6" fill="#4A3F2A">{i + 1}</text>
+            <rect x={x - 5} y={y - 5} width="10" height="10" fill={(x + y) % 20 === 0 ? '#FBF4E6' : '#EBDAB9'} />
+            <text x={x} y={y + 1.1} textAnchor="middle" fontSize="3.2" fontWeight="600" fill="#2E2016">{i + 1}</text>
           </g>
         );
       })}

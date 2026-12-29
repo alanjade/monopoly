@@ -50,7 +50,7 @@ export function AyoBoard({ g, frame, legal, onPick, names, active, bottom = 0 }:
   const order = [...[5, 4, 3, 2, 1, 0].map((i) => top * 6 + i), ...[0, 1, 2, 3, 4, 5].map((i) => bottom * 6 + i)];
   const house = (i: number) => (
     <button key={i} disabled={!legal.includes(i)} onClick={() => onPick(i)} aria-label={t('ayo.house', { n: (i % 6) + 1, name: names[ayo.sideOf(i)], seeds: pits[i]! })}
-      style={{ aspectRatio: '1', borderRadius: '50%', border: `3px solid ${legal.includes(i) ? '#FFD23F' : (frame ? frame.at === i : g.last === i) ? '#F0B23A' : '#3B2414'}`, position: 'relative', background: 'radial-gradient(circle at 50% 30%, #1C0F07, #4A2D18 75%)', boxShadow: 'inset 0 5px 8px #0009', color: '#F8EEDC', font: '700 22px sans-serif', padding: 0, transform: frame?.at === i ? 'scale(1.1)' : 'none', transition: 'transform 0.15s' }}>
+      style={{ aspectRatio: '1', borderRadius: '50%', border: `3px solid ${legal.includes(i) ? '#FFD77A' : (frame ? frame.at === i : g.last === i) ? '#F0B23A' : '#3B2414'}`, position: 'relative', background: 'radial-gradient(circle at 50% 30%, #1C0F07, #4A2D18 75%)', boxShadow: 'inset 0 5px 8px #0009', color: '#F8EEDC', font: '700 22px sans-serif', padding: 0, outline: legal.includes(i) ? '2px solid #FFD77A66' : 'none', transform: frame?.at === i ? 'scale(1.1)' : 'none', transition: 'transform 0.15s' }}>
       {/* Up to 12 seeds are drawn; the number carries the exact count. */}
       {Array.from({ length: Math.min(pits[i]!, 12) }, (_, k) => {
         const a = k * 2.4, r = 9 + Math.sqrt(k) * 8.5;
@@ -65,7 +65,7 @@ export function AyoBoard({ g, frame, legal, onPick, names, active, bottom = 0 }:
   return (
     <>
       <div className="lg-row">{store(top)}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6, padding: 10, borderRadius: 24, background: 'linear-gradient(170deg, #8A5328, #5A3318)', boxShadow: '0 6px 0 #2E1A0B' }}>
+      <div className="ayo-board" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6, padding: 10, borderRadius: 24, background: 'linear-gradient(170deg, #8A5328, #5A3318)', boxShadow: '0 6px 0 #2E1A0B' }}>
         {order.map(house)}
       </div>
       <div className="lg-row">{store(bottom)}</div>
