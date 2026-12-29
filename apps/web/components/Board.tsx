@@ -92,6 +92,18 @@ function tileTitle(sq: Square, t: T): string {
 /** A card face-up on the board: where it came from, and what it says. */
 export interface DrawnCard { deck: 'owambe' | 'goslow'; keep: boolean; label: string; title: string; text: string }
 
+/** Pictures for the jail, free parking and go to jail corners, drawn in a 24x20 box above the label. */
+function CornerArt({ at, x, y }: { at: number; x: number; y: number }) {
+  const left = x + CELL / 2 - 12;
+  return (
+    <g transform={`translate(${left} ${y + 4})`} aria-hidden="true" stroke="#14201A" strokeWidth={1} strokeLinejoin="round">
+      {at === 10 && <><rect x={2} width={20} height={20} rx={2} fill="#F28C28" /><path d="M7 1v18M12 1v18M17 1v18" strokeWidth={1.8} /></>}
+      {at === 20 && <><path d="M3 13V9l3-6h12l3 6v4z" fill="#D9342B" /><path d="M7 5h10l2 4H5z" fill="#BFE3F2" /><circle cx={7} cy={14} r={2.5} fill="#14201A" /><circle cx={17} cy={14} r={2.5} fill="#14201A" /></>}
+      {at === 30 && <><path d="M4 7q8-9 16 0l-2 3H6z" fill="#1F6F78" /><circle cx={12} cy={13} r={5} fill="#E8B890" /><circle cx={12} cy={5} r={1.8} fill="#FFC24A" /></>}
+    </g>
+  );
+}
+
 export function Board({ state, colors, active, patterns = false, detailed = false, positions, moves, marks, decks = false, drawn, children }: { state: GameState; colors: string[]; active: number; patterns?: boolean; detailed?: boolean; /** Draw the two card stacks, as on the printed board. */ decks?: boolean; /** The card that was just turned over. */ drawn?: DrawnCard; /** Where to draw each token while it walks; defaults to the game's squares. */ positions?: number[]; moves?: (Step | null)[]; marks?: Record<number, Mark>; children?: React.ReactNode }) {
   const t = useT();
   const summary = state.players.filter((p) => !p.bankrupt).map((p) => {
@@ -127,10 +139,11 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
           return (
             <g key={sq.i}>
               <title>{tileTitle(sq, t)}</title>
-              <rect x={px} y={py} width={CELL} height={CELL} fill={corner ? '#E3EBDD' : '#F6F1E4'} stroke="#14201A55" strokeWidth={0.8} />
+              <rect x={px} y={py} width={CELL} height={CELL} fill={corner ? '#E3EBDD' : '#E7F0E1'} stroke="#14201A55" strokeWidth={0.8} />
               {band && <rect x={bx} y={by} width={vertical ? BAND : CELL} height={vertical ? CELL : BAND} fill={band} />}
               {band && patterns && <rect x={bx} y={by} width={vertical ? BAND : CELL} height={vertical ? CELL : BAND} fill={`url(#grp-${sq.group})`} opacity={0.55} />}
-              <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={sq.kind === 'prop' ? 9.5 : 8.5} fontWeight={700} fill="#14201A" style={{ fontFamily: 'var(--display)' }}>{squareLabel(sq)}</text>
+              <text x={cx} y={sq.i === 10 || sq.i === 20 || sq.i === 30 ? py + CELL - 8 : cy} textAnchor="middle" dominantBaseline="central" fontSize={sq.kind === 'prop' ? 9.5 : 8.5} fontWeight={700} fill="#14201A" style={{ fontFamily: 'var(--display)' }}>{squareLabel(sq)}</text>
+              {(sq.i === 10 || sq.i === 20 || sq.i === 30) && <CornerArt at={sq.i} x={px} y={py} />}
               {h && band && h.houses > 0 && h.houses < 5 && Array.from({ length: h.houses }, (_, k) => (
                 <House key={k} x={vertical ? bx + 0.8 : px + 4 + k * 8.5} y={vertical ? py + 3 + k * 8.5 : by + 0.5} />
               ))}

@@ -80,9 +80,18 @@ const SHAPE_PATH: Record<Shape, React.ReactNode> = {
   star: <polygon points="12,1.5 15,8.6 22.5,9.3 16.8,14.3 18.6,21.8 12,17.9 5.4,21.8 7.2,14.3 1.5,9.3 9,8.6" />,
 };
 
+/** The cut faces of each shape: light and dark triangles laid over the solid mark. */
+const FACETS: Record<Shape, [light: string, dark: string]> = {
+  circle: ['M12 12L2.5 12A9.5 9.5 0 0 1 12 2.5z', 'M12 2.5a9.5 9.5 0 0 1 0 19z'],
+  triangle: ['M12 2.5L12 14.8L1.5 21z', 'M12 2.5L22.5 21L12 14.8z'],
+  cross: ['M12 12L9 1.5h6zM12 12L1.5 15V9z', 'M12 12L22.5 9v6zM12 12l3 10.5H9z'],
+  square: ['M2.5 2.5h19L12 12zM2.5 2.5L12 12l-9.5 9.5z', 'M2.5 21.5L12 12l9.5 9.5z'],
+  star: ['', 'M12 12.4V1.5l3 7.1zM12 12.4l10.5-3.1-5.7 5zM12 12.4l6.6 9.4-6.6-3.9zM12 12.4L5.4 21.8l1.8-7.5zM12 12.4L1.5 9.3L9 8.6z'],
+};
+
 /** One of the five Whot! shapes, drawn as a solid mark in the card colour (so it looks the same on every phone, unlike a font glyph). */
 export function ShapeIcon({ shape, className }: { shape: Shape; className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">{SHAPE_PATH[shape]}</svg>;
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">{SHAPE_PATH[shape]}<path d={FACETS[shape][0]} fill="#fff" opacity=".2" /><path d={FACETS[shape][1]} fill="#000" opacity=".28" /></svg>;
 }
 
 /** One card, face up, in the classic Whot! style: cream card in a red frame, the number and a small shape in two corners, a big shape in the middle. */
