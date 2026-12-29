@@ -200,7 +200,7 @@ describe('the tournament screen', () => {
     render(<TournamentScreen />);
     expect((await screen.findByText('Your match is ready')).closest('[role=status]')!.textContent).toMatch(/within [23]:\d\d or you lose the match/);
     expect(cues).toEqual([]); // already ready when the page opened: not news
-    expect(document.title).toContain('Your match is ready');
+    await waitFor(() => expect(document.title).toContain('Your match is ready'));
   });
 
   it('counts down by the server\u2019s clock when the phone\u2019s clock is ten minutes fast', async () => {
