@@ -721,3 +721,5 @@ button.wcard { opacity: 1; }
 .deck.goslow span { border-color: #7A5A0A; }
 .screen.game h1 { color: #FFC24A; text-shadow: 0 3px 0 #7A3F08; }
 .screen.game .btn.orange { min-height: 62px; background: linear-gradient(#FFC24A, #F28C1B); box-shadow: 0 5px 0 #A85A0C; }
+.deck.goslow span { white-space: pre-line; text-align: center; line-height: 1.15; }
+.deck { width: 22%; height: 13%; } .deck.owambe { left: 13%; top: 15%; } .deck.goslow { right: 13%; bottom: 15%; }

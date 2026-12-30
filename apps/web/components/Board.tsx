@@ -179,7 +179,7 @@ export function Board({ state, colors, active, patterns = false, detailed = fals
       {decks && (
         <>
           <div className="deck owambe" aria-hidden="true"><span>{t('ev.owambe')}</span></div>
-          <div className="deck goslow" aria-hidden="true"><span>{t('ev.goslow')}</span></div>
+          <div className="deck goslow" aria-hidden="true"><span>{t('ev.goslow').replace(' ', '\n')}</span></div>
         </>
       )}
       {drawn && (
