@@ -71,9 +71,9 @@ p { margin: 0; font-size: 14px; color: var(--muted); }
 .board-wrap svg { display: block; width: 100%; height: auto; }
 .board-center { position: absolute; inset: 11% 11%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none; text-align: center; }
 /* The two card stacks sit in opposite corners of the board, turned like the printed ones. */
-.deck { position: absolute; width: 27%; height: 16%; display: flex; align-items: center; justify-content: center; border-radius: 6px; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: clamp(8px, 2.5vw, 11px); letter-spacing: .04em; text-transform: uppercase; text-align: center; color: var(--ink); line-height: 1.1; padding: 0 4px; }
-.deck.owambe { left: 15%; top: 17%; transform: rotate(45deg); background: #D4468B; box-shadow: 2px 2px 0 #93305F, 4px 4px 0 #F6F1E4, 5px 5px 0 #93305F, 7px 7px 0 #F6F1E4, 8px 8px 0 #93305F; }
-.deck.goslow { right: 15%; bottom: 17%; transform: rotate(45deg); background: var(--gold); box-shadow: 2px 2px 0 #B8921F, 4px 4px 0 #F6F1E4, 5px 5px 0 #B8921F, 7px 7px 0 #F6F1E4, 8px 8px 0 #B8921F; }
+.deck { position: absolute; width: 22%; height: 13%; display: flex; align-items: center; justify-content: center; border-radius: 6px; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: clamp(8px, 2.5vw, 11px); letter-spacing: .04em; text-transform: uppercase; text-align: center; color: var(--ink); line-height: 1.1; padding: 0 4px; }
+.deck.owambe { left: 15.5%; top: 18.5%; transform: rotate(45deg); background: #D4468B; box-shadow: 2px 2px 0 #93305F, 4px 4px 0 #F6F1E4, 5px 5px 0 #93305F, 7px 7px 0 #F6F1E4, 8px 8px 0 #93305F; }
+.deck.goslow { right: 15.5%; bottom: 18.5%; transform: rotate(45deg); background: var(--gold); box-shadow: 2px 2px 0 #B8921F, 4px 4px 0 #F6F1E4, 5px 5px 0 #B8921F, 7px 7px 0 #F6F1E4, 8px 8px 0 #B8921F; }
 /* Phones: smaller stacks, tucked into their corners, so they leave the title and the dice clear (landscape phones count too). */
 @media (max-width: 599px), (orientation: landscape) and (max-height: 560px) and (max-width: 899px) {
   .deck { width: 19%; height: 11%; border-radius: 4px; font-size: clamp(7px, 2vw, 9px); padding: 0 2px; text-wrap: balance; }
@@ -722,4 +722,3 @@ button.wcard { opacity: 1; }
 .screen.game h1 { color: #FFC24A; text-shadow: 0 3px 0 #7A3F08; }
 .screen.game .btn.orange { min-height: 62px; background: linear-gradient(#FFC24A, #F28C1B); box-shadow: 0 5px 0 #A85A0C; }
 .deck.goslow span { white-space: pre-line; text-align: center; line-height: 1.15; }
-.deck { width: 22%; height: 13%; } .deck.owambe { left: 13%; top: 15%; } .deck.goslow { right: 13%; bottom: 15%; }
