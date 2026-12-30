@@ -1,7 +1,7 @@
 import { APP_UA } from './ads';
 
 /** Where the website sends people to get the Android app. Set NEXT_PUBLIC_APK_URL to host the file elsewhere. */
-const DEFAULT_APK_URL = 'https://github.com/jaladedev/monopoly/releases/download/android-latest/dicencards.apk';
+const DEFAULT_APK_URL = 'https://github.com/alanjade/monopoly/releases/download/android-latest/dicencards.apk';
 
 export const apkUrl = (): string => (process.env.NEXT_PUBLIC_APK_URL ?? '').trim() || DEFAULT_APK_URL;
 
